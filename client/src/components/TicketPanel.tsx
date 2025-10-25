@@ -279,7 +279,7 @@ export default function TicketPanel({
             className={`${
               mode === "full"
                 ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
-                : "grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 p-4 lg:p-6"
+                : "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6"
             }`}
           >
             {mode === "full" && (
@@ -293,7 +293,32 @@ export default function TicketPanel({
               </div>
             )}
 
-            <div className={`space-y-4 lg:space-y-6 ${mode === "full" ? "lg:order-2" : ""}`}>
+            {mode === "dock" && (
+              <div className="space-y-4 lg:space-y-6 hidden lg:block lg:order-1">
+                <section>
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                      <Scissors className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">
+                        {preSelectedStaff
+                          ? `Add to ${preSelectedStaff.name}`
+                          : "All Services"}
+                      </h3>
+                      {preSelectedStaff && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Auto-assign to {preSelectedStaff.name}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
+                </section>
+              </div>
+            )}
+
+            <div className={`space-y-4 lg:space-y-6 ${mode === "full" ? "lg:order-2" : "lg:order-2"}`}>
               <section>
                 <ClientSelector
                   selectedClient={selectedClient}
@@ -350,30 +375,6 @@ export default function TicketPanel({
               </section>
             </div>
 
-            {mode === "dock" && (
-              <div className="space-y-4 lg:space-y-6 lg:order-last hidden lg:block">
-                <section>
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
-                      <Scissors className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">
-                        {preSelectedStaff
-                          ? `Add to ${preSelectedStaff.name}`
-                          : "All Services"}
-                      </h3>
-                      {preSelectedStaff && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Auto-assign to {preSelectedStaff.name}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
-                </section>
-              </div>
-            )}
           </div>
         </div>
 
