@@ -8,6 +8,7 @@ import ServiceGrid, { Service } from "./ServiceGrid";
 import ServiceList, { TicketService, StaffMember } from "./ServiceList";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentModal from "./PaymentModal";
+import QuickServices from "./QuickServices";
 import {
   X,
   Maximize2,
@@ -18,6 +19,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Plus,
+  Search,
 } from "lucide-react";
 
 interface TicketPanelProps {
@@ -268,46 +270,48 @@ export default function TicketPanel({
                       )}
                     </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="gap-2"
-                    onClick={() => setShowServiceGrid(!showServiceGrid)}
-                    data-testid="button-toggle-services"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add
-                  </Button>
+                  {!showServiceGrid && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-2"
+                      onClick={() => setShowServiceGrid(true)}
+                      data-testid="button-browse-services"
+                    >
+                      <Search className="h-4 w-4" />
+                      Browse All
+                    </Button>
+                  )}
                 </div>
 
-                {showServiceGrid && (
-                  <div className="mb-4 p-4 bg-muted/30 rounded-lg border">
-                    <ServiceGrid onAddService={handleAddService} />
+                {services.length > 0 && (
+                  <div className="mb-4">
+                    <ServiceList
+                      services={services}
+                      staffMembers={staffMembers}
+                      onUpdateService={handleUpdateService}
+                      onRemoveService={handleRemoveService}
+                    />
                   </div>
                 )}
 
-                {services.length === 0 ? (
-                  <Card className="p-8 text-center border-dashed">
-                    <Scissors className="h-12 w-12 mx-auto mb-3 text-muted-foreground opacity-50" />
-                    <p className="text-sm text-muted-foreground mb-3">
-                      No services added
-                    </p>
-                    <Button
-                      size="sm"
-                      onClick={() => setShowServiceGrid(true)}
-                      data-testid="button-add-first-service"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Service
-                    </Button>
-                  </Card>
-                ) : (
-                  <ServiceList
-                    services={services}
-                    staffMembers={staffMembers}
-                    onUpdateService={handleUpdateService}
-                    onRemoveService={handleRemoveService}
-                  />
+                <QuickServices onAddService={handleAddService} />
+
+                {showServiceGrid && (
+                  <div className="mt-4 p-4 bg-muted/30 rounded-lg border">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-medium text-sm">All Services</h4>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setShowServiceGrid(false)}
+                        data-testid="button-hide-services"
+                      >
+                        Hide
+                      </Button>
+                    </div>
+                    <ServiceGrid onAddService={handleAddService} />
+                  </div>
                 )}
               </section>
             </div>
