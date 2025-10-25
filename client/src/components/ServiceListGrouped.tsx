@@ -29,6 +29,7 @@ import {
   ChevronDown,
   ChevronUp,
   Plus,
+  UserCog,
 } from "lucide-react";
 import { TicketService, ServiceStatus, StaffMember } from "./ServiceList";
 import { Service } from "./ServiceGrid";
@@ -74,6 +75,7 @@ export default function ServiceListGrouped({
   const [editingPrice, setEditingPrice] = useState<string | null>(null);
   const [editingDuration, setEditingDuration] = useState<string | null>(null);
   const [expandedStaff, setExpandedStaff] = useState<Set<string>>(new Set());
+  const [reassigningService, setReassigningService] = useState<string | null>(null);
 
   const getStaffInitials = (name: string) => {
     return name
@@ -341,13 +343,14 @@ export default function ServiceListGrouped({
                               )}
                             </div>
                           </div>
-                          <div className="mt-2">
+                          <div className="mt-2 flex items-center gap-2">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   className="h-7 gap-2 text-xs"
+                                  data-testid={`button-status-${service.id}`}
                                 >
                                   <StatusIcon className="h-3 w-3" />
                                   {statusConfig.label}
@@ -376,6 +379,49 @@ export default function ServiceListGrouped({
                                 })}
                               </DropdownMenuContent>
                             </DropdownMenu>
+                            {reassigningService === service.id ? (
+                              <Select
+                                value={service.staffId || ""}
+                                onValueChange={(value) => {
+                                  onUpdateService(service.id, {
+                                    staffId: value,
+                                    staffName: staffMembers.find((s) => s.id === value)?.name,
+                                  });
+                                  setReassigningService(null);
+                                }}
+                              >
+                                <SelectTrigger className="h-7 text-xs w-32" data-testid={`select-reassign-staff-${service.id}`}>
+                                  <SelectValue placeholder="Select staff" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {staffMembers
+                                    .filter((s) => s.id !== service.staffId)
+                                    .map((staff) => (
+                                      <SelectItem key={staff.id} value={staff.id}>
+                                        <div className="flex items-center gap-2">
+                                          <Avatar className="h-5 w-5">
+                                            <AvatarFallback className="text-xs">
+                                              {getStaffInitials(staff.name)}
+                                            </AvatarFallback>
+                                          </Avatar>
+                                          <span>{staff.name}</span>
+                                        </div>
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-2 text-xs"
+                                onClick={() => setReassigningService(service.id)}
+                                data-testid={`button-reassign-staff-${service.id}`}
+                              >
+                                <UserCog className="h-3 w-3" />
+                                Reassign
+                              </Button>
+                            )}
                           </div>
                         </div>
                         <DropdownMenu>
