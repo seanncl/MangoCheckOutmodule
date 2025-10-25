@@ -190,11 +190,11 @@ export default function TicketPanel({
 
       <div
         className={`fixed right-0 top-0 bottom-0 bg-background border-l shadow-xl z-50 transition-all duration-200 ease-out flex flex-col ${
-          mode === "dock" ? "w-[900px]" : "w-full"
+          mode === "dock" ? "w-full md:w-[900px]" : "w-full"
         }`}
       >
-        <div className="flex items-center justify-between p-4 border-b bg-card">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-card min-h-[64px]">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="icon"
@@ -204,18 +204,19 @@ export default function TicketPanel({
               <X className="h-5 w-5" />
             </Button>
             <div>
-              <h2 className="font-semibold text-lg">New Ticket</h2>
+              <h2 className="font-semibold text-base sm:text-lg">New Ticket</h2>
               <p className="text-xs text-muted-foreground">
                 #{Math.random().toString(36).substr(2, 9).toUpperCase()}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleReset}
               data-testid="button-clear"
+              className="hidden sm:inline-flex"
             >
               Clear
             </Button>
@@ -224,6 +225,7 @@ export default function TicketPanel({
               size="icon"
               onClick={() => setMode(mode === "dock" ? "full" : "dock")}
               data-testid="button-toggle-mode"
+              className="hidden md:inline-flex"
             >
               {mode === "dock" ? (
                 <Maximize2 className="h-4 w-4" />
@@ -238,11 +240,11 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "full"
-                ? "grid grid-cols-[1fr_380px] gap-6 p-6"
-                : "grid grid-cols-2 gap-6 p-6"
+                ? "grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4 lg:gap-6 p-4 lg:p-6"
+                : "grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 p-4 lg:p-6"
             }`}
           >
-            <div className="space-y-6">
+            <div className="space-y-4 lg:space-y-6">
               <section>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -331,7 +333,7 @@ export default function TicketPanel({
               </section>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4 lg:space-y-6 lg:order-last">
               <section>
                 <div className="flex items-center gap-3 mb-3">
                   <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
@@ -355,7 +357,7 @@ export default function TicketPanel({
             </div>
 
             {mode === "full" && (
-              <div className="sticky top-0 h-fit">
+              <div className="lg:sticky lg:top-0 h-fit">
                 <CheckoutSummary
                   subtotal={subtotal}
                   tax={tax}
@@ -372,15 +374,15 @@ export default function TicketPanel({
         </div>
 
         {mode === "dock" && (
-          <div className="border-t p-4 bg-card space-y-3">
+          <div className="border-t p-3 sm:p-4 bg-card space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Total</span>
-              <span className="font-bold text-lg" data-testid="text-footer-total">
+              <span className="font-bold text-lg sm:text-xl" data-testid="text-footer-total">
                 ${total.toFixed(2)}
               </span>
             </div>
             <Button
-              className="w-full h-12 text-base"
+              className="w-full h-12 sm:h-14 text-sm sm:text-base"
               disabled={!canCheckout}
               onClick={() => setShowPaymentModal(true)}
               data-testid="button-checkout-footer"

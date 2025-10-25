@@ -206,7 +206,7 @@ export default function ServiceListGrouped({
             data-testid={`card-staff-group-${staffId}`}
           >
             <div
-              className="p-3 bg-muted/30 cursor-pointer hover-elevate"
+              className="p-3 sm:p-4 bg-muted/30 cursor-pointer hover-elevate min-h-[72px]"
               onClick={() => toggleStaffExpanded(staffId)}
             >
               <div className="flex items-center justify-between gap-3">

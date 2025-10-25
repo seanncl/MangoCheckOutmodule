@@ -19,12 +19,12 @@ export default function QuickServices({ onAddService }: QuickServicesProps) {
   return (
     <div className="space-y-2">
       <h4 className="text-sm font-medium text-muted-foreground">Popular Services</h4>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {POPULAR_SERVICES.map((service) => (
           <Button
             key={service.id}
             variant="outline"
-            className="h-auto py-3 px-3 flex flex-col items-start gap-1 hover-elevate active-elevate-2"
+            className="h-auto min-h-[60px] py-3 px-3 flex flex-col items-start gap-1 hover-elevate active-elevate-2"
             onClick={() => {
               onAddService(service);
               console.log("Quick service added:", service);

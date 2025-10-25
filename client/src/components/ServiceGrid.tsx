@@ -66,18 +66,18 @@ export default function ServiceGrid({ onAddService }: ServiceGridProps) {
       </div>
 
       <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-        <TabsList className="w-full grid grid-cols-4 h-11">
+        <TabsList className="w-full grid grid-cols-4 h-auto min-h-[44px]">
           {CATEGORIES.map((category) => {
             const Icon = category.icon;
             return (
               <TabsTrigger
                 key={category.id}
                 value={category.id}
-                className="gap-2"
+                className="gap-1 sm:gap-2 px-2 sm:px-3 py-2"
                 data-testid={`tab-category-${category.id}`}
               >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{category.name}</span>
+                <Icon className="h-4 w-4 flex-shrink-0" />
+                <span className="hidden sm:inline text-xs sm:text-sm">{category.name}</span>
               </TabsTrigger>
             );
           })}
@@ -89,18 +89,18 @@ export default function ServiceGrid({ onAddService }: ServiceGridProps) {
               <p className="text-muted-foreground">No services found</p>
             </Card>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-3">
               {filteredServices.map((service) => (
                 <Card
                   key={service.id}
-                  className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+                  className="p-4 hover-elevate active-elevate-2 cursor-pointer min-h-[72px]"
                   onClick={() => {
                     onAddService(service);
                     console.log("Service added:", service);
                   }}
                   data-testid={`card-service-${service.id}`}
                 >
-                  <h4 className="font-medium text-sm mb-1">{service.name}</h4>
+                  <h4 className="font-medium text-sm mb-1 line-clamp-2">{service.name}</h4>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">
                       {service.duration} min
