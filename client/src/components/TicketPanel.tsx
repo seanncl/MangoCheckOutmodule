@@ -10,6 +10,7 @@ import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentModal from "./PaymentModal";
 import QuickServices from "./QuickServices";
+import QuickActions from "./QuickActions";
 import {
   X,
   Maximize2,
@@ -128,6 +129,29 @@ export default function TicketPanel({
     setDiscount(0);
     setHasDiscount(false);
     setShowServiceGrid(false);
+  };
+
+  const handleBulkUpdate = (updates: Partial<TicketService>) => {
+    setServices((prev) =>
+      prev.map((service) => ({
+        ...service,
+        ...updates,
+        startTime: updates.status === "in_progress" ? new Date() : service.startTime,
+      }))
+    );
+  };
+
+  const handleAssignAllToStaff = (staffId: string) => {
+    const staff = staffMembers.find((s) => s.id === staffId);
+    if (!staff) return;
+
+    setServices((prev) =>
+      prev.map((service) => ({
+        ...service,
+        staffId: staff.id,
+        staffName: staff.name,
+      }))
+    );
   };
 
   const getClientStatus = () => {
@@ -284,18 +308,28 @@ export default function TicketPanel({
                       )}
                     </div>
                   </div>
-                  {!showServiceGrid && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-2"
-                      onClick={() => setShowServiceGrid(true)}
-                      data-testid="button-browse-services"
-                    >
-                      <Search className="h-4 w-4" />
-                      Browse All
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {services.length > 0 && (
+                      <QuickActions
+                        services={services}
+                        staffMembers={staffMembers}
+                        onBulkUpdate={handleBulkUpdate}
+                        onAssignAllToStaff={handleAssignAllToStaff}
+                      />
+                    )}
+                    {!showServiceGrid && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-2"
+                        onClick={() => setShowServiceGrid(true)}
+                        data-testid="button-browse-services"
+                      >
+                        <Search className="h-4 w-4" />
+                        Browse All
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {services.length > 0 && (

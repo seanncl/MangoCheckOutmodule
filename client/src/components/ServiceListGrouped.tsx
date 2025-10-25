@@ -386,6 +386,19 @@ export default function ServiceListGrouped({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
+                              onClick={() => {
+                                if (onAddServiceToStaff && service.staffId && service.staffName) {
+                                  const newService = {
+                                    ...service,
+                                    id: Math.random().toString(),
+                                  };
+                                  onUpdateService(newService.id, newService);
+                                }
+                              }}
+                            >
+                              Duplicate Service
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
                               onClick={() => setEditingPrice(service.id)}
                             >
                               Edit Price
