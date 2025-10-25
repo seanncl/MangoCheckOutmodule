@@ -40,7 +40,6 @@ export default function TicketPanel({
   const [mode, setMode] = useState<PanelMode>("dock");
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [services, setServices] = useState<TicketService[]>([]);
-  const [showServiceGrid, setShowServiceGrid] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [discount, setDiscount] = useState(0);
   const [hasDiscount, setHasDiscount] = useState(false);
@@ -72,14 +71,11 @@ export default function TicketPanel({
       staffName: preSelectedStaff?.name,
     };
     setServices([...services, ticketService]);
-    setShowServiceGrid(false);
     setPreSelectedStaff(null);
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
     setPreSelectedStaff({ id: staffId, name: staffName });
-    setShowServiceGrid(true);
-    console.log("Adding service to staff:", staffName);
   };
 
   const handleUpdateService = (
@@ -128,7 +124,6 @@ export default function TicketPanel({
     setServices([]);
     setDiscount(0);
     setHasDiscount(false);
-    setShowServiceGrid(false);
   };
 
   const handleBulkUpdate = (updates: Partial<TicketService>) => {
@@ -195,7 +190,7 @@ export default function TicketPanel({
 
       <div
         className={`fixed right-0 top-0 bottom-0 bg-background border-l shadow-xl z-50 transition-all duration-200 ease-out flex flex-col ${
-          mode === "dock" ? "w-[480px]" : "w-full"
+          mode === "dock" ? "w-[900px]" : "w-full"
         }`}
       >
         <div className="flex items-center justify-between p-4 border-b bg-card">
@@ -244,10 +239,10 @@ export default function TicketPanel({
             className={`${
               mode === "full"
                 ? "grid grid-cols-[1fr_380px] gap-6 p-6"
-                : "flex flex-col"
+                : "grid grid-cols-2 gap-6 p-6"
             }`}
           >
-            <div className={mode === "dock" ? "p-6 space-y-6" : "space-y-6"}>
+            <div className="space-y-6">
               <section>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -317,18 +312,6 @@ export default function TicketPanel({
                         onAssignAllToStaff={handleAssignAllToStaff}
                       />
                     )}
-                    {!showServiceGrid && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="gap-2"
-                        onClick={() => setShowServiceGrid(true)}
-                        data-testid="button-browse-services"
-                      >
-                        <Search className="h-4 w-4" />
-                        Browse All
-                      </Button>
-                    )}
                   </div>
                 </div>
 
@@ -345,37 +328,29 @@ export default function TicketPanel({
                 )}
 
                 <QuickServices onAddService={handleAddService} />
+              </section>
+            </div>
 
-                {showServiceGrid && (
-                  <div className="mt-4 p-4 bg-muted/30 rounded-lg border">
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <h4 className="font-medium text-sm">
-                          {preSelectedStaff
-                            ? `Add Service to ${preSelectedStaff.name}`
-                            : "All Services"}
-                        </h4>
-                        {preSelectedStaff && (
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            Will be automatically assigned to {preSelectedStaff.name}
-                          </p>
-                        )}
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setShowServiceGrid(false);
-                          setPreSelectedStaff(null);
-                        }}
-                        data-testid="button-hide-services"
-                      >
-                        Hide
-                      </Button>
-                    </div>
-                    <ServiceGrid onAddService={handleAddService} />
+            <div className="space-y-6">
+              <section>
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                    <Scissors className="h-5 w-5 text-primary" />
                   </div>
-                )}
+                  <div>
+                    <h3 className="font-semibold">
+                      {preSelectedStaff
+                        ? `Add to ${preSelectedStaff.name}`
+                        : "All Services"}
+                    </h3>
+                    {preSelectedStaff && (
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Auto-assign to {preSelectedStaff.name}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <ServiceGrid onAddService={handleAddService} />
               </section>
             </div>
 
