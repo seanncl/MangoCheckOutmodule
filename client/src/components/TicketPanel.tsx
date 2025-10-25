@@ -19,6 +19,7 @@ import ServiceGrid, { Service } from "./ServiceGrid";
 import ServiceList, { TicketService, StaffMember } from "./ServiceList";
 import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
+import SimplifiedSummary from "./SimplifiedSummary";
 import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
 import { CategoryList, ServiceGridFull } from "./FullPageServiceSelector";
@@ -325,78 +326,74 @@ export default function TicketPanel({
               </div>
             )}
 
-            <div className={`space-y-4 lg:space-y-6 ${mode === "full" ? "lg:order-3" : "lg:order-2"}`}>
-              <section>
-                <ClientSelector
+            <div className={`${mode === "full" ? "lg:order-3 h-full" : "space-y-4 lg:space-y-6 lg:order-2"}`}>
+              {mode === "full" ? (
+                <SimplifiedSummary
                   selectedClient={selectedClient}
-                  onSelectClient={setSelectedClient}
-                  onCreateClient={handleCreateClient}
+                  services={services}
+                  subtotal={subtotal}
+                  tax={tax}
+                  total={total}
+                  onCheckout={() => setShowPaymentModal(true)}
+                  onAddClient={() => {
+                    // Open client selector
+                  }}
                 />
-              </section>
-
-              <Separator />
-
-              <section>
-                {services.length > 0 && (
-                  <>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">Services</h3>
-                        <Badge variant="secondary" className="text-xs">
-                          {services.length}
-                        </Badge>
-                      </div>
-                      <QuickActions
-                        services={services}
-                        staffMembers={staffMembers}
-                        onBulkUpdate={handleBulkUpdate}
-                        onAssignAllToStaff={handleAssignAllToStaff}
-                      />
-                    </div>
-                    <div className="mb-4">
-                      <ServiceListGrouped
-                        services={services}
-                        staffMembers={staffMembers}
-                        onUpdateService={handleUpdateService}
-                        onRemoveService={handleRemoveService}
-                        onAddServiceToStaff={handleAddServiceToStaff}
-                      />
-                    </div>
-                  </>
-                )}
-
-                {mode === "dock" && (
-                  <Card className="p-3.5">
-                    <Button
-                      variant="outline"
-                      className="w-full h-10 justify-between"
-                      onClick={() => setShowServicesOnMobile(true)}
-                      data-testid="button-add-service"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Plus className="h-4 w-4" />
-                        <span>Add Service</span>
-                      </div>
-                      <span className="text-sm text-muted-foreground">Browse all services</span>
-                    </Button>
-                  </Card>
-                )}
-              </section>
-
-              {mode === "full" && (
+              ) : (
                 <>
-                  <Separator />
                   <section>
-                    <CheckoutSummary
-                      subtotal={subtotal}
-                      tax={tax}
-                      discount={discount}
-                      total={total}
-                      onApplyDiscount={handleApplyDiscount}
-                      onRemoveDiscount={handleRemoveDiscount}
-                      onCheckout={() => setShowPaymentModal(true)}
-                      hasDiscount={hasDiscount}
+                    <ClientSelector
+                      selectedClient={selectedClient}
+                      onSelectClient={setSelectedClient}
+                      onCreateClient={handleCreateClient}
                     />
+                  </section>
+
+                  <Separator />
+
+                  <section>
+                    {services.length > 0 && (
+                      <>
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold">Services</h3>
+                            <Badge variant="secondary" className="text-xs">
+                              {services.length}
+                            </Badge>
+                          </div>
+                          <QuickActions
+                            services={services}
+                            staffMembers={staffMembers}
+                            onBulkUpdate={handleBulkUpdate}
+                            onAssignAllToStaff={handleAssignAllToStaff}
+                          />
+                        </div>
+                        <div className="mb-4">
+                          <ServiceListGrouped
+                            services={services}
+                            staffMembers={staffMembers}
+                            onUpdateService={handleUpdateService}
+                            onRemoveService={handleRemoveService}
+                            onAddServiceToStaff={handleAddServiceToStaff}
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    <Card className="p-3.5">
+                      <Button
+                        variant="outline"
+                        className="w-full h-10 justify-between"
+                        onClick={() => setShowServicesOnMobile(true)}
+                        data-testid="button-add-service"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Plus className="h-4 w-4" />
+                          <span>Add Service</span>
+                        </div>
+                        <span className="text-sm text-muted-foreground">Browse all services</span>
+                      </Button>
+                    </Card>
                   </section>
                 </>
               )}
