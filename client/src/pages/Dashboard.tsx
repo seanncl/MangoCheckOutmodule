@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import TicketWizard from "@/components/TicketWizard";
+import TicketPanel from "@/components/TicketPanel";
 import { StaffMember } from "@/components/ServiceList";
 import {
   Plus,
@@ -49,21 +49,16 @@ const MOCK_TICKETS = [
 ];
 
 export default function Dashboard() {
-  const [showWizard, setShowWizard] = useState(false);
-
-  const handleCompleteTicket = () => {
-    setShowWizard(false);
-    console.log("Ticket completed successfully");
-  };
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
 
   const handleOpenTicket = (ticketId: string) => {
     console.log("Opening ticket:", ticketId);
-    setShowWizard(true);
+    setIsPanelOpen(true);
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
+      <header className="border-b bg-card sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
@@ -75,11 +70,11 @@ export default function Dashboard() {
             <Button
               size="lg"
               className="gap-2 h-12"
-              onClick={() => setShowWizard(true)}
+              onClick={() => setIsPanelOpen(true)}
               data-testid="button-create-ticket"
             >
               <Plus className="h-5 w-5" />
-              Create New Ticket
+              New Ticket
             </Button>
           </div>
         </div>
@@ -127,9 +122,7 @@ export default function Dashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </div>
             <p className="text-2xl font-bold">4/5</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              1 on break
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">1 on break</p>
           </Card>
         </div>
 
@@ -187,7 +180,9 @@ export default function Dashboard() {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold text-lg">${ticket.total}</p>
-                    <p className="text-sm text-muted-foreground">{ticket.time}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {ticket.time}
+                    </p>
                   </div>
                 </div>
               </Card>
@@ -195,30 +190,22 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <Card className="p-8 text-center border-2 border-dashed">
+        <Card className="p-8 text-center border-2 border-dashed hover-elevate cursor-pointer" onClick={() => setIsPanelOpen(true)}>
           <div className="max-w-md mx-auto">
-            <h3 className="text-lg font-semibold mb-2">Quick Actions</h3>
+            <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+              <Plus className="h-8 w-8 text-primary" />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">Quick Checkout</h3>
             <p className="text-sm text-muted-foreground mb-6">
-              Create a new ticket for walk-ins or existing appointments from
-              anywhere in the system
+              Create a new ticket for walk-ins or process existing appointments
             </p>
-            <Button
-              size="lg"
-              className="gap-2"
-              onClick={() => setShowWizard(true)}
-              data-testid="button-quick-create"
-            >
-              <Plus className="h-5 w-5" />
-              Create New Ticket
-            </Button>
           </div>
         </Card>
       </div>
 
-      <TicketWizard
-        open={showWizard}
-        onClose={() => setShowWizard(false)}
-        onComplete={handleCompleteTicket}
+      <TicketPanel
+        isOpen={isPanelOpen}
+        onClose={() => setIsPanelOpen(false)}
         staffMembers={MOCK_STAFF}
       />
     </div>
