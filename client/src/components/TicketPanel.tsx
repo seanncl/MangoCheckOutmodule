@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import ClientSelector, { Client } from "./ClientSelector";
 import ServiceGrid, { Service } from "./ServiceGrid";
 import ServiceList, { TicketService, StaffMember } from "./ServiceList";
@@ -16,6 +21,7 @@ import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
+import FullPageServiceSelector from "./FullPageServiceSelector";
 import {
   X,
   Maximize2,
@@ -37,12 +43,18 @@ interface TicketPanelProps {
 
 type PanelMode = "dock" | "full";
 
+const getDefaultMode = (): PanelMode => {
+  if (typeof window === "undefined") return "dock";
+  const saved = localStorage.getItem("checkout-default-mode");
+  return (saved === "full" || saved === "dock") ? saved : "dock";
+};
+
 export default function TicketPanel({
   isOpen,
   onClose,
   staffMembers,
 }: TicketPanelProps) {
-  const [mode, setMode] = useState<PanelMode>("dock");
+  const [mode, setMode] = useState<PanelMode>(getDefaultMode());
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [services, setServices] = useState<TicketService[]>([]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -188,6 +200,10 @@ export default function TicketPanel({
   const clientStatus = getClientStatus();
   const servicesStatus = getServicesStatus();
 
+  useEffect(() => {
+    localStorage.setItem("checkout-default-mode", mode);
+  }, [mode]);
+
   if (!isOpen) return null;
 
   return (
@@ -231,19 +247,30 @@ export default function TicketPanel({
             >
               Clear
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setMode(mode === "dock" ? "full" : "dock")}
-              data-testid="button-toggle-mode"
-              className="hidden md:inline-flex"
-            >
-              {mode === "dock" ? (
-                <Maximize2 className="h-4 w-4" />
-              ) : (
-                <Minimize2 className="h-4 w-4" />
-              )}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setMode(mode === "dock" ? "full" : "dock")}
+                  data-testid="button-toggle-mode"
+                  className="hidden md:inline-flex"
+                >
+                  {mode === "dock" ? (
+                    <Maximize2 className="h-4 w-4" />
+                  ) : (
+                    <Minimize2 className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">
+                  {mode === "dock" ? "Expand to full page" : "Switch to partial view"}
+                  <br />
+                  <span className="text-muted-foreground">Preference saved automatically</span>
+                </p>
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
 
@@ -251,7 +278,7 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "full"
-                ? "grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4 lg:gap-6 p-4 lg:p-6"
+                ? "grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
                 : "grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 p-4 lg:p-6"
             }`}
           >
@@ -312,41 +339,39 @@ export default function TicketPanel({
               </section>
             </div>
 
-            <div className="space-y-4 lg:space-y-6 lg:order-last hidden lg:block">
-              <section>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
-                    <Scissors className="h-5 w-5 text-primary" />
+            {mode === "dock" && (
+              <div className="space-y-4 lg:space-y-6 lg:order-last hidden lg:block">
+                <section>
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                      <Scissors className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">
+                        {preSelectedStaff
+                          ? `Add to ${preSelectedStaff.name}`
+                          : "All Services"}
+                      </h3>
+                      {preSelectedStaff && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Auto-assign to {preSelectedStaff.name}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-semibold">
-                      {preSelectedStaff
-                        ? `Add to ${preSelectedStaff.name}`
-                        : "All Services"}
-                    </h3>
-                    {preSelectedStaff && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Auto-assign to {preSelectedStaff.name}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
-              </section>
-            </div>
+                  <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
+                </section>
+              </div>
+            )}
 
             {mode === "full" && (
-              <div className="lg:sticky lg:top-0 h-fit">
-                <CheckoutSummary
-                  subtotal={subtotal}
-                  tax={tax}
-                  discount={discount}
-                  total={total}
-                  onApplyDiscount={handleApplyDiscount}
-                  onRemoveDiscount={handleRemoveDiscount}
-                  onCheckout={() => setShowPaymentModal(true)}
-                  hasDiscount={hasDiscount}
-                />
+              <div className="hidden lg:block h-full">
+                <Card className="p-5 h-full">
+                  <FullPageServiceSelector
+                    onAddServices={handleAddServices}
+                    staffMembers={staffMembers}
+                  />
+                </Card>
               </div>
             )}
           </div>
