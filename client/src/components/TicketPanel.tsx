@@ -9,7 +9,6 @@ import ServiceList, { TicketService, StaffMember } from "./ServiceList";
 import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentModal from "./PaymentModal";
-import QuickServices from "./QuickServices";
 import QuickActions from "./QuickActions";
 import {
   X,
@@ -47,6 +46,7 @@ export default function TicketPanel({
     id: string;
     name: string;
   } | null>(null);
+  const [showServicesOnMobile, setShowServicesOnMobile] = useState(false);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -72,10 +72,12 @@ export default function TicketPanel({
     };
     setServices([...services, ticketService]);
     setPreSelectedStaff(null);
+    setShowServicesOnMobile(false);
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
     setPreSelectedStaff({ id: staffId, name: staffName });
+    setShowServicesOnMobile(true);
   };
 
   const handleUpdateService = (
@@ -123,6 +125,8 @@ export default function TicketPanel({
     setSelectedClient(null);
     setServices([]);
     setDiscount(0);
+    setShowServicesOnMobile(false);
+    setPreSelectedStaff(null);
     setHasDiscount(false);
   };
 
@@ -329,28 +333,52 @@ export default function TicketPanel({
                   </div>
                 )}
 
-                <QuickServices onAddService={handleAddService} />
+                {!showServicesOnMobile && (
+                  <Button
+                    variant="outline"
+                    className="w-full h-auto min-h-[60px] py-3 px-4 flex items-center justify-between lg:hidden"
+                    onClick={() => setShowServicesOnMobile(true)}
+                    data-testid="button-show-services-mobile"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Plus className="h-5 w-5" />
+                      <span className="font-medium">Add Service</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">Browse all services</span>
+                  </Button>
+                )}
               </section>
             </div>
 
-            <div className="space-y-4 lg:space-y-6 lg:order-last">
+            <div className={`space-y-4 lg:space-y-6 lg:order-last ${showServicesOnMobile ? 'block' : 'hidden lg:block'}`}>
               <section>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
-                    <Scissors className="h-5 w-5 text-primary" />
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                      <Scissors className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">
+                        {preSelectedStaff
+                          ? `Add to ${preSelectedStaff.name}`
+                          : "All Services"}
+                      </h3>
+                      {preSelectedStaff && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Auto-assign to {preSelectedStaff.name}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-semibold">
-                      {preSelectedStaff
-                        ? `Add to ${preSelectedStaff.name}`
-                        : "All Services"}
-                    </h3>
-                    {preSelectedStaff && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Auto-assign to {preSelectedStaff.name}
-                      </p>
-                    )}
-                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowServicesOnMobile(false)}
+                    className="lg:hidden"
+                    data-testid="button-hide-services-mobile"
+                  >
+                    <X className="h-5 w-5" />
+                  </Button>
                 </div>
                 <ServiceGrid onAddService={handleAddService} />
               </section>

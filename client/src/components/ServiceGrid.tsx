@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Scissors, Palette, Sparkles, Users } from "lucide-react";
+import { Search, Scissors, Palette, Sparkles, Users, Star } from "lucide-react";
 
 export interface Service {
   id: string;
@@ -32,8 +32,18 @@ const SERVICES: Service[] = [
   { id: "12", name: "Massage - 90min", category: "Spa", price: 130, duration: 90 },
 ];
 
+const POPULAR_SERVICES = [
+  { id: "1", name: "Haircut - Women", category: "Hair", price: 65, duration: 60 },
+  { id: "2", name: "Haircut - Men", category: "Hair", price: 45, duration: 45 },
+  { id: "6", name: "Manicure", category: "Nails", price: 35, duration: 30 },
+  { id: "7", name: "Pedicure", category: "Nails", price: 50, duration: 45 },
+  { id: "10", name: "Facial - Classic", category: "Spa", price: 85, duration: 60 },
+  { id: "11", name: "Massage - 60min", category: "Spa", price: 95, duration: 60 },
+];
+
 const CATEGORIES = [
   { id: "all", name: "All", icon: Sparkles },
+  { id: "popular", name: "Popular", icon: Star },
   { id: "Hair", name: "Hair", icon: Scissors },
   { id: "Nails", name: "Nails", icon: Palette },
   { id: "Spa", name: "Spa", icon: Users },
@@ -47,8 +57,16 @@ export default function ServiceGrid({ onAddService }: ServiceGridProps) {
     const matchesSearch =
       service.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       service.category.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || service.category === selectedCategory;
+    
+    let matchesCategory = false;
+    if (selectedCategory === "all") {
+      matchesCategory = true;
+    } else if (selectedCategory === "popular") {
+      matchesCategory = POPULAR_SERVICES.some(ps => ps.id === service.id);
+    } else {
+      matchesCategory = service.category === selectedCategory;
+    }
+    
     return matchesSearch && matchesCategory;
   });
 
@@ -66,14 +84,14 @@ export default function ServiceGrid({ onAddService }: ServiceGridProps) {
       </div>
 
       <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-        <TabsList className="w-full grid grid-cols-4 h-auto min-h-[44px]">
+        <TabsList className="w-full grid grid-cols-5 h-auto min-h-[44px]">
           {CATEGORIES.map((category) => {
             const Icon = category.icon;
             return (
               <TabsTrigger
                 key={category.id}
                 value={category.id}
-                className="gap-1 sm:gap-2 px-2 sm:px-3 py-2"
+                className="gap-1 sm:gap-2 px-1 sm:px-3 py-2"
                 data-testid={`tab-category-${category.id}`}
               >
                 <Icon className="h-4 w-4 flex-shrink-0" />
