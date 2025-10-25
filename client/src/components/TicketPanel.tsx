@@ -65,20 +65,21 @@ export default function TicketPanel({
     setSelectedClient(client);
   };
 
-  const handleAddService = (service: Service) => {
-    const ticketService: TicketService = {
+  const handleAddServices = (selectedServices: Service[], staffId?: string, staffName?: string) => {
+    const newTicketServices = selectedServices.map(service => ({
       id: Math.random().toString(),
       serviceId: service.id,
       serviceName: service.name,
       price: service.price,
       duration: service.duration,
-      status: "not_started",
-      staffId: preSelectedStaff?.id,
-      staffName: preSelectedStaff?.name,
-    };
-    setServices([...services, ticketService]);
+      status: "not_started" as const,
+      staffId: staffId || preSelectedStaff?.id,
+      staffName: staffName || preSelectedStaff?.name,
+    }));
+    setServices([...services, ...newTicketServices]);
     setPreSelectedStaff(null);
     setShowServicesOnMobile(false);
+    console.log(`Added ${selectedServices.length} service(s)`, { staffId, staffName });
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
@@ -330,7 +331,7 @@ export default function TicketPanel({
                     )}
                   </div>
                 </div>
-                <ServiceGrid onAddService={handleAddService} />
+                <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
               </section>
             </div>
 
@@ -409,7 +410,7 @@ export default function TicketPanel({
             )}
           </DialogHeader>
           <div className="flex-1 overflow-y-auto p-4">
-            <ServiceGrid onAddService={handleAddService} />
+            <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
           </div>
         </DialogContent>
       </Dialog>

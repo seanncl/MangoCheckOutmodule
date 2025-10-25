@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Scissors, Palette, Sparkles, Users, Star } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Search, Scissors, Palette, Sparkles, Users, Star, Check, Plus } from "lucide-react";
 
 export interface Service {
   id: string;
@@ -13,8 +21,14 @@ export interface Service {
   duration: number;
 }
 
+export interface StaffMember {
+  id: string;
+  name: string;
+}
+
 interface ServiceGridProps {
-  onAddService: (service: Service) => void;
+  onAddServices: (services: Service[], staffId?: string, staffName?: string) => void;
+  staffMembers?: StaffMember[];
 }
 
 const SERVICES: Service[] = [
@@ -49,9 +63,11 @@ const CATEGORIES = [
   { id: "Spa", name: "Spa", icon: Users },
 ];
 
-export default function ServiceGrid({ onAddService }: ServiceGridProps) {
+export default function ServiceGrid({ onAddServices, staffMembers = [] }: ServiceGridProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedServices, setSelectedServices] = useState<Service[]>([]);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const filteredServices = SERVICES.filter((service) => {
     const matchesSearch =
@@ -69,6 +85,26 @@ export default function ServiceGrid({ onAddService }: ServiceGridProps) {
     
     return matchesSearch && matchesCategory;
   });
+
+  const toggleService = (service: Service) => {
+    const isSelected = selectedServices.some(s => s.id === service.id);
+    if (isSelected) {
+      setSelectedServices(selectedServices.filter(s => s.id !== service.id));
+    } else {
+      setSelectedServices([...selectedServices, service]);
+    }
+  };
+
+  const handleAddServices = () => {
+    if (selectedServices.length > 0) {
+      const staff = staffMembers.find(s => s.id === selectedStaffId);
+      onAddServices(selectedServices, staff?.id, staff?.name);
+      setSelectedServices([]);
+      setSelectedStaffId("");
+    }
+  };
+
+  const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
 
   return (
     <div className="space-y-4">
@@ -101,33 +137,90 @@ export default function ServiceGrid({ onAddService }: ServiceGridProps) {
           })}
         </TabsList>
 
-        <TabsContent value={selectedCategory} className="mt-4">
+        <TabsContent value={selectedCategory} className="mt-4 space-y-4">
           {filteredServices.length === 0 ? (
             <Card className="p-8 text-center">
               <p className="text-muted-foreground">No services found</p>
             </Card>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-              {filteredServices.map((service) => (
-                <Card
-                  key={service.id}
-                  className="p-4 hover-elevate active-elevate-2 cursor-pointer min-h-[72px]"
-                  onClick={() => {
-                    onAddService(service);
-                    console.log("Service added:", service);
-                  }}
-                  data-testid={`card-service-${service.id}`}
-                >
-                  <h4 className="font-medium text-sm mb-1 line-clamp-2">{service.name}</h4>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      {service.duration} min
-                    </span>
-                    <span className="font-medium">${service.price}</span>
-                  </div>
-                </Card>
-              ))}
+              {filteredServices.map((service) => {
+                const isSelected = selectedServices.some(s => s.id === service.id);
+                return (
+                  <Card
+                    key={service.id}
+                    className={`p-4 hover-elevate active-elevate-2 cursor-pointer min-h-[72px] relative ${
+                      isSelected ? 'ring-2 ring-primary' : ''
+                    }`}
+                    onClick={() => toggleService(service)}
+                    data-testid={`card-service-${service.id}`}
+                  >
+                    {isSelected && (
+                      <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-primary flex items-center justify-center">
+                        <Check className="h-4 w-4 text-primary-foreground" />
+                      </div>
+                    )}
+                    <h4 className="font-medium text-sm mb-1 line-clamp-2 pr-8">{service.name}</h4>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        {service.duration} min
+                      </span>
+                      <span className="font-medium">${service.price}</span>
+                    </div>
+                  </Card>
+                );
+              })}
             </div>
+          )}
+
+          {selectedServices.length > 0 && (
+            <Card className="p-4 sticky bottom-0 bg-background border-2 shadow-lg">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default" className="h-6">
+                      {selectedServices.length} {selectedServices.length === 1 ? 'service' : 'services'}
+                    </Badge>
+                    <span className="font-semibold">${totalPrice.toFixed(2)}</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedServices([]);
+                    }}
+                    data-testid="button-clear-selection"
+                  >
+                    Clear
+                  </Button>
+                </div>
+
+                {staffMembers.length > 0 && (
+                  <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+                    <SelectTrigger className="h-10" data-testid="select-staff-assignment">
+                      <SelectValue placeholder="Assign to staff (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {staffMembers.map((staff) => (
+                        <SelectItem key={staff.id} value={staff.id}>
+                          {staff.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                <Button
+                  className="w-full h-11"
+                  onClick={handleAddServices}
+                  data-testid="button-add-selected-services"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add {selectedServices.length} {selectedServices.length === 1 ? 'Service' : 'Services'}
+                </Button>
+              </div>
+            </Card>
           )}
         </TabsContent>
       </Tabs>
