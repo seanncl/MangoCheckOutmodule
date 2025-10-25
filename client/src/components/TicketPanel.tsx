@@ -154,7 +154,7 @@ export default function TicketPanel({
       />
 
       <div
-        className={`fixed left-0 top-0 bottom-0 bg-background border-r shadow-xl z-50 transition-all duration-200 ease-out flex flex-col ${
+        className={`fixed right-0 top-0 bottom-0 bg-background border-l shadow-xl z-50 transition-all duration-200 ease-out flex flex-col ${
           mode === "dock" ? "w-[480px]" : "w-full"
         }`}
       >
