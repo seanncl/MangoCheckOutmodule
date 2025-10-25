@@ -3,6 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import ClientSelector, { Client } from "./ClientSelector";
 import ServiceGrid, { Service } from "./ServiceGrid";
 import ServiceList, { TicketService, StaffMember } from "./ServiceList";
@@ -260,100 +266,69 @@ export default function TicketPanel({
               <Separator />
 
               <section>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
-                      <Scissors className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Services</h3>
-                      {servicesStatus.complete ? (
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-                          <span className="text-sm text-muted-foreground">
-                            {servicesStatus.label}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <AlertCircle className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />
-                          <span className="text-sm text-muted-foreground">
-                            {servicesStatus.label}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {services.length > 0 && (
+                {services.length > 0 && (
+                  <>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold">Services</h3>
+                        <Badge variant="secondary" className="text-xs">
+                          {services.length}
+                        </Badge>
+                      </div>
                       <QuickActions
                         services={services}
                         staffMembers={staffMembers}
                         onBulkUpdate={handleBulkUpdate}
                         onAssignAllToStaff={handleAssignAllToStaff}
                       />
-                    )}
-                  </div>
-                </div>
-
-                {services.length > 0 && (
-                  <div className="mb-4">
-                    <ServiceListGrouped
-                      services={services}
-                      staffMembers={staffMembers}
-                      onUpdateService={handleUpdateService}
-                      onRemoveService={handleRemoveService}
-                      onAddServiceToStaff={handleAddServiceToStaff}
-                    />
-                  </div>
+                    </div>
+                    <div className="mb-4">
+                      <ServiceListGrouped
+                        services={services}
+                        staffMembers={staffMembers}
+                        onUpdateService={handleUpdateService}
+                        onRemoveService={handleRemoveService}
+                        onAddServiceToStaff={handleAddServiceToStaff}
+                      />
+                    </div>
+                  </>
                 )}
 
-                {!showServicesOnMobile && (
+                <Card className="p-3.5">
                   <Button
                     variant="outline"
-                    className="w-full h-auto min-h-[60px] py-3 px-4 flex items-center justify-between lg:hidden"
+                    className="w-full h-10 justify-between"
                     onClick={() => setShowServicesOnMobile(true)}
-                    data-testid="button-show-services-mobile"
+                    data-testid="button-add-service"
                   >
-                    <div className="flex items-center gap-3">
-                      <Plus className="h-5 w-5" />
-                      <span className="font-medium">Add Service</span>
+                    <div className="flex items-center gap-2">
+                      <Plus className="h-4 w-4" />
+                      <span>Add Service</span>
                     </div>
                     <span className="text-sm text-muted-foreground">Browse all services</span>
                   </Button>
-                )}
+                </Card>
               </section>
             </div>
 
-            <div className={`space-y-4 lg:space-y-6 lg:order-last ${showServicesOnMobile ? 'block' : 'hidden lg:block'}`}>
+            <div className="space-y-4 lg:space-y-6 lg:order-last hidden lg:block">
               <section>
-                <div className="flex items-center justify-between gap-3 mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
-                      <Scissors className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">
-                        {preSelectedStaff
-                          ? `Add to ${preSelectedStaff.name}`
-                          : "All Services"}
-                      </h3>
-                      {preSelectedStaff && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Auto-assign to {preSelectedStaff.name}
-                        </p>
-                      )}
-                    </div>
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                    <Scissors className="h-5 w-5 text-primary" />
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setShowServicesOnMobile(false)}
-                    className="lg:hidden"
-                    data-testid="button-hide-services-mobile"
-                  >
-                    <X className="h-5 w-5" />
-                  </Button>
+                  <div>
+                    <h3 className="font-semibold">
+                      {preSelectedStaff
+                        ? `Add to ${preSelectedStaff.name}`
+                        : "All Services"}
+                    </h3>
+                    {preSelectedStaff && (
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Auto-assign to {preSelectedStaff.name}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <ServiceGrid onAddService={handleAddService} />
               </section>
@@ -405,6 +380,39 @@ export default function TicketPanel({
         onComplete={handleCompletePayment}
         staffMembers={staffMembers.map((s) => ({ id: s.id, name: s.name }))}
       />
+
+      <Dialog open={showServicesOnMobile} onOpenChange={setShowServicesOnMobile}>
+        <DialogContent className="max-w-full h-full w-full p-0 gap-0 lg:hidden">
+          <DialogHeader className="p-4 border-b">
+            <div className="flex items-center justify-between">
+              <DialogTitle>
+                {preSelectedStaff
+                  ? `Add to ${preSelectedStaff.name}`
+                  : "All Services"}
+              </DialogTitle>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setShowServicesOnMobile(false);
+                  setPreSelectedStaff(null);
+                }}
+                data-testid="button-close-services-dialog"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            {preSelectedStaff && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Services will be auto-assigned to {preSelectedStaff.name}
+              </p>
+            )}
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            <ServiceGrid onAddService={handleAddService} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
