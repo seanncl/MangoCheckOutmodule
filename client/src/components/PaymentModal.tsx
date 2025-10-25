@@ -234,24 +234,15 @@ export default function PaymentModal({
               </TabsList>
 
               <TabsContent value="card" className="space-y-3 mt-4">
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    className="h-12"
-                    onClick={() => handleAddPayment(remaining)}
-                    disabled={remaining <= 0}
-                    data-testid="button-card-exact"
-                  >
-                    Exact Amount
-                  </Button>
-                  <Button
-                    className="h-12"
-                    onClick={() => handleAddPayment(totalWithTip)}
-                    disabled={paymentMethods.length > 0}
-                    data-testid="button-card-full"
-                  >
-                    Full Amount
-                  </Button>
-                </div>
+                <Button
+                  className="w-full h-12 text-base"
+                  onClick={() => handleAddPayment(remaining)}
+                  disabled={remaining <= 0}
+                  data-testid="button-charge-card"
+                >
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Charge ${remaining.toFixed(2)}
+                </Button>
               </TabsContent>
 
               <TabsContent value="cash" className="space-y-3 mt-4">
@@ -298,23 +289,25 @@ export default function PaymentModal({
 
               <TabsContent value="gift_card" className="space-y-3 mt-4">
                 <Button
-                  className="w-full h-12"
+                  className="w-full h-12 text-base"
                   onClick={() => handleAddPayment(remaining)}
                   disabled={remaining <= 0}
                   data-testid="button-add-gift-card"
                 >
-                  Pay ${remaining.toFixed(2)} with Gift Card
+                  <Gift className="h-4 w-4 mr-2" />
+                  Charge ${remaining.toFixed(2)}
                 </Button>
               </TabsContent>
 
               <TabsContent value="custom" className="space-y-3 mt-4">
                 <Button
-                  className="w-full h-12"
+                  className="w-full h-12 text-base"
                   onClick={() => handleAddPayment(remaining)}
                   disabled={remaining <= 0}
                   data-testid="button-add-custom"
                 >
-                  Pay ${remaining.toFixed(2)}
+                  <Smartphone className="h-4 w-4 mr-2" />
+                  Charge ${remaining.toFixed(2)}
                 </Button>
               </TabsContent>
             </Tabs>
