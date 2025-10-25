@@ -382,34 +382,24 @@ export default function TicketPanel({
         staffMembers={staffMembers.map((s) => ({ id: s.id, name: s.name }))}
       />
 
-      <Dialog open={showServicesOnMobile} onOpenChange={setShowServicesOnMobile}>
+      <Dialog open={showServicesOnMobile} onOpenChange={(open) => {
+        setShowServicesOnMobile(open);
+        if (!open) setPreSelectedStaff(null);
+      }}>
         <DialogContent className="max-w-full h-full w-full p-0 gap-0 lg:hidden">
-          <DialogHeader className="p-4 border-b">
-            <div className="flex items-center justify-between">
-              <DialogTitle>
-                {preSelectedStaff
-                  ? `Add to ${preSelectedStaff.name}`
-                  : "All Services"}
-              </DialogTitle>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  setShowServicesOnMobile(false);
-                  setPreSelectedStaff(null);
-                }}
-                data-testid="button-close-services-dialog"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
+          <DialogHeader className="px-4 py-3 border-b">
+            <DialogTitle className="text-lg">
+              {preSelectedStaff
+                ? `Add to ${preSelectedStaff.name}`
+                : "All Services"}
+            </DialogTitle>
             {preSelectedStaff && (
               <p className="text-sm text-muted-foreground mt-1">
                 Services will be auto-assigned to {preSelectedStaff.name}
               </p>
             )}
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-hidden p-4">
             <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
           </div>
         </DialogContent>

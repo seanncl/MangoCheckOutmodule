@@ -108,82 +108,88 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
 
   return (
     <div className="flex flex-col h-full">
-      {/* Compact Header with Search */}
-      <div className="space-y-2 mb-3">
+      {/* Fixed Header with Compact Search */}
+      <div className="mb-2">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search..."
-            className="pl-8 h-9 text-sm"
+            className="pl-8 h-8 text-sm border-[0.5px]"
             data-testid="input-search-service"
           />
         </div>
       </div>
 
-      {/* Compact Category Tabs */}
-      <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="flex-1 flex flex-col">
-        <TabsList className="w-full h-9 p-0.5 grid grid-cols-5 mb-3">
+      {/* Fixed Category Tabs */}
+      <div className="mb-2">
+        <div className="w-full h-9 p-0.5 bg-muted rounded-md grid grid-cols-5 gap-0.5">
           {CATEGORIES.map((category) => {
             const Icon = category.icon;
+            const isActive = selectedCategory === category.id;
             return (
-              <TabsTrigger
+              <button
                 key={category.id}
-                value={category.id}
-                className="h-8 px-2 text-xs gap-1.5 data-[state=active]:shadow-sm"
+                onClick={() => setSelectedCategory(category.id)}
+                className={`h-8 px-2 text-xs gap-1.5 rounded-sm flex items-center justify-center font-medium transition-colors ${
+                  isActive
+                    ? 'bg-background shadow-sm'
+                    : 'hover-elevate'
+                }`}
                 data-testid={`tab-category-${category.id}`}
               >
                 <Icon className="h-3.5 w-3.5 flex-shrink-0" />
-                <span className="font-medium">{category.name}</span>
-              </TabsTrigger>
+                <span className="hidden sm:inline">{category.name}</span>
+              </button>
             );
           })}
-        </TabsList>
+        </div>
+      </div>
 
-        <TabsContent value={selectedCategory} className="flex-1 mt-0 overflow-y-auto">
-          {filteredServices.length === 0 ? (
-            <Card className="p-6 text-center">
-              <p className="text-sm text-muted-foreground">No services found</p>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2 pb-24">
-              {filteredServices.map((service) => {
-                const isSelected = selectedServices.some(s => s.id === service.id);
-                return (
-                  <Card
-                    key={service.id}
-                    className={`p-3 hover-elevate active-elevate-2 cursor-pointer relative transition-all ${
-                      isSelected ? 'ring-2 ring-primary shadow-sm' : ''
-                    }`}
-                    onClick={() => toggleService(service)}
-                    data-testid={`card-service-${service.id}`}
-                  >
-                    {isSelected && (
-                      <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-primary flex items-center justify-center">
-                        <Check className="h-3 w-3 text-primary-foreground" />
-                      </div>
-                    )}
-                    <div className="pr-6">
-                      <h4 className="font-medium text-sm mb-0.5 line-clamp-1">{service.name}</h4>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">
-                          {service.duration} min
-                        </span>
-                        <span className="font-semibold">${service.price}</span>
-                      </div>
+      {/* Scrollable Service List */}
+      <div className="flex-1 overflow-y-auto">
+        {filteredServices.length === 0 ? (
+          <Card className="p-6 text-center">
+            <p className="text-sm text-muted-foreground">No services found</p>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2 pb-32">
+            {filteredServices.map((service) => {
+              const isSelected = selectedServices.some(s => s.id === service.id);
+              return (
+                <Card
+                  key={service.id}
+                  className={`p-3 hover-elevate active-elevate-2 cursor-pointer relative transition-all ${
+                    isSelected ? 'ring-2 ring-primary shadow-sm' : ''
+                  }`}
+                  onClick={() => toggleService(service)}
+                  data-testid={`card-service-${service.id}`}
+                >
+                  {isSelected && (
+                    <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-primary flex items-center justify-center">
+                      <Check className="h-3 w-3 text-primary-foreground" />
                     </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+                  )}
+                  <div className="pr-6">
+                    <h4 className="font-medium text-sm mb-0.5 line-clamp-1">{service.name}</h4>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">
+                        {service.duration} min
+                      </span>
+                      <span className="font-semibold">${service.price}</span>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-      {/* Compact Sticky Footer */}
+      {/* Fixed Footer for Selected Services */}
       {selectedServices.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-background border-t shadow-lg p-3 space-y-2 lg:relative lg:mt-3">
+        <div className="fixed bottom-0 left-0 right-0 bg-background border-t shadow-lg p-3 space-y-2 lg:absolute lg:bottom-auto lg:mt-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Badge variant="default" className="h-6 px-2 text-xs font-semibold">
