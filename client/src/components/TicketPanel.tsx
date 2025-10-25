@@ -22,7 +22,7 @@ import CheckoutSummary from "./CheckoutSummary";
 import SimplifiedSummary from "./SimplifiedSummary";
 import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
-import { CategoryList, ServiceGridFull } from "./FullPageServiceSelector";
+import FullPageServiceSelector, { CategoryList } from "./FullPageServiceSelector";
 import {
   X,
   Maximize2,
@@ -293,9 +293,11 @@ export default function TicketPanel({
                   />
                 </div>
                 <div className="hidden lg:block h-full lg:order-2">
-                  <ServiceGridFull
+                  <FullPageServiceSelector
                     selectedCategory={selectedCategory}
-                    onAddService={(service) => handleAddServices([service])}
+                    onSelectCategory={setSelectedCategory}
+                    onAddServices={handleAddServices}
+                    staffMembers={staffMembers}
                   />
                 </div>
               </>
