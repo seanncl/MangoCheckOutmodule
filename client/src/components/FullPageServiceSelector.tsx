@@ -1,16 +1,18 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, Scissors, Palette, Sparkles, Users as UsersIcon, Star, Check, UserCircle2, UserX } from "lucide-react";
-import { Service } from "./ServiceGrid";
-import { StaffMember } from "./ServiceList";
+import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Check } from "lucide-react";
 
-interface FullPageServiceSelectorProps {
-  onAddServices: (services: Service[], staffId?: string, staffName?: string) => void;
-  staffMembers: StaffMember[];
+export interface Service {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  duration: number;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
 }
 
 const SERVICES: Service[] = [
@@ -37,7 +39,7 @@ const POPULAR_SERVICES = [
   { id: "11", name: "Massage - 60min", category: "Spa", price: 95, duration: 60 },
 ];
 
-const CATEGORIES = [
+export const CATEGORIES = [
   { id: "all", name: "All", icon: Sparkles },
   { id: "popular", name: "Popular", icon: Star },
   { id: "Hair", name: "Hair", icon: Scissors },
@@ -45,137 +47,76 @@ const CATEGORIES = [
   { id: "Spa", name: "Spa", icon: UsersIcon },
 ];
 
-export default function FullPageServiceSelector({
-  onAddServices,
-  staffMembers,
-}: FullPageServiceSelectorProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
-  const [selectedServices, setSelectedServices] = useState<Service[]>([]);
+interface CategoryListProps {
+  selectedCategory: string;
+  onSelectCategory: (categoryId: string) => void;
+}
 
+export function CategoryList({ selectedCategory, onSelectCategory }: CategoryListProps) {
+  return (
+    <div className="flex flex-col gap-2 h-full">
+      {CATEGORIES.map((category) => {
+        const Icon = category.icon;
+        const isActive = selectedCategory === category.id;
+        return (
+          <Button
+            key={category.id}
+            variant={isActive ? "default" : "outline"}
+            className={`w-full h-14 flex-col gap-1 ${!isActive ? "hover-elevate" : ""}`}
+            onClick={() => onSelectCategory(category.id)}
+            data-testid={`button-category-${category.id}`}
+          >
+            <Icon className="h-5 w-5" />
+            <span className="text-xs font-medium">{category.name}</span>
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
+interface ServiceGridFullProps {
+  selectedCategory: string;
+  onAddService: (service: Service) => void;
+}
+
+export function ServiceGridFull({ selectedCategory, onAddService }: ServiceGridFullProps) {
   const filteredServices = SERVICES.filter((service) => {
-    const matchesSearch =
-      service.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      service.category.toLowerCase().includes(searchQuery.toLowerCase());
-
-    let matchesCategory = false;
     if (selectedCategory === "all") {
-      matchesCategory = true;
+      return true;
     } else if (selectedCategory === "popular") {
-      matchesCategory = POPULAR_SERVICES.some((ps) => ps.id === service.id);
+      return POPULAR_SERVICES.some((ps) => ps.id === service.id);
     } else {
-      matchesCategory = service.category === selectedCategory;
+      return service.category === selectedCategory;
     }
-
-    return matchesSearch && matchesCategory;
   });
-
-  const toggleService = (service: Service) => {
-    const isSelected = selectedServices.some((s) => s.id === service.id);
-    if (isSelected) {
-      setSelectedServices(selectedServices.filter((s) => s.id !== service.id));
-    } else {
-      setSelectedServices([...selectedServices, service]);
-    }
-  };
-
-  const handleAddServices = () => {
-    if (selectedServices.length > 0) {
-      const staff = selectedStaff ? staffMembers.find((s) => s.id === selectedStaff) : undefined;
-      onAddServices(selectedServices, staff?.id, staff?.name);
-      setSelectedServices([]);
-      setSelectedStaff(null);
-    }
-  };
-
-  const selectedStaffMember = selectedStaff
-    ? staffMembers.find((s) => s.id === selectedStaff)
-    : null;
-
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
 
   return (
     <div className="h-full flex flex-col">
-      {/* Search */}
-      <div className="mb-3">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search services..."
-            className="pl-8 h-9 text-sm border-[0.5px]"
-            data-testid="input-search-service-full"
-          />
-        </div>
-      </div>
-
-      {/* Categories */}
-      <div className="mb-4">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {CATEGORIES.map((category) => {
-            const Icon = category.icon;
-            const isActive = selectedCategory === category.id;
-            return (
-              <Button
-                key={category.id}
-                variant={isActive ? "default" : "outline"}
-                size="sm"
-                onClick={() => setSelectedCategory(category.id)}
-                className={`h-9 px-4 gap-2 whitespace-nowrap ${
-                  !isActive ? "hover-elevate" : ""
-                }`}
-                data-testid={`button-category-${category.id}`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{category.name}</span>
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Services Grid */}
-      <div className="flex-1 overflow-y-auto pr-1">
+      <div className="flex-1 overflow-y-auto">
         {filteredServices.length === 0 ? (
           <Card className="p-8 text-center">
             <p className="text-sm text-muted-foreground">No services found</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pb-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 pb-4">
             {filteredServices.map((service) => {
-              const isSelected = selectedServices.some((s) => s.id === service.id);
               return (
                 <Card
                   key={service.id}
-                  className={`p-4 hover-elevate active-elevate-2 cursor-pointer relative transition-all ${
-                    isSelected ? "ring-2 ring-primary shadow-sm" : ""
-                  }`}
-                  onClick={() => toggleService(service)}
+                  className="p-4 hover-elevate active-elevate-2 cursor-pointer transition-all"
+                  onClick={() => onAddService(service)}
                   data-testid={`card-service-full-${service.id}`}
                 >
-                  {isSelected && (
-                    <div className="absolute top-3 right-3 h-5 w-5 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="h-3 w-3 text-primary-foreground" />
-                    </div>
-                  )}
-                  <div className="pr-7">
-                    <h4 className="font-semibold text-sm mb-1 line-clamp-2">
+                  <div>
+                    <h4 className="font-semibold text-sm mb-2 line-clamp-2">
                       {service.name}
                     </h4>
-                    <div className="flex items-center justify-between mt-2">
+                    <div className="flex items-center justify-between">
                       <span className="text-xs text-muted-foreground">
                         {service.duration} min
                       </span>
-                      <span className="font-bold text-sm">${service.price}</span>
+                      <span className="font-bold text-base">${service.price}</span>
                     </div>
                   </div>
                 </Card>
@@ -184,118 +125,6 @@ export default function FullPageServiceSelector({
           </div>
         )}
       </div>
-
-      {/* Staff Selection & Add Button - Only shows when services selected */}
-      {selectedServices.length > 0 && (
-        <div className="mt-4 pt-4 border-t bg-background space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Badge variant="default" className="h-7 px-3 text-sm font-semibold">
-                {selectedServices.length} Selected
-              </Badge>
-              <div className="text-lg font-bold">
-                ${selectedServices.reduce((sum, s) => sum + s.price, 0).toFixed(2)}
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedServices([])}
-              className="h-8"
-              data-testid="button-clear-selection-full"
-            >
-              Clear
-            </Button>
-          </div>
-
-          {/* Staff Selector */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <UserCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
-              <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Assign To Staff
-              </h4>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              {/* Unassigned Option */}
-              <Card
-                className={`p-2.5 hover-elevate active-elevate-2 cursor-pointer transition-all flex items-center gap-2 ${
-                  selectedStaff === null ? "ring-2 ring-primary shadow-md" : ""
-                }`}
-                onClick={() => setSelectedStaff(null)}
-                data-testid="card-staff-unassigned"
-              >
-                <div
-                  className={`h-8 w-8 rounded-full flex items-center justify-center border-2 ${
-                    selectedStaff === null
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-muted border-border"
-                  }`}
-                >
-                  <UserX className="h-4 w-4" />
-                </div>
-                <span
-                  className={`text-xs font-medium ${
-                    selectedStaff === null ? "text-foreground" : "text-muted-foreground"
-                  }`}
-                >
-                  Unassigned
-                </span>
-                {selectedStaff === null && (
-                  <Check className="h-3.5 w-3.5 text-primary flex-shrink-0 ml-1" />
-                )}
-              </Card>
-
-              {/* Staff Members */}
-              {staffMembers.map((staff) => (
-                <Card
-                  key={staff.id}
-                  className={`p-2.5 hover-elevate active-elevate-2 cursor-pointer transition-all flex items-center gap-2 ${
-                    selectedStaff === staff.id ? "ring-2 ring-primary shadow-md" : ""
-                  }`}
-                  onClick={() => setSelectedStaff(staff.id)}
-                  data-testid={`card-staff-${staff.id}`}
-                >
-                  <Avatar className="h-8 w-8 border-2 border-border">
-                    <AvatarFallback
-                      className={
-                        selectedStaff === staff.id
-                          ? "bg-primary text-primary-foreground font-semibold text-xs"
-                          : "bg-muted font-medium text-xs"
-                      }
-                    >
-                      {getInitials(staff.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span
-                    className={`text-xs font-medium ${
-                      selectedStaff === staff.id ? "text-foreground" : "text-muted-foreground"
-                    }`}
-                  >
-                    {staff.name}
-                  </span>
-                  {selectedStaff === staff.id && (
-                    <Check className="h-3.5 w-3.5 text-primary flex-shrink-0 ml-1" />
-                  )}
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          <Button
-            className="w-full h-11 text-base font-semibold"
-            onClick={handleAddServices}
-            data-testid="button-add-services-full"
-          >
-            Add {selectedServices.length} {selectedServices.length === 1 ? "Service" : "Services"}
-            {selectedStaffMember && (
-              <span className="ml-2 text-xs opacity-90">
-                → {selectedStaffMember.name}
-              </span>
-            )}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

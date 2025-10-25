@@ -21,7 +21,7 @@ import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
-import FullPageServiceSelector from "./FullPageServiceSelector";
+import { CategoryList, ServiceGridFull } from "./FullPageServiceSelector";
 import {
   X,
   Maximize2,
@@ -65,6 +65,7 @@ export default function TicketPanel({
     name: string;
   } | null>(null);
   const [showServicesOnMobile, setShowServicesOnMobile] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("all");
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -278,19 +279,25 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "full"
-                ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
+                ? "grid grid-cols-1 lg:grid-cols-[180px_1fr_380px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
                 : "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6"
             }`}
           >
             {mode === "full" && (
-              <div className="hidden lg:block h-full lg:order-1">
-                <Card className="p-5 h-full">
-                  <FullPageServiceSelector
-                    onAddServices={handleAddServices}
-                    staffMembers={staffMembers}
+              <>
+                <div className="hidden lg:block h-full lg:order-1">
+                  <CategoryList
+                    selectedCategory={selectedCategory}
+                    onSelectCategory={setSelectedCategory}
                   />
-                </Card>
-              </div>
+                </div>
+                <div className="hidden lg:block h-full lg:order-2">
+                  <ServiceGridFull
+                    selectedCategory={selectedCategory}
+                    onAddService={(service) => handleAddServices([service])}
+                  />
+                </div>
+              </>
             )}
 
             {mode === "dock" && (
@@ -318,7 +325,7 @@ export default function TicketPanel({
               </div>
             )}
 
-            <div className={`space-y-4 lg:space-y-6 ${mode === "full" ? "lg:order-2" : "lg:order-2"}`}>
+            <div className={`space-y-4 lg:space-y-6 ${mode === "full" ? "lg:order-3" : "lg:order-2"}`}>
               <section>
                 <ClientSelector
                   selectedClient={selectedClient}
