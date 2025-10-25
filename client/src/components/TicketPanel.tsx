@@ -250,31 +250,6 @@ export default function TicketPanel({
           >
             <div className="space-y-4 lg:space-y-6">
               <section>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
-                      <User className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Client</h3>
-                      {clientStatus.complete ? (
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-                          <span className="text-sm text-muted-foreground">
-                            {clientStatus.label}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <AlertCircle className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />
-                          <span className="text-sm text-muted-foreground">
-                            {clientStatus.label}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
                 <ClientSelector
                   selectedClient={selectedClient}
                   onSelectClient={setSelectedClient}
