@@ -411,8 +411,8 @@ export default function TicketPanel({
         setShowServicesOnMobile(open);
         if (!open) setPreSelectedStaff(null);
       }}>
-        <DialogContent className="max-w-full h-full w-full p-0 gap-0 lg:hidden">
-          <DialogHeader className="px-4 py-3 border-b">
+        <DialogContent className="max-w-full h-full w-full p-0 gap-0 flex flex-col lg:hidden">
+          <DialogHeader className="flex-shrink-0 px-4 py-3 border-b">
             <DialogTitle className="text-lg">
               {preSelectedStaff
                 ? `Add to ${preSelectedStaff.name}`
@@ -424,7 +424,7 @@ export default function TicketPanel({
               </p>
             )}
           </DialogHeader>
-          <div className="flex-1 overflow-hidden p-4">
+          <div className="flex-1 overflow-hidden p-4 min-h-0">
             <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
           </div>
         </DialogContent>

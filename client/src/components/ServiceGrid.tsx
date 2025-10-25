@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -107,9 +106,9 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
   const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Fixed Header with Compact Search */}
-      <div className="mb-2">
+    <div className="flex flex-col h-full min-h-0">
+      {/* Compact Search - Fixed */}
+      <div className="flex-shrink-0 mb-2">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
@@ -122,8 +121,8 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
         </div>
       </div>
 
-      {/* Fixed Category Tabs */}
-      <div className="mb-2">
+      {/* Fixed Category Buttons */}
+      <div className="flex-shrink-0 mb-2">
         <div className="w-full h-9 p-0.5 bg-muted rounded-md grid grid-cols-5 gap-0.5">
           {CATEGORIES.map((category) => {
             const Icon = category.icon;
@@ -148,13 +147,13 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
       </div>
 
       {/* Scrollable Service List */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto min-h-0">
         {filteredServices.length === 0 ? (
           <Card className="p-6 text-center">
             <p className="text-sm text-muted-foreground">No services found</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2 pb-32">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2 pb-4">
             {filteredServices.map((service) => {
               const isSelected = selectedServices.some(s => s.id === service.id);
               return (
@@ -189,7 +188,7 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
 
       {/* Fixed Footer for Selected Services */}
       {selectedServices.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-background border-t shadow-lg p-3 space-y-2 lg:absolute lg:bottom-auto lg:mt-2">
+        <div className="flex-shrink-0 fixed bottom-0 left-0 right-0 bg-background border-t shadow-lg p-3 space-y-2 lg:relative lg:bottom-auto lg:mt-2 lg:shadow-none">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Badge variant="default" className="h-6 px-2 text-xs font-semibold">
