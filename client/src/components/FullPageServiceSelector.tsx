@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Check } from "lucide-react";
+import { Scissors, Palette, Sparkles, Users as UsersIcon, Star } from "lucide-react";
 
 export interface Service {
   id: string;
@@ -40,12 +40,22 @@ const POPULAR_SERVICES = [
 ];
 
 export const CATEGORIES = [
-  { id: "all", name: "All", icon: Sparkles },
-  { id: "popular", name: "Popular", icon: Star },
-  { id: "Hair", name: "Hair", icon: Scissors },
-  { id: "Nails", name: "Nails", icon: Palette },
-  { id: "Spa", name: "Spa", icon: UsersIcon },
+  { id: "all", name: "ALL", icon: Sparkles },
+  { id: "popular", name: "POPULAR", icon: Star },
+  { id: "Hair", name: "HAIR", icon: Scissors },
+  { id: "Nails", name: "NAILS", icon: Palette },
+  { id: "Spa", name: "SPA", icon: UsersIcon },
 ];
+
+// Color palette for services
+const getServiceColor = (index: number) => {
+  const colors = [
+    "bg-cyan-100 border-cyan-200 text-cyan-900 dark:bg-cyan-900/20 dark:border-cyan-800 dark:text-cyan-100",
+    "bg-lime-100 border-lime-200 text-lime-900 dark:bg-lime-900/20 dark:border-lime-800 dark:text-lime-100",
+    "bg-orange-200 border-orange-300 text-orange-900 dark:bg-orange-900/30 dark:border-orange-700 dark:text-orange-100",
+  ];
+  return colors[index % colors.length];
+};
 
 interface CategoryListProps {
   selectedCategory: string;
@@ -54,21 +64,34 @@ interface CategoryListProps {
 
 export function CategoryList({ selectedCategory, onSelectCategory }: CategoryListProps) {
   return (
-    <div className="flex flex-col gap-2 h-full">
+    <div className="flex flex-col gap-3 h-full">
       {CATEGORIES.map((category) => {
         const Icon = category.icon;
         const isActive = selectedCategory === category.id;
         return (
-          <Button
+          <Card
             key={category.id}
-            variant={isActive ? "default" : "outline"}
-            className={`w-full h-14 flex-col gap-1 ${!isActive ? "hover-elevate" : ""}`}
+            className={`p-4 cursor-pointer transition-all ${
+              isActive
+                ? "ring-2 ring-primary bg-primary/5"
+                : "hover-elevate active-elevate-2"
+            }`}
             onClick={() => onSelectCategory(category.id)}
             data-testid={`button-category-${category.id}`}
           >
-            <Icon className="h-5 w-5" />
-            <span className="text-xs font-medium">{category.name}</span>
-          </Button>
+            <div className="flex flex-col items-center justify-center gap-2 min-h-[80px]">
+              <div className={`h-12 w-12 rounded-full flex items-center justify-center ${
+                isActive ? "bg-primary text-primary-foreground" : "bg-muted"
+              }`}>
+                <Icon className="h-6 w-6" />
+              </div>
+              <span className={`text-xs font-bold text-center leading-tight ${
+                isActive ? "text-foreground" : "text-muted-foreground"
+              }`}>
+                {category.name}
+              </span>
+            </div>
+          </Card>
         );
       })}
     </div>
@@ -99,24 +122,24 @@ export function ServiceGridFull({ selectedCategory, onAddService }: ServiceGridF
             <p className="text-sm text-muted-foreground">No services found</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 pb-4">
-            {filteredServices.map((service) => {
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pb-4">
+            {filteredServices.map((service, index) => {
+              const colorClass = getServiceColor(index);
               return (
                 <Card
                   key={service.id}
-                  className="p-4 hover-elevate active-elevate-2 cursor-pointer transition-all"
+                  className={`p-3 cursor-pointer transition-all border ${colorClass} hover-elevate active-elevate-2`}
                   onClick={() => onAddService(service)}
                   data-testid={`card-service-full-${service.id}`}
                 >
-                  <div>
-                    <h4 className="font-semibold text-sm mb-2 line-clamp-2">
+                  <div className="flex flex-col items-center justify-between min-h-[80px]">
+                    <h4 className="font-semibold text-xs text-center leading-tight mb-2">
                       {service.name}
                     </h4>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">
-                        {service.duration} min
-                      </span>
-                      <span className="font-bold text-base">${service.price}</span>
+                    <div className="mt-auto pt-2 border-t border-current/20 w-full">
+                      <p className="font-bold text-base text-center">
+                        ${service.price.toFixed(2)}
+                      </p>
                     </div>
                   </div>
                 </Card>
