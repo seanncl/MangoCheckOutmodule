@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import ClientSelector, { Client } from "./ClientSelector";
 import ServiceGrid, { Service } from "./ServiceGrid";
 import ServiceList, { TicketService, StaffMember } from "./ServiceList";
+import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentModal from "./PaymentModal";
 import QuickServices from "./QuickServices";
@@ -286,7 +287,7 @@ export default function TicketPanel({
 
                 {services.length > 0 && (
                   <div className="mb-4">
-                    <ServiceList
+                    <ServiceListGrouped
                       services={services}
                       staffMembers={staffMembers}
                       onUpdateService={handleUpdateService}
