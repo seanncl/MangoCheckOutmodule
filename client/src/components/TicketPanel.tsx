@@ -20,6 +20,7 @@ import ServiceList, { TicketService, StaffMember } from "./ServiceList";
 import ServiceListGrouped from "./ServiceListGrouped";
 import CheckoutSummary from "./CheckoutSummary";
 import SimplifiedSummary from "./SimplifiedSummary";
+import InteractiveSummary from "./InteractiveSummary";
 import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
 import FullPageServiceSelector, { CategoryList } from "./FullPageServiceSelector";
@@ -330,9 +331,10 @@ export default function TicketPanel({
 
             <div className={`${mode === "full" ? "lg:order-3 h-full" : "space-y-4 lg:space-y-6 lg:order-2"}`}>
               {mode === "full" ? (
-                <SimplifiedSummary
+                <InteractiveSummary
                   selectedClient={selectedClient}
                   services={services}
+                  staffMembers={staffMembers}
                   subtotal={subtotal}
                   tax={tax}
                   total={total}
@@ -340,6 +342,8 @@ export default function TicketPanel({
                   onAddClient={() => {
                     // Open client selector
                   }}
+                  onUpdateService={handleUpdateService}
+                  onRemoveService={handleRemoveService}
                 />
               ) : (
                 <>
