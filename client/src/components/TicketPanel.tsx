@@ -278,11 +278,22 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "full"
-                ? "grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
+                ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
                 : "grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 p-4 lg:p-6"
             }`}
           >
-            <div className="space-y-4 lg:space-y-6">
+            {mode === "full" && (
+              <div className="hidden lg:block h-full lg:order-1">
+                <Card className="p-5 h-full">
+                  <FullPageServiceSelector
+                    onAddServices={handleAddServices}
+                    staffMembers={staffMembers}
+                  />
+                </Card>
+              </div>
+            )}
+
+            <div className={`space-y-4 lg:space-y-6 ${mode === "full" ? "lg:order-2" : ""}`}>
               <section>
                 <ClientSelector
                   selectedClient={selectedClient}
@@ -361,17 +372,6 @@ export default function TicketPanel({
                   </div>
                   <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
                 </section>
-              </div>
-            )}
-
-            {mode === "full" && (
-              <div className="hidden lg:block h-full">
-                <Card className="p-5 h-full">
-                  <FullPageServiceSelector
-                    onAddServices={handleAddServices}
-                    staffMembers={staffMembers}
-                  />
-                </Card>
               </div>
             )}
           </div>
