@@ -28,14 +28,17 @@ import {
   Circle,
   ChevronDown,
   ChevronUp,
+  Plus,
 } from "lucide-react";
 import { TicketService, ServiceStatus, StaffMember } from "./ServiceList";
+import { Service } from "./ServiceGrid";
 
 interface ServiceListGroupedProps {
   services: TicketService[];
   staffMembers: StaffMember[];
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
+  onAddServiceToStaff?: (staffId: string, staffName: string) => void;
 }
 
 const STATUS_CONFIG = {
@@ -66,6 +69,7 @@ export default function ServiceListGrouped({
   staffMembers,
   onUpdateService,
   onRemoveService,
+  onAddServiceToStaff,
 }: ServiceListGroupedProps) {
   const [editingPrice, setEditingPrice] = useState<string | null>(null);
   const [editingDuration, setEditingDuration] = useState<string | null>(null);
@@ -257,6 +261,20 @@ export default function ServiceListGrouped({
 
             {isExpanded && (
               <div className="border-t">
+                {onAddServiceToStaff && (
+                  <div className="p-3 border-b bg-muted/10">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full gap-2 h-8"
+                      onClick={() => onAddServiceToStaff(staffId, staff?.name || "")}
+                      data-testid={`button-add-service-to-${staffId}`}
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Another Service to {staff?.name?.split(" ")[0]}
+                    </Button>
+                  </div>
+                )}
                 {staffServices.map((service, index) => {
                   const statusConfig = STATUS_CONFIG[service.status];
                   const StatusIcon = statusConfig.icon;

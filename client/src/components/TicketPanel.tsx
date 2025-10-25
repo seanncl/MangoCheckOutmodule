@@ -43,6 +43,10 @@ export default function TicketPanel({
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [discount, setDiscount] = useState(0);
   const [hasDiscount, setHasDiscount] = useState(false);
+  const [preSelectedStaff, setPreSelectedStaff] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -63,9 +67,18 @@ export default function TicketPanel({
       price: service.price,
       duration: service.duration,
       status: "not_started",
+      staffId: preSelectedStaff?.id,
+      staffName: preSelectedStaff?.name,
     };
     setServices([...services, ticketService]);
     setShowServiceGrid(false);
+    setPreSelectedStaff(null);
+  };
+
+  const handleAddServiceToStaff = (staffId: string, staffName: string) => {
+    setPreSelectedStaff({ id: staffId, name: staffName });
+    setShowServiceGrid(true);
+    console.log("Adding service to staff:", staffName);
   };
 
   const handleUpdateService = (
@@ -292,6 +305,7 @@ export default function TicketPanel({
                       staffMembers={staffMembers}
                       onUpdateService={handleUpdateService}
                       onRemoveService={handleRemoveService}
+                      onAddServiceToStaff={handleAddServiceToStaff}
                     />
                   </div>
                 )}
@@ -301,11 +315,25 @@ export default function TicketPanel({
                 {showServiceGrid && (
                   <div className="mt-4 p-4 bg-muted/30 rounded-lg border">
                     <div className="flex items-center justify-between mb-3">
-                      <h4 className="font-medium text-sm">All Services</h4>
+                      <div>
+                        <h4 className="font-medium text-sm">
+                          {preSelectedStaff
+                            ? `Add Service to ${preSelectedStaff.name}`
+                            : "All Services"}
+                        </h4>
+                        {preSelectedStaff && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Will be automatically assigned to {preSelectedStaff.name}
+                          </p>
+                        )}
+                      </div>
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => setShowServiceGrid(false)}
+                        onClick={() => {
+                          setShowServiceGrid(false);
+                          setPreSelectedStaff(null);
+                        }}
                         data-testid="button-hide-services"
                       >
                         Hide
