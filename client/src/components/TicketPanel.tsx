@@ -365,21 +365,41 @@ export default function TicketPanel({
                   </>
                 )}
 
-                <Card className="p-3.5">
-                  <Button
-                    variant="outline"
-                    className="w-full h-10 justify-between"
-                    onClick={() => setShowServicesOnMobile(true)}
-                    data-testid="button-add-service"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Plus className="h-4 w-4" />
-                      <span>Add Service</span>
-                    </div>
-                    <span className="text-sm text-muted-foreground">Browse all services</span>
-                  </Button>
-                </Card>
+                {mode === "dock" && (
+                  <Card className="p-3.5">
+                    <Button
+                      variant="outline"
+                      className="w-full h-10 justify-between"
+                      onClick={() => setShowServicesOnMobile(true)}
+                      data-testid="button-add-service"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Plus className="h-4 w-4" />
+                        <span>Add Service</span>
+                      </div>
+                      <span className="text-sm text-muted-foreground">Browse all services</span>
+                    </Button>
+                  </Card>
+                )}
               </section>
+
+              {mode === "full" && (
+                <>
+                  <Separator />
+                  <section>
+                    <CheckoutSummary
+                      subtotal={subtotal}
+                      tax={tax}
+                      discount={discount}
+                      total={total}
+                      onApplyDiscount={handleApplyDiscount}
+                      onRemoveDiscount={handleRemoveDiscount}
+                      onCheckout={() => setShowPaymentModal(true)}
+                      hasDiscount={hasDiscount}
+                    />
+                  </section>
+                </>
+              )}
             </div>
 
           </div>
