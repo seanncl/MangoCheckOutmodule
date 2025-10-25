@@ -107,123 +107,129 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
   const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
 
   return (
-    <div className="space-y-4">
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search services..."
-          className="pl-9 h-11"
-          data-testid="input-search-service"
-        />
+    <div className="flex flex-col h-full">
+      {/* Compact Header with Search */}
+      <div className="space-y-2 mb-3">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search..."
+            className="pl-8 h-9 text-sm"
+            data-testid="input-search-service"
+          />
+        </div>
       </div>
 
-      <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-        <TabsList className="w-full grid grid-cols-5 h-auto min-h-[44px]">
+      {/* Compact Category Tabs */}
+      <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="flex-1 flex flex-col">
+        <TabsList className="w-full h-9 p-0.5 grid grid-cols-5 mb-3">
           {CATEGORIES.map((category) => {
             const Icon = category.icon;
             return (
               <TabsTrigger
                 key={category.id}
                 value={category.id}
-                className="gap-1 sm:gap-2 px-1 sm:px-3 py-2"
+                className="h-8 px-2 text-xs gap-1.5 data-[state=active]:shadow-sm"
                 data-testid={`tab-category-${category.id}`}
               >
-                <Icon className="h-4 w-4 flex-shrink-0" />
-                <span className="hidden sm:inline text-xs sm:text-sm">{category.name}</span>
+                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                <span className="font-medium">{category.name}</span>
               </TabsTrigger>
             );
           })}
         </TabsList>
 
-        <TabsContent value={selectedCategory} className="mt-4 space-y-4">
+        <TabsContent value={selectedCategory} className="flex-1 mt-0 overflow-y-auto">
           {filteredServices.length === 0 ? (
-            <Card className="p-8 text-center">
-              <p className="text-muted-foreground">No services found</p>
+            <Card className="p-6 text-center">
+              <p className="text-sm text-muted-foreground">No services found</p>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2 pb-24">
               {filteredServices.map((service) => {
                 const isSelected = selectedServices.some(s => s.id === service.id);
                 return (
                   <Card
                     key={service.id}
-                    className={`p-4 hover-elevate active-elevate-2 cursor-pointer min-h-[72px] relative ${
-                      isSelected ? 'ring-2 ring-primary' : ''
+                    className={`p-3 hover-elevate active-elevate-2 cursor-pointer relative transition-all ${
+                      isSelected ? 'ring-2 ring-primary shadow-sm' : ''
                     }`}
                     onClick={() => toggleService(service)}
                     data-testid={`card-service-${service.id}`}
                   >
                     {isSelected && (
-                      <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-primary flex items-center justify-center">
-                        <Check className="h-4 w-4 text-primary-foreground" />
+                      <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-primary flex items-center justify-center">
+                        <Check className="h-3 w-3 text-primary-foreground" />
                       </div>
                     )}
-                    <h4 className="font-medium text-sm mb-1 line-clamp-2 pr-8">{service.name}</h4>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {service.duration} min
-                      </span>
-                      <span className="font-medium">${service.price}</span>
+                    <div className="pr-6">
+                      <h4 className="font-medium text-sm mb-0.5 line-clamp-1">{service.name}</h4>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">
+                          {service.duration} min
+                        </span>
+                        <span className="font-semibold">${service.price}</span>
+                      </div>
                     </div>
                   </Card>
                 );
               })}
             </div>
           )}
-
-          {selectedServices.length > 0 && (
-            <Card className="p-4 sticky bottom-0 bg-background border-2 shadow-lg">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="default" className="h-6">
-                      {selectedServices.length} {selectedServices.length === 1 ? 'service' : 'services'}
-                    </Badge>
-                    <span className="font-semibold">${totalPrice.toFixed(2)}</span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedServices([]);
-                    }}
-                    data-testid="button-clear-selection"
-                  >
-                    Clear
-                  </Button>
-                </div>
-
-                {staffMembers.length > 0 && (
-                  <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
-                    <SelectTrigger className="h-10" data-testid="select-staff-assignment">
-                      <SelectValue placeholder="Assign to staff (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {staffMembers.map((staff) => (
-                        <SelectItem key={staff.id} value={staff.id}>
-                          {staff.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-
-                <Button
-                  className="w-full h-11"
-                  onClick={handleAddServices}
-                  data-testid="button-add-selected-services"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add {selectedServices.length} {selectedServices.length === 1 ? 'Service' : 'Services'}
-                </Button>
-              </div>
-            </Card>
-          )}
         </TabsContent>
       </Tabs>
+
+      {/* Compact Sticky Footer */}
+      {selectedServices.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 bg-background border-t shadow-lg p-3 space-y-2 lg:relative lg:mt-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Badge variant="default" className="h-6 px-2 text-xs font-semibold">
+                {selectedServices.length}
+              </Badge>
+              <span className="font-bold text-base">${totalPrice.toFixed(2)}</span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedServices([]);
+              }}
+              className="h-7 px-2 text-xs"
+              data-testid="button-clear-selection"
+            >
+              Clear
+            </Button>
+          </div>
+
+          {staffMembers.length > 0 && (
+            <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+              <SelectTrigger className="h-9 text-sm" data-testid="select-staff-assignment">
+                <SelectValue placeholder="Assign to staff (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {staffMembers.map((staff) => (
+                  <SelectItem key={staff.id} value={staff.id}>
+                    {staff.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          <Button
+            className="w-full h-10 text-sm font-semibold"
+            onClick={handleAddServices}
+            data-testid="button-add-selected-services"
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            Add {selectedServices.length} {selectedServices.length === 1 ? 'Service' : 'Services'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
