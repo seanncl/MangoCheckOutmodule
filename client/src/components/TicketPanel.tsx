@@ -313,8 +313,8 @@ export default function TicketPanel({
             <div className="h-full px-4 lg:px-6 pb-4 lg:pb-6">
               <div className={`h-full grid gap-0 lg:gap-0 ${
                 fullPageTab === "services"
-                  ? "grid-cols-1 lg:grid-cols-[180px_1fr_440px]"
-                  : "grid-cols-1 lg:grid-cols-[1fr_440px]"
+                  ? "grid-cols-1 lg:grid-cols-[180px_1fr_506px]"
+                  : "grid-cols-1 lg:grid-cols-[1fr_506px]"
               }`}>
                 {/* Left Section: Tabs + Categories/Services/Staff */}
                 <div className={`hidden lg:block ${
