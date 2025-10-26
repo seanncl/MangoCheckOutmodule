@@ -219,7 +219,7 @@ export default function StaffGroup({
 
 
   return (
-    <Card className={`overflow-hidden border-l-4 ${
+    <Card className={`relative overflow-visible border-l-4 ${
       staffId ? 'border-l-primary' : 'border-l-destructive'
     }`}>
       {/* Staff Header */}
@@ -369,17 +369,6 @@ export default function StaffGroup({
         </div>
       </div>
 
-      {/* Bulk Actions Bar - Appears immediately when services are selected */}
-      {selectedServices.size > 0 && (
-        <BulkActionsPopup
-          selectedCount={selectedServices.size}
-          onReset={() => {
-            setSelectedServices(new Set());
-          }}
-          onAction={handleBulkAction}
-        />
-      )}
-
       {/* Services List */}
       <div className="divide-y">
         {services.map((service) => {
@@ -480,6 +469,17 @@ export default function StaffGroup({
           </Button>
         </div>
       </div>
+
+      {/* Side Popup - Appears automatically when services are selected */}
+      {selectedServices.size > 0 && (
+        <BulkActionsPopup
+          selectedCount={selectedServices.size}
+          onReset={() => {
+            setSelectedServices(new Set());
+          }}
+          onAction={handleBulkAction}
+        />
+      )}
     </Card>
   );
 }

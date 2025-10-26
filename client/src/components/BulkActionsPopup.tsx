@@ -1,10 +1,6 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import {
   UserCircle2,
   RefreshCw,
@@ -17,7 +13,6 @@ import {
   Plus,
   Trash2,
   X,
-  ChevronDown,
 } from "lucide-react";
 import { ServiceStatus } from "./ServiceList";
 
@@ -34,138 +29,156 @@ export function BulkActionsPopup({
 }: BulkActionsPopupProps) {
   return (
     <div 
-      className="bg-primary/10 border-b px-3 py-2 flex items-center gap-2 overflow-x-auto"
-      data-testid="bulk-actions-bar"
+      className="absolute right-4 top-20 z-40 animate-in slide-in-from-right-5 fade-in duration-200"
+      data-testid="bulk-actions-popup"
     >
-      {/* Selection Count */}
-      <div className="flex items-center gap-2 pr-2 border-r shrink-0">
-        <span className="text-sm font-semibold">
-          {selectedCount} Selected
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={onReset}
-          data-testid="button-reset-selection"
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
+      <Card className="w-64 shadow-lg">
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
+          <div>
+            <h3 className="text-sm font-semibold">Bulk Actions</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {selectedCount} {selectedCount === 1 ? "service" : "services"} selected
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={onReset}
+            data-testid="button-reset-selection"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
 
-      {/* Quick Actions */}
-      <div className="flex items-center gap-1 flex-1 overflow-x-auto">
-        <Button
-          variant="secondary"
-          size="sm"
-          className="h-8 shrink-0"
-          onClick={() => onAction("reassign")}
-          data-testid="bulk-action-reassign"
-        >
-          <UserCircle2 className="mr-1.5 h-4 w-4" />
-          Reassign
-        </Button>
+        {/* Actions List */}
+        <div className="p-3 space-y-1">
+          {/* Main Actions */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-9"
+            onClick={() => onAction("reassign")}
+            data-testid="bulk-action-reassign"
+          >
+            <UserCircle2 className="mr-3 h-4 w-4" />
+            Reassign Staff
+          </Button>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          className="h-8 shrink-0"
-          onClick={() => onAction("change_item")}
-          data-testid="bulk-action-change-item"
-        >
-          <RefreshCw className="mr-1.5 h-4 w-4" />
-          Change
-        </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-9"
+            onClick={() => onAction("change_item")}
+            data-testid="bulk-action-change-item"
+          >
+            <RefreshCw className="mr-3 h-4 w-4" />
+            Change Item
+          </Button>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          className="h-8 shrink-0"
-          onClick={() => onAction("change_price")}
-          data-testid="bulk-action-change-price"
-        >
-          <DollarSign className="mr-1.5 h-4 w-4" />
-          Price
-        </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-9"
+            onClick={() => onAction("change_price")}
+            data-testid="bulk-action-change-price"
+          >
+            <DollarSign className="mr-3 h-4 w-4" />
+            Change Price
+          </Button>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          className="h-8 shrink-0"
-          onClick={() => onAction("discount")}
-          data-testid="bulk-action-discount"
-        >
-          <Percent className="mr-1.5 h-4 w-4" />
-          Discount
-        </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-9"
+            onClick={() => onAction("discount")}
+            data-testid="bulk-action-discount"
+          >
+            <Percent className="mr-3 h-4 w-4" />
+            Discount Items
+          </Button>
 
-        {/* Status Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <Separator className="my-2" />
+
+          {/* Status Actions */}
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground px-2 py-1">
+              Change Status
+            </p>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
-              className="h-8 shrink-0"
-              data-testid="bulk-action-status-menu"
-            >
-              Status
-              <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem 
+              className="w-full justify-start h-8"
               onClick={() => onAction("change_status", "not_started")}
               data-testid="bulk-action-status-not-started"
             >
-              <Circle className="mr-2 h-4 w-4" />
+              <Circle className="mr-3 h-3.5 w-3.5" />
               Not Started
-            </DropdownMenuItem>
-            <DropdownMenuItem 
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start h-8"
               onClick={() => onAction("change_status", "in_progress")}
               data-testid="bulk-action-status-in-service"
             >
-              <Play className="mr-2 h-4 w-4" />
+              <Play className="mr-3 h-3.5 w-3.5" />
               In Service
-            </DropdownMenuItem>
-            <DropdownMenuItem 
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start h-8"
               onClick={() => onAction("change_status", "paused")}
               data-testid="bulk-action-status-pause"
             >
-              <Pause className="mr-2 h-4 w-4" />
+              <Pause className="mr-3 h-3.5 w-3.5" />
               Pause
-            </DropdownMenuItem>
-            <DropdownMenuItem 
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start h-8"
               onClick={() => onAction("change_status", "completed")}
               data-testid="bulk-action-status-done"
             >
-              <CheckCircle2 className="mr-2 h-4 w-4" />
+              <CheckCircle2 className="mr-3 h-3.5 w-3.5" />
               Done
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </Button>
+          </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          className="h-8 shrink-0"
-          onClick={() => onAction("duplicate")}
-          data-testid="bulk-action-duplicate"
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          Duplicate
-        </Button>
+          <Separator className="my-2" />
 
-        <Button
-          variant="destructive"
-          size="sm"
-          className="h-8 shrink-0"
-          onClick={() => onAction("remove")}
-          data-testid="bulk-action-remove"
-        >
-          <Trash2 className="mr-1.5 h-4 w-4" />
-          Remove
-        </Button>
-      </div>
+          {/* Other Actions */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-9"
+            onClick={() => onAction("duplicate")}
+            data-testid="bulk-action-duplicate"
+          >
+            <Plus className="mr-3 h-4 w-4" />
+            Duplicate Services
+          </Button>
+
+          <Separator className="my-2" />
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-9 text-destructive hover:text-destructive"
+            onClick={() => onAction("remove")}
+            data-testid="bulk-action-remove"
+          >
+            <Trash2 className="mr-3 h-4 w-4" />
+            Remove Services
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 }
