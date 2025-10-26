@@ -62,19 +62,66 @@ export default function InteractiveSummary({
   const [showClientSelector, setShowClientSelector] = useState(false);
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
   const servicesContainerRef = useRef<HTMLDivElement>(null);
-  const previousServiceCountRef = useRef(services.length);
+  const previousServiceCountRef = useRef(-1); // Initialize to -1 to catch first addition
+  const previousActiveStaffRef = useRef(activeStaffId);
 
-  // Auto-scroll when new services are added
+  // Auto-scroll when new services are added or active staff changes
   useEffect(() => {
-    if (services.length > previousServiceCountRef.current && servicesContainerRef.current) {
-      // Scroll to bottom smoothly when new services are added
-      servicesContainerRef.current.scrollTo({
-        top: servicesContainerRef.current.scrollHeight,
-        behavior: 'smooth'
-      });
+    const container = servicesContainerRef.current;
+    if (!container) return;
+
+    const shouldScroll = 
+      services.length > previousServiceCountRef.current || 
+      activeStaffId !== previousActiveStaffRef.current;
+
+    if (!shouldScroll) {
+      previousServiceCountRef.current = services.length;
+      previousActiveStaffRef.current = activeStaffId;
+      return;
     }
+
+    // Small delay to allow DOM to update after framer-motion animations
+    const timeoutId = setTimeout(() => {
+      if (activeStaffId) {
+        // Smart scroll for active staff: position with 20% buffer from bottom
+        const activeStaffElement = container.querySelector(`[data-staff-id="${activeStaffId}"]`);
+        
+        if (activeStaffElement) {
+          const containerHeight = container.clientHeight;
+          const elementRect = activeStaffElement.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+          
+          // Calculate the bottom of the active staff section relative to container
+          const elementBottomRelativeToContainer = 
+            elementRect.bottom - containerRect.top + container.scrollTop;
+          
+          // Calculate target scroll position: 
+          // Position the bottom of active staff at 80% of container height (20% buffer from bottom)
+          const targetScrollTop = elementBottomRelativeToContainer - (containerHeight * 0.8);
+          
+          // Only scroll if we need to (don't scroll up unnecessarily)
+          if (targetScrollTop > container.scrollTop) {
+            container.scrollTo({
+              top: targetScrollTop,
+              behavior: 'smooth'
+            });
+          }
+        }
+      } else {
+        // Fallback for unassigned services (no active staff): scroll to bottom
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+    }, 100); // Small delay for layout to settle
+
     previousServiceCountRef.current = services.length;
-  }, [services.length]);
+    previousActiveStaffRef.current = activeStaffId;
+
+    // Cleanup timeout on unmount or re-run
+    return () => clearTimeout(timeoutId);
+  }, [services.length, activeStaffId]);
 
   // Group services by staff member
   const groupedServices = useMemo(() => {
@@ -320,6 +367,7 @@ export default function InteractiveSummary({
               return (
                 <motion.div
                   key={staffId || "unassigned"}
+                  data-staff-id={staffId || "unassigned"}
                   layout
                   initial={{ opacity: 0, y: -20 }}
                   animate={{ opacity: 1, y: 0 }}
