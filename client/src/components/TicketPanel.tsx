@@ -311,15 +311,15 @@ export default function TicketPanel({
         <div className="flex-1 overflow-y-auto">
           {mode === "full" && (
             <div className="h-full px-4 lg:px-6 pb-4 lg:pb-6">
-              <div className={`h-full grid gap-4 lg:gap-6 ${
+              <div className={`h-full grid gap-0 lg:gap-0 ${
                 fullPageTab === "services"
-                  ? "grid-cols-1 lg:grid-cols-[180px_1fr_380px]"
-                  : "grid-cols-1 lg:grid-cols-[1fr_380px]"
+                  ? "grid-cols-1 lg:grid-cols-[180px_1fr_440px]"
+                  : "grid-cols-1 lg:grid-cols-[1fr_440px]"
               }`}>
                 {/* Left Section: Tabs + Categories/Services/Staff */}
                 <div className={`hidden lg:block ${
                   fullPageTab === "services" ? "lg:col-span-2" : "lg:col-span-1"
-                } h-full`}>
+                } h-full pr-6`}>
                   <div className="flex flex-col h-full">
                     {/* Tabs - Stretch across categories and services */}
                     <div className="flex gap-1 mb-2 p-1 bg-muted rounded-lg">
@@ -346,7 +346,7 @@ export default function TicketPanel({
                     </div>
 
                     {/* Content Grid */}
-                    <div className={`flex-1 min-h-0 grid gap-4 lg:gap-6 ${
+                    <div className={`flex-1 min-h-0 grid gap-6 ${
                       fullPageTab === "services" ? "grid-cols-[180px_1fr]" : "grid-cols-1"
                     }`}>
                       {/* Category Column - Only show in Services tab */}
@@ -382,7 +382,7 @@ export default function TicketPanel({
                 </div>
 
                 {/* Summary Column - Always at the top */}
-                <div className="h-full">
+                <div className="h-full border-l pl-6">
                   <InteractiveSummary
                     selectedClient={selectedClient}
                     services={services}
