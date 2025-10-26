@@ -30,7 +30,6 @@ import {
   Shuffle,
 } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
-import { BulkActionsPopup } from "./BulkActionsPopup";
 
 interface StaffGroupProps {
   staffId: string | null;
@@ -44,6 +43,9 @@ interface StaffGroupProps {
   onChangeService?: (serviceIds: string[]) => void;
   onDiscountService?: (serviceIds: string[]) => void;
   onDuplicateServices?: (serviceIds: string[]) => void;
+  selectedServices?: Set<string>;
+  onToggleServiceSelection?: (serviceId: string) => void;
+  onClearSelection?: () => void;
 }
 
 const STATUS_CONFIG = {
@@ -77,8 +79,10 @@ export default function StaffGroup({
   onChangeService,
   onDiscountService,
   onDuplicateServices,
+  selectedServices = new Set(),
+  onToggleServiceSelection,
+  onClearSelection,
 }: StaffGroupProps) {
-  const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
 
   const getStaffInitials = (name: string) => {
     return name
@@ -131,13 +135,9 @@ export default function StaffGroup({
       return;
     }
 
-    const newSelected = new Set(selectedServices);
-    if (newSelected.has(serviceId)) {
-      newSelected.delete(serviceId);
-    } else {
-      newSelected.add(serviceId);
+    if (onToggleServiceSelection) {
+      onToggleServiceSelection(serviceId);
     }
-    setSelectedServices(newSelected);
   };
 
   const handleBulkAction = (action: string, statusValue?: ServiceStatus) => {
@@ -148,47 +148,47 @@ export default function StaffGroup({
         // Opens staff selector - applies to ALL selected services
         if (selectedServiceIds.length > 0) {
           onReassignStaff(selectedServiceIds);
-          setSelectedServices(new Set());
+          if (onClearSelection) onClearSelection();
         }
         break;
       case "change_item":
         // Opens service selector - applies to ALL selected services
         if (selectedServiceIds.length > 0 && onChangeService) {
           onChangeService(selectedServiceIds);
-          setSelectedServices(new Set());
+          if (onClearSelection) onClearSelection();
         }
         break;
       case "change_price":
         // Opens price input dialog - applies to ALL selected services
         if (selectedServiceIds.length > 0 && onEditService) {
           onEditService(selectedServiceIds);
-          setSelectedServices(new Set());
+          if (onClearSelection) onClearSelection();
         }
         break;
       case "discount":
         // Opens discount dialog - applies to ALL selected services
         if (selectedServiceIds.length > 0 && onDiscountService) {
           onDiscountService(selectedServiceIds);
-          setSelectedServices(new Set());
+          if (onClearSelection) onClearSelection();
         }
         break;
       case "duplicate":
         // Duplicates all selected services immediately
         if (onDuplicateServices) {
           onDuplicateServices(selectedServiceIds);
-          setSelectedServices(new Set());
+          if (onClearSelection) onClearSelection();
         }
         break;
       case "remove":
         // Removes all selected services immediately
         selectedServiceIds.forEach(id => onRemoveService(id));
-        setSelectedServices(new Set());
+        if (onClearSelection) onClearSelection();
         break;
       case "change_status":
         // Applies status to all selected services immediately
         if (statusValue) {
           selectedServiceIds.forEach(id => onUpdateService(id, { status: statusValue }));
-          setSelectedServices(new Set());
+          if (onClearSelection) onClearSelection();
         }
         break;
     }
@@ -219,7 +219,7 @@ export default function StaffGroup({
 
 
   return (
-    <Card className={`relative overflow-visible border-l-4 ${
+    <Card className={`overflow-hidden border-l-4 ${
       staffId ? 'border-l-primary' : 'border-l-destructive'
     }`}>
       {/* Staff Header */}
@@ -469,17 +469,6 @@ export default function StaffGroup({
           </Button>
         </div>
       </div>
-
-      {/* Side Popup - Appears automatically when services are selected */}
-      {selectedServices.size > 0 && (
-        <BulkActionsPopup
-          selectedCount={selectedServices.size}
-          onReset={() => {
-            setSelectedServices(new Set());
-          }}
-          onAction={handleBulkAction}
-        />
-      )}
     </Card>
   );
 }

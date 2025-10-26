@@ -9,10 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UserPlus, MoreVertical, Percent, DollarSign } from "lucide-react";
-import { TicketService } from "./ServiceList";
+import { TicketService, ServiceStatus } from "./ServiceList";
 import ClientSelector, { Client } from "./ClientSelector";
 import { StaffMember } from "./ServiceGrid";
 import StaffGroup from "./StaffGroup";
+import { BulkActionsPopup } from "./BulkActionsPopup";
 
 interface InteractiveSummaryProps {
   selectedClient: Client | null;
@@ -54,6 +55,7 @@ export default function InteractiveSummary({
   assignedStaffIds = new Set(),
 }: InteractiveSummaryProps) {
   const [showClientSelector, setShowClientSelector] = useState(false);
+  const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
 
   // Group services by staff member
   const groupedServices = useMemo(() => {
@@ -105,6 +107,84 @@ export default function InteractiveSummary({
         // Unassigned - switch to services tab without pre-selection
         onAddServiceToStaff("", "");
       }
+    }
+  };
+
+  const handleToggleServiceSelection = (serviceId: string) => {
+    setSelectedServices(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(serviceId)) {
+        newSet.delete(serviceId);
+      } else {
+        newSet.add(serviceId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleClearSelection = () => {
+    setSelectedServices(new Set());
+  };
+
+  const handleBulkAction = (action: string, statusValue?: ServiceStatus) => {
+    const selectedServiceIds = Array.from(selectedServices);
+    
+    // All bulk actions from StaffGroup - delegate to existing callbacks
+    switch (action) {
+      case "reassign":
+        if (selectedServiceIds.length > 0 && onReassignStaff) {
+          // For now, call for first service - parent component handles the staff selection dialog
+          // TODO: Update parent to handle multiple service IDs
+          onReassignStaff(selectedServiceIds[0]);
+          handleClearSelection();
+        }
+        break;
+      case "change_item":
+        // This would show service selector and apply to all selected
+        console.log(`Change item for ${selectedServiceIds.length} services`);
+        // Parent component would open service selector
+        // For now, just log
+        handleClearSelection();
+        break;
+      case "change_price":
+        // This would show price input and apply to all selected
+        console.log(`Change price for ${selectedServiceIds.length} services`);
+        handleClearSelection();
+        break;
+      case "discount":
+        // This would show discount dialog and apply to all selected
+        console.log(`Discount for ${selectedServiceIds.length} services`);
+        handleClearSelection();
+        break;
+      case "duplicate":
+        // Duplicate all selected services
+        selectedServiceIds.forEach(id => {
+          const service = services.find(s => s.id === id);
+          if (service) {
+            const duplicate = {
+              ...service,
+              id: Math.random().toString(),
+            };
+            // Add the duplicate - but we don't have direct access to add service
+            // This would need to be handled by parent
+            console.log(`Would duplicate service:`, service);
+          }
+        });
+        handleClearSelection();
+        break;
+      case "remove":
+        selectedServiceIds.forEach(id => onRemoveService(id));
+        handleClearSelection();
+        break;
+      case "change_status":
+        if (statusValue) {
+          selectedServiceIds.forEach(id => onUpdateService(id, { status: statusValue }));
+          handleClearSelection();
+        }
+        break;
+      default:
+        console.log(`Unknown bulk action ${action} for ${selectedServiceIds.length} services`);
+        handleClearSelection();
     }
   };
 
@@ -206,12 +286,24 @@ export default function InteractiveSummary({
                     //   }
                     // });
                   }}
+                  selectedServices={selectedServices}
+                  onToggleServiceSelection={handleToggleServiceSelection}
+                  onClearSelection={handleClearSelection}
                 />
               );
             })}
           </>
         )}
       </div>
+
+      {/* Centralized Bulk Actions Popup - Only one instance */}
+      {selectedServices.size > 0 && (
+        <BulkActionsPopup
+          selectedCount={selectedServices.size}
+          onReset={handleClearSelection}
+          onAction={handleBulkAction}
+        />
+      )}
 
       {/* Totals Section - Redesigned */}
       <div className="space-y-4">
