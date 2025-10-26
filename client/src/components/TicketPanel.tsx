@@ -450,7 +450,7 @@ export default function TicketPanel({
                     }`}>
                       {/* Category Column - Only show in Services tab */}
                       {fullPageTab === "services" && (
-                        <div className="h-full">
+                        <div className="h-full overflow-hidden">
                           <CategoryList
                             selectedCategory={selectedCategory}
                             onSelectCategory={setSelectedCategory}
@@ -459,7 +459,7 @@ export default function TicketPanel({
                       )}
 
                       {/* Services/Staff Content */}
-                      <div className="h-full">
+                      <div className="h-full overflow-hidden">
                         {fullPageTab === "services" ? (
                           <FullPageServiceSelector
                             selectedCategory={selectedCategory}
@@ -482,7 +482,7 @@ export default function TicketPanel({
                 </div>
 
                 {/* Summary Column - Always at the top */}
-                <div className="h-full border-l pl-6">
+                <div className="h-full border-l pl-6 overflow-hidden">
                   <InteractiveSummary
                     selectedClient={selectedClient}
                     services={services}

@@ -74,7 +74,7 @@ interface CategoryListProps {
 
 export function CategoryList({ selectedCategory, onSelectCategory }: CategoryListProps) {
   return (
-    <div className="flex flex-col gap-3 h-full">
+    <div className="flex flex-col gap-3 h-full overflow-y-auto">
       {CATEGORIES.map((category) => {
         const Icon = category.icon;
         const isActive = selectedCategory === category.id;
