@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserPlus, MoreVertical, Percent, DollarSign } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
+import { AnimatePresence, motion } from "framer-motion";
 import ClientSelector, { Client } from "./ClientSelector";
 import { StaffMember } from "./ServiceGrid";
 import StaffGroup from "./StaffGroup";
@@ -60,6 +61,20 @@ export default function InteractiveSummary({
 }: InteractiveSummaryProps) {
   const [showClientSelector, setShowClientSelector] = useState(false);
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
+  const servicesContainerRef = useRef<HTMLDivElement>(null);
+  const previousServiceCountRef = useRef(services.length);
+
+  // Auto-scroll when new services are added
+  useEffect(() => {
+    if (services.length > previousServiceCountRef.current && servicesContainerRef.current) {
+      // Scroll to bottom smoothly when new services are added
+      servicesContainerRef.current.scrollTo({
+        top: servicesContainerRef.current.scrollHeight,
+        behavior: 'smooth'
+      });
+    }
+    previousServiceCountRef.current = services.length;
+  }, [services.length]);
 
   // Group services by staff member
   const groupedServices = useMemo(() => {
@@ -273,7 +288,10 @@ export default function InteractiveSummary({
       </div>
 
       {/* Services Section - Grouped by Staff - scrollable */}
-      <div className="flex-1 overflow-y-auto space-y-3 min-h-0">
+      <div 
+        ref={servicesContainerRef}
+        className="flex-1 overflow-y-auto space-y-3 min-h-0"
+      >
         {services.length === 0 && assignedStaffIds.size === 0 ? (
           <Card className="p-8 text-center">
             {currentTab === "staff" ? (
@@ -293,39 +311,51 @@ export default function InteractiveSummary({
             )}
           </Card>
         ) : (
-          <>
+          <AnimatePresence mode="popLayout">
             {sortedGroups.map(([staffId, staffServices]) => {
               // Resolve staff name from services or lookup in staffMembers
               const staffName = staffId
                 ? staffServices[0]?.staffName || staffMembers.find(s => s.id === staffId)?.name || null
                 : null;
               return (
-                <StaffGroup
+                <motion.div
                   key={staffId || "unassigned"}
-                  staffId={staffId}
-                  staffName={staffName}
-                  services={staffServices}
-                  onUpdateService={onUpdateService}
-                  onRemoveService={onRemoveService}
-                  onRemoveStaff={onRemoveStaff}
-                  onReassignStaff={handleReassignServices}
-                  onAddServiceToStaff={() =>
-                    handleAddServiceToStaff(staffId, staffName)
-                  }
-                  onEditService={handleEditServicePrice}
-                  onChangeService={handleChangeServiceType}
-                  onDiscountService={handleDiscountService}
-                  onDuplicateServices={handleDuplicateServices}
-                  selectedServices={selectedServices}
-                  onToggleServiceSelection={handleToggleServiceSelection}
-                  onClearSelection={handleClearSelection}
-                  isActive={staffId === activeStaffId}
-                  onActivate={staffId && onSetActiveStaff ? () => onSetActiveStaff(staffId) : undefined}
-                  totalStaffCount={assignedStaffIds.size}
-                />
+                  layout
+                  initial={{ opacity: 0, y: -20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{
+                    layout: { type: "spring", stiffness: 300, damping: 30 },
+                    opacity: { duration: 0.2 },
+                    y: { duration: 0.2 }
+                  }}
+                >
+                  <StaffGroup
+                    staffId={staffId}
+                    staffName={staffName}
+                    services={staffServices}
+                    onUpdateService={onUpdateService}
+                    onRemoveService={onRemoveService}
+                    onRemoveStaff={onRemoveStaff}
+                    onReassignStaff={handleReassignServices}
+                    onAddServiceToStaff={() =>
+                      handleAddServiceToStaff(staffId, staffName)
+                    }
+                    onEditService={handleEditServicePrice}
+                    onChangeService={handleChangeServiceType}
+                    onDiscountService={handleDiscountService}
+                    onDuplicateServices={handleDuplicateServices}
+                    selectedServices={selectedServices}
+                    onToggleServiceSelection={handleToggleServiceSelection}
+                    onClearSelection={handleClearSelection}
+                    isActive={staffId === activeStaffId}
+                    onActivate={staffId && onSetActiveStaff ? () => onSetActiveStaff(staffId) : undefined}
+                    totalStaffCount={assignedStaffIds.size}
+                  />
+                </motion.div>
               );
             })}
-          </>
+          </AnimatePresence>
         )}
       </div>
 
