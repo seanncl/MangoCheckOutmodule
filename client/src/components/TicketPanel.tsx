@@ -78,6 +78,11 @@ export default function TicketPanel({
   
   // Track staff assignments independently from services
   const [assignedStaffIds, setAssignedStaffIds] = useState<Set<string>>(new Set());
+  
+  // Auto-hide header
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+  const scrollContainerRef = useState<HTMLDivElement | null>(null)[0];
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -281,6 +286,32 @@ export default function TicketPanel({
     localStorage.setItem("checkout-default-mode", mode);
   }, [mode]);
 
+  useEffect(() => {
+    const handleScroll = (e: Event) => {
+      const target = e.target as HTMLDivElement;
+      const currentScrollY = target.scrollTop;
+      
+      // Show header at top or when scrolling up
+      if (currentScrollY < 10) {
+        setHeaderVisible(true);
+      } else if (currentScrollY < lastScrollY) {
+        // Scrolling up
+        setHeaderVisible(true);
+      } else if (currentScrollY > lastScrollY && currentScrollY > 50) {
+        // Scrolling down, hide after 50px
+        setHeaderVisible(false);
+      }
+      
+      setLastScrollY(currentScrollY);
+    };
+
+    const scrollContainer = document.querySelector('[data-scroll-container]');
+    if (scrollContainer) {
+      scrollContainer.addEventListener('scroll', handleScroll);
+      return () => scrollContainer.removeEventListener('scroll', handleScroll);
+    }
+  }, [lastScrollY]);
+
   if (!isOpen) return null;
 
   return (
@@ -297,14 +328,18 @@ export default function TicketPanel({
           mode === "dock" ? "w-full md:w-[900px]" : "w-full"
         }`}
       >
-        <div className="flex items-center justify-between px-2 py-2 border-b bg-card">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div 
+          className={`flex items-center justify-between px-2 py-1.5 border-b bg-card transition-transform duration-200 ${
+            headerVisible ? 'translate-y-0' : '-translate-y-full'
+          }`}
+        >
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <Button
               variant="ghost"
               size="icon"
               onClick={onClose}
               data-testid="button-close-panel"
-              className="h-10 w-10 hover:bg-destructive/10 hover:text-destructive shrink-0"
+              className="h-9 w-9 hover:bg-destructive/10 hover:text-destructive shrink-0"
             >
               <X className="h-5 w-5" />
             </Button>
@@ -321,7 +356,7 @@ export default function TicketPanel({
               size="sm"
               onClick={handleReset}
               data-testid="button-clear"
-              className="hidden sm:inline-flex h-8 text-xs"
+              className="hidden sm:inline-flex h-7 text-xs"
             >
               Clear
             </Button>
@@ -332,12 +367,12 @@ export default function TicketPanel({
                   size="icon"
                   onClick={() => setMode(mode === "dock" ? "full" : "dock")}
                   data-testid="button-toggle-mode"
-                  className="hidden md:inline-flex h-8 w-8"
+                  className="hidden md:inline-flex h-7 w-7"
                 >
                   {mode === "dock" ? (
-                    <Maximize2 className="h-4 w-4" />
+                    <Maximize2 className="h-3.5 w-3.5" />
                   ) : (
-                    <Minimize2 className="h-4 w-4" />
+                    <Minimize2 className="h-3.5 w-3.5" />
                   )}
                 </Button>
               </TooltipTrigger>
@@ -352,7 +387,7 @@ export default function TicketPanel({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" data-scroll-container>
           {mode === "full" && (
             <div className="h-full px-4 lg:px-6 pb-4 lg:pb-6">
               <div className={`h-full grid gap-0 lg:gap-0 ${
