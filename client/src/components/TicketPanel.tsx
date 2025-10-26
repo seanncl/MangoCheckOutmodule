@@ -249,8 +249,10 @@ export default function TicketPanel({
       />
 
       <div
-        className={`fixed right-0 top-0 bottom-0 bg-background border-l shadow-xl z-50 transition-all duration-200 ease-out flex flex-col ${
-          mode === "dock" ? "w-full md:w-[900px]" : "w-full"
+        className={`fixed bg-background shadow-xl z-50 transition-all duration-200 ease-out flex flex-col ${
+          mode === "dock" 
+            ? "right-0 top-0 bottom-0 border-l w-full md:w-[900px]" 
+            : "inset-x-0 top-[10vh] bottom-[10vh] border rounded-lg mx-4"
         }`}
       >
         <div className="flex items-center justify-between px-3 py-2 border-b bg-card">
