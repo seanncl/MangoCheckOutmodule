@@ -171,6 +171,21 @@ export default function TicketPanel({
     setServices((prev) => prev.filter((s) => s.id !== serviceId));
   };
 
+  const handleRemoveStaff = (staffId: string) => {
+    // Remove staff from assigned list
+    setAssignedStaffIds(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(staffId);
+      return newSet;
+    });
+    // Remove all services for this staff
+    setServices((prev) => prev.filter((s) => s.staffId !== staffId));
+    // Clear active staff if it's the one being removed
+    if (activeStaffId === staffId) {
+      setActiveStaffId(null);
+    }
+  };
+
   const subtotal = services.reduce((sum, s) => sum + s.price, 0);
   const discountedSubtotal = subtotal - discount;
   const tax = discountedSubtotal * 0.085;
@@ -423,6 +438,7 @@ export default function TicketPanel({
                     onCreateClient={handleCreateClient}
                     onUpdateService={handleUpdateService}
                     onRemoveService={handleRemoveService}
+                    onRemoveStaff={handleRemoveStaff}
                     onReassignStaff={handleReassignStaff}
                     onAddServiceToStaff={handleAddServiceToStaff}
                     onAddStaff={handleAddStaff}
@@ -504,6 +520,7 @@ export default function TicketPanel({
                             staffMembers={staffMembers}
                             onUpdateService={handleUpdateService}
                             onRemoveService={handleRemoveService}
+                            onRemoveStaff={handleRemoveStaff}
                             onAddServiceToStaff={handleAddServiceToStaff}
                             onAddStaff={handleAddStaff}
                             activeStaffId={activeStaffId}

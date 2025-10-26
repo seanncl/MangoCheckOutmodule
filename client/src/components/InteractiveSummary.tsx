@@ -27,6 +27,7 @@ interface InteractiveSummaryProps {
   onCreateClient: (client: Partial<Client>) => void;
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
+  onRemoveStaff?: (staffId: string) => void;
   onReassignStaff?: (serviceId: string) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
   onAddStaff?: (staffId: string, staffName: string) => void;
@@ -47,6 +48,7 @@ export default function InteractiveSummary({
   onCreateClient,
   onUpdateService,
   onRemoveService,
+  onRemoveStaff,
   onReassignStaff,
   onAddServiceToStaff,
   onAddStaff,
@@ -72,10 +74,21 @@ export default function InteractiveSummary({
     return groups;
   }, [services]);
 
+  // Include assigned staff with no services
+  const allGroups = useMemo(() => {
+    const entries = Array.from(groupedServices.entries());
+    
+    // Add empty groups for assigned staff without services
+    const emptyStaffGroups: Array<[string | null, TicketService[]]> = Array.from(assignedStaffIds)
+      .filter(staffId => !groupedServices.has(staffId))
+      .map(staffId => [staffId, []]);
+    
+    return [...entries, ...emptyStaffGroups];
+  }, [groupedServices, assignedStaffIds]);
+
   // Sort groups: assigned staff first (alphabetically), then unassigned
   const sortedGroups = useMemo(() => {
-    const entries = Array.from(groupedServices.entries());
-    return entries.sort((a, b) => {
+    return allGroups.sort((a, b) => {
       const [keyA, servicesA] = a;
       const [keyB, servicesB] = b;
 
@@ -88,7 +101,7 @@ export default function InteractiveSummary({
       const nameB = servicesB[0]?.staffName || staffMembers.find(s => s.id === keyB)?.name || "";
       return nameA.localeCompare(nameB);
     });
-  }, [groupedServices, staffMembers]);
+  }, [allGroups, staffMembers]);
 
   const handleAddServiceToStaff = (staffId: string | null, staffName: string | null) => {
     if (onAddServiceToStaff) {
@@ -251,7 +264,7 @@ export default function InteractiveSummary({
 
       {/* Services Section - Grouped by Staff */}
       <div className="flex-1 overflow-y-auto mb-4 space-y-3">
-        {services.length === 0 ? (
+        {services.length === 0 && assignedStaffIds.size === 0 ? (
           <Card className="p-8 text-center">
             <p className="text-sm text-muted-foreground">No services added yet</p>
             <p className="text-xs text-muted-foreground mt-1">
@@ -273,6 +286,7 @@ export default function InteractiveSummary({
                   services={staffServices}
                   onUpdateService={onUpdateService}
                   onRemoveService={onRemoveService}
+                  onRemoveStaff={onRemoveStaff}
                   onReassignStaff={handleReassignServices}
                   onAddServiceToStaff={() =>
                     handleAddServiceToStaff(staffId, staffName)

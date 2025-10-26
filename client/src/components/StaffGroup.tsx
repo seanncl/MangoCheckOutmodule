@@ -37,6 +37,7 @@ interface StaffGroupProps {
   services: TicketService[];
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
+  onRemoveStaff?: (staffId: string) => void;
   onReassignStaff: (serviceIds: string[]) => void;
   onAddServiceToStaff: () => void;
   onEditService?: (serviceIds: string[]) => void;
@@ -73,6 +74,7 @@ export default function StaffGroup({
   services,
   onUpdateService,
   onRemoveService,
+  onRemoveStaff,
   onReassignStaff,
   onAddServiceToStaff,
   onEditService,
@@ -158,7 +160,13 @@ export default function StaffGroup({
         services.forEach(s => onUpdateService(s.id, { status: "not_started" }));
         break;
       case "remove":
-        services.forEach(s => onRemoveService(s.id));
+        if (staffId && onRemoveStaff) {
+          // Use the remove staff callback if available
+          onRemoveStaff(staffId);
+        } else {
+          // Fallback: just remove services
+          services.forEach(s => onRemoveService(s.id));
+        }
         break;
     }
   };

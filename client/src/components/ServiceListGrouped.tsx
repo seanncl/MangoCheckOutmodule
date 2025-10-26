@@ -46,6 +46,7 @@ interface ServiceListGroupedProps {
   staffMembers: StaffMember[];
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
+  onRemoveStaff?: (staffId: string) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
   onAddStaff?: (staffId: string, staffName: string) => void;
   activeStaffId?: string | null;
@@ -81,6 +82,7 @@ export default function ServiceListGrouped({
   staffMembers,
   onUpdateService,
   onRemoveService,
+  onRemoveStaff,
   onAddServiceToStaff,
   onAddStaff,
   activeStaffId,
@@ -378,8 +380,15 @@ export default function ServiceListGrouped({
                       )}
                       <DropdownMenuItem 
                         onClick={() => {
-                          if (staffServices.length > 0) {
-                            if (confirm(`Remove all ${staffServices.length} service(s) for ${staff?.name || 'this staff'}?`)) {
+                          const message = staffServices.length > 0
+                            ? `Remove all ${staffServices.length} service(s) for ${staff?.name || 'this staff'}?`
+                            : `Remove ${staff?.name || 'this staff'} from ticket?`;
+                          
+                          if (confirm(message)) {
+                            if (onRemoveStaff) {
+                              onRemoveStaff(staffId);
+                            } else {
+                              // Fallback: just remove services
                               staffServices.forEach(s => onRemoveService(s.id));
                             }
                           }
