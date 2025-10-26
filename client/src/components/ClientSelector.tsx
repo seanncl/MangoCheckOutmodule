@@ -16,8 +16,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogClose,
 } from "@/components/ui/dialog";
-import { Search, User, Plus, AlertTriangle, ChevronDown, UserCircle, Trash2, RefreshCw } from "lucide-react";
+import { Search, User, Plus, AlertTriangle, ChevronDown, UserCircle, Trash2, RefreshCw, X } from "lucide-react";
 
 export interface Client {
   id: string;
@@ -520,10 +521,21 @@ export default function ClientSelector({
         }
       }}>
         <DialogContent className="max-w-full sm:max-w-md max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
+          <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+            <DialogTitle className="text-lg">
               {showNewClientForm ? "Add New Client" : "Select Client"}
             </DialogTitle>
+            <DialogClose asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label="Close"
+                data-testid="button-close-client-dialog"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </DialogClose>
           </DialogHeader>
           
           <div className="mt-4">
