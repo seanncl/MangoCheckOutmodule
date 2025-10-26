@@ -310,7 +310,7 @@ export default function TicketPanel({
 
         <div className="flex-1 overflow-y-auto">
           {mode === "full" && (
-            <div className="h-full p-4 lg:p-6">
+            <div className="h-full px-4 lg:px-6 pb-4 lg:pb-6">
               <div className={`h-full grid gap-4 lg:gap-6 ${
                 fullPageTab === "services"
                   ? "grid-cols-1 lg:grid-cols-[180px_1fr_380px]"
