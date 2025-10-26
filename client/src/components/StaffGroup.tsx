@@ -180,7 +180,7 @@ export default function StaffGroup({
   
   return (
     <Card className={`overflow-hidden transition-all ${
-      isActive && showActivation
+      isActive && staffId
         ? 'border-l-4 border-l-primary shadow-lg shadow-primary/10 ring-2 ring-primary/20' 
         : staffId 
           ? 'border-l-4 border-l-border' 
@@ -198,8 +198,8 @@ export default function StaffGroup({
     }}
     data-testid={`staff-group-${staffId || 'unassigned'}`}
     >
-      {/* Active Staff Indicator - Shows only when active and multiple staff exist */}
-      {isActive && showActivation && (
+      {/* Active Staff Indicator - Shows when staff is active */}
+      {isActive && staffId && (
         <div className="bg-gradient-to-r from-primary to-primary/90 px-4 py-1.5 flex items-center justify-center gap-2">
           <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
           <span className="text-xs font-semibold text-white tracking-wide uppercase">
@@ -222,7 +222,7 @@ export default function StaffGroup({
       
       {/* Staff Header */}
       <div className={`px-4 py-2.5 border-b flex items-center justify-between ${
-        isActive && showActivation ? 'bg-primary/5' : 'bg-muted/30'
+        isActive && staffId ? 'bg-primary/5' : 'bg-muted/30'
       }`}>
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           {staffName ? (
