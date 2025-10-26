@@ -592,65 +592,6 @@ export default function ServiceListGrouped({
           </Card>
         );
       })}
-
-      {/* Add Staff Button */}
-      {onAddStaff && (
-        <>
-          {!showStaffSelector ? (
-            <Card
-              className="p-3 sm:p-4 cursor-pointer hover-elevate border-dashed"
-              onClick={() => setShowStaffSelector(true)}
-              data-testid="button-add-staff"
-            >
-              <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                <Plus className="h-4 w-4" />
-                <span className="text-sm font-medium">Add Staff</span>
-              </div>
-            </Card>
-          ) : (
-            <Card className="p-3">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Select Staff</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowStaffSelector(false)}
-                  className="h-7"
-                  data-testid="button-cancel-staff-selector"
-                >
-                  Cancel
-                </Button>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {staffMembers
-                  .filter(s => !assignedStaffIds.has(s.id))
-                  .map((staff) => (
-                    <Button
-                      key={staff.id}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleAddStaffClick(staff.id, staff.name)}
-                      className="justify-start gap-2 h-9"
-                      data-testid={`button-select-staff-${staff.id}`}
-                    >
-                      <Avatar className="h-6 w-6">
-                        <AvatarFallback className="text-xs">
-                          {getStaffInitials(staff.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="truncate">{staff.name}</span>
-                    </Button>
-                  ))}
-              </div>
-              {staffMembers.filter(s => !assignedStaffIds.has(s.id)).length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-2">
-                  All staff members have been added
-                </p>
-              )}
-            </Card>
-          )}
-        </>
-      )}
     </div>
   );
 }
