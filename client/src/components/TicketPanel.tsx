@@ -558,7 +558,7 @@ export default function TicketPanel({
           <DialogHeader>
             <DialogTitle>Select Client</DialogTitle>
           </DialogHeader>
-          <div className="mt-4">
+          <div className="mt-2">
             <ClientSelector
               selectedClient={selectedClient}
               onSelectClient={(client) => {
@@ -569,6 +569,7 @@ export default function TicketPanel({
                 handleCreateClient(newClient);
                 setShowClientSelector(false);
               }}
+              inDialog={true}
             />
           </div>
         </DialogContent>
