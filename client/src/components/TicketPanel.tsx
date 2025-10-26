@@ -288,6 +288,24 @@ export default function TicketPanel({
     localStorage.setItem("checkout-default-mode", mode);
   }, [mode]);
 
+  // Auto-activate staff logic: First staff or only staff is always active
+  useEffect(() => {
+    const staffArray = Array.from(assignedStaffIds);
+    
+    // If there's exactly one staff, make them active
+    if (staffArray.length === 1) {
+      setActiveStaffId(staffArray[0]);
+    }
+    // If active staff was removed and there are still staff, activate the first one
+    else if (staffArray.length > 1 && !activeStaffId) {
+      setActiveStaffId(staffArray[0]);
+    }
+    // If all staff removed, clear active
+    else if (staffArray.length === 0) {
+      setActiveStaffId(null);
+    }
+  }, [assignedStaffIds]);
+
   useEffect(() => {
     const handleScroll = (e: Event) => {
       const target = e.target as HTMLDivElement;
@@ -448,6 +466,7 @@ export default function TicketPanel({
                             onSelectCategory={setSelectedCategory}
                             onAddServices={handleAddServices}
                             staffMembers={staffMembers}
+                            activeStaffId={activeStaffId}
                           />
                         ) : (
                           <StaffGridView
@@ -509,13 +528,19 @@ export default function TicketPanel({
                       <h3 className="font-semibold">
                         {preSelectedStaff
                           ? `Add to ${preSelectedStaff.name}`
-                          : "All Services"}
+                          : activeStaffId && staffMembers.find(s => s.id === activeStaffId)
+                            ? `Adding to ${staffMembers.find(s => s.id === activeStaffId)?.name}`
+                            : "All Services"}
                       </h3>
-                      {preSelectedStaff && (
+                      {preSelectedStaff ? (
                         <p className="text-xs text-muted-foreground mt-0.5">
                           Auto-assign to {preSelectedStaff.name}
                         </p>
-                      )}
+                      ) : activeStaffId && staffMembers.find(s => s.id === activeStaffId) ? (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Services will be added to {staffMembers.find(s => s.id === activeStaffId)?.name}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                   <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
@@ -642,13 +667,19 @@ export default function TicketPanel({
             <DialogTitle className="text-lg">
               {preSelectedStaff
                 ? `Add to ${preSelectedStaff.name}`
-                : "All Services"}
+                : activeStaffId && staffMembers.find(s => s.id === activeStaffId)
+                  ? `Adding to ${staffMembers.find(s => s.id === activeStaffId)?.name}`
+                  : "All Services"}
             </DialogTitle>
-            {preSelectedStaff && (
+            {preSelectedStaff ? (
               <p className="text-sm text-muted-foreground mt-1">
                 Services will be auto-assigned to {preSelectedStaff.name}
               </p>
-            )}
+            ) : activeStaffId && staffMembers.find(s => s.id === activeStaffId) ? (
+              <p className="text-sm text-muted-foreground mt-1">
+                Services will be added to {staffMembers.find(s => s.id === activeStaffId)?.name}
+              </p>
+            ) : null}
           </DialogHeader>
           <div className="flex-1 overflow-hidden p-4 min-h-0">
             <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />

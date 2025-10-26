@@ -312,6 +312,9 @@ export default function InteractiveSummary({
                   selectedServices={selectedServices}
                   onToggleServiceSelection={handleToggleServiceSelection}
                   onClearSelection={handleClearSelection}
+                  isActive={staffId === activeStaffId}
+                  onActivate={staffId && onSetActiveStaff ? () => onSetActiveStaff(staffId) : undefined}
+                  totalStaffCount={assignedStaffIds.size}
                 />
               );
             })}

@@ -48,6 +48,9 @@ interface StaffGroupProps {
   selectedServices?: Set<string>;
   onToggleServiceSelection?: (serviceId: string) => void;
   onClearSelection?: () => void;
+  isActive?: boolean;
+  onActivate?: () => void;
+  totalStaffCount?: number;
 }
 
 const STATUS_CONFIG = {
@@ -85,6 +88,9 @@ export default function StaffGroup({
   selectedServices = new Set(),
   onToggleServiceSelection,
   onClearSelection,
+  isActive = false,
+  onActivate,
+  totalStaffCount = 1,
 }: StaffGroupProps) {
 
   const getStaffInitials = (name: string) => {
@@ -168,12 +174,53 @@ export default function StaffGroup({
   };
 
 
+  // Determine if we should show activation UI
+  const showActivation = totalStaffCount > 1 && staffId;
+  
   return (
-    <Card className={`overflow-hidden border-l-4 ${
-      staffId ? 'border-l-primary' : 'border-l-destructive'
-    }`}>
+    <Card className={`overflow-hidden transition-all ${
+      isActive && showActivation
+        ? 'border-l-4 border-l-primary shadow-lg shadow-primary/10 ring-2 ring-primary/20' 
+        : staffId 
+          ? 'border-l-4 border-l-border' 
+          : 'border-l-4 border-l-destructive'
+    } ${!isActive && showActivation ? 'hover-elevate cursor-pointer' : ''}`}
+    onClick={(e) => {
+      // Make inactive staff clickable to activate (only if multiple staff exist)
+      if (!isActive && showActivation && onActivate) {
+        const target = e.target as HTMLElement;
+        // Don't activate if clicking on buttons or interactive elements
+        if (!target.closest('button') && !target.closest('[role="button"]')) {
+          onActivate();
+        }
+      }
+    }}
+    data-testid={`staff-group-${staffId || 'unassigned'}`}
+    >
+      {/* Active Staff Indicator - Shows only when active and multiple staff exist */}
+      {isActive && showActivation && (
+        <div className="bg-gradient-to-r from-primary to-primary/90 px-4 py-1.5 flex items-center justify-center gap-2">
+          <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+          <span className="text-xs font-semibold text-white tracking-wide uppercase">
+            Adding Services Here
+          </span>
+          <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+        </div>
+      )}
+      
+      {/* Inactive Staff Indicator - Shows click hint */}
+      {!isActive && showActivation && (
+        <div className="bg-muted/50 px-4 py-1 flex items-center justify-center border-b">
+          <span className="text-xs text-muted-foreground">
+            Click to add services to this staff
+          </span>
+        </div>
+      )}
+      
       {/* Staff Header */}
-      <div className="bg-muted/30 px-4 py-2.5 border-b flex items-center justify-between">
+      <div className={`px-4 py-2.5 border-b flex items-center justify-between ${
+        isActive && showActivation ? 'bg-primary/5' : 'bg-muted/30'
+      }`}>
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           {staffName ? (
             <>

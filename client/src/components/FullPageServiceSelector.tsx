@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Search } from "lucide-react";
 
 export interface Service {
@@ -21,6 +22,7 @@ interface FullPageServiceSelectorProps {
   onSelectCategory: (categoryId: string) => void;
   onAddServices: (services: Service[], staffId?: string, staffName?: string) => void;
   staffMembers: StaffMember[];
+  activeStaffId?: string | null;
 }
 
 const SERVICES: Service[] = [
@@ -111,8 +113,22 @@ export default function FullPageServiceSelector({
   onSelectCategory,
   onAddServices,
   staffMembers,
+  activeStaffId,
 }: FullPageServiceSelectorProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  
+  const activeStaff = activeStaffId 
+    ? staffMembers.find(s => s.id === activeStaffId)
+    : null;
+  
+  const getStaffInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
 
   const filteredServices = SERVICES.filter((service) => {
     const matchesSearch =
@@ -137,6 +153,26 @@ export default function FullPageServiceSelector({
 
   return (
     <div className="h-full flex flex-col">
+      {/* Active Staff Indicator */}
+      {activeStaff && (
+        <div className="mb-3 bg-gradient-to-r from-primary to-primary/90 rounded-lg px-4 py-3 flex items-center gap-3">
+          <Avatar className="h-9 w-9 ring-2 ring-white/30">
+            <AvatarFallback className="bg-white text-primary font-bold text-sm">
+              {getStaffInitials(activeStaff.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1">
+            <p className="text-xs font-semibold text-white/90 tracking-wide uppercase">
+              Adding Services To
+            </p>
+            <p className="text-base font-bold text-white">
+              {activeStaff.name}
+            </p>
+          </div>
+          <div className="h-2 w-2 rounded-full bg-white animate-pulse" />
+        </div>
+      )}
+      
       {/* Search Bar */}
       <div className="mb-3">
         <div className="relative">
