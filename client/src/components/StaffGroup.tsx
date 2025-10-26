@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -79,14 +79,6 @@ export default function StaffGroup({
   onDuplicateServices,
 }: StaffGroupProps) {
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
-  const [showBulkPopup, setShowBulkPopup] = useState(false);
-
-  // Reset popup state when selection is cleared
-  useEffect(() => {
-    if (selectedServices.size === 0) {
-      setShowBulkPopup(false);
-    }
-  }, [selectedServices.size]);
 
   const getStaffInitials = (name: string) => {
     return name
@@ -142,14 +134,8 @@ export default function StaffGroup({
     const newSelected = new Set(selectedServices);
     if (newSelected.has(serviceId)) {
       newSelected.delete(serviceId);
-      // Close popup if no services selected
-      if (newSelected.size === 0) {
-        setShowBulkPopup(false);
-      }
     } else {
       newSelected.add(serviceId);
-      // Automatically open popup when selecting a service
-      setShowBulkPopup(true);
     }
     setSelectedServices(newSelected);
   };
@@ -163,7 +149,6 @@ export default function StaffGroup({
         if (selectedServiceIds.length > 0) {
           onReassignStaff(selectedServiceIds);
           setSelectedServices(new Set());
-          setShowBulkPopup(false);
         }
         break;
       case "change_item":
@@ -171,7 +156,6 @@ export default function StaffGroup({
         if (selectedServiceIds.length > 0 && onChangeService) {
           onChangeService(selectedServiceIds);
           setSelectedServices(new Set());
-          setShowBulkPopup(false);
         }
         break;
       case "change_price":
@@ -179,7 +163,6 @@ export default function StaffGroup({
         if (selectedServiceIds.length > 0 && onEditService) {
           onEditService(selectedServiceIds);
           setSelectedServices(new Set());
-          setShowBulkPopup(false);
         }
         break;
       case "discount":
@@ -187,7 +170,6 @@ export default function StaffGroup({
         if (selectedServiceIds.length > 0 && onDiscountService) {
           onDiscountService(selectedServiceIds);
           setSelectedServices(new Set());
-          setShowBulkPopup(false);
         }
         break;
       case "duplicate":
@@ -195,21 +177,18 @@ export default function StaffGroup({
         if (onDuplicateServices) {
           onDuplicateServices(selectedServiceIds);
           setSelectedServices(new Set());
-          setShowBulkPopup(false);
         }
         break;
       case "remove":
         // Removes all selected services immediately
         selectedServiceIds.forEach(id => onRemoveService(id));
         setSelectedServices(new Set());
-        setShowBulkPopup(false);
         break;
       case "change_status":
         // Applies status to all selected services immediately
         if (statusValue) {
           selectedServiceIds.forEach(id => onUpdateService(id, { status: statusValue }));
           setSelectedServices(new Set());
-          setShowBulkPopup(false);
         }
         break;
     }
@@ -393,23 +372,26 @@ export default function StaffGroup({
       {/* Bulk Actions Floating Popover */}
       {selectedServices.size > 0 && (
         <BulkActionsPopup
-          open={showBulkPopup}
+          open={selectedServices.size > 0}
           selectedCount={selectedServices.size}
-          onOpenChange={setShowBulkPopup}
+          onOpenChange={(open) => {
+            // When popover is closed (by clicking outside or pressing Escape), deselect all services
+            if (!open) {
+              setSelectedServices(new Set());
+            }
+          }}
           onReset={() => {
             setSelectedServices(new Set());
-            setShowBulkPopup(false);
           }}
           onAction={handleBulkAction}
         >
           <div 
-            className="bg-primary/10 border-b px-4 py-2 flex items-center justify-between cursor-pointer hover-elevate"
+            className="bg-primary/10 border-b px-4 py-2 flex items-center justify-between"
             data-testid="bulk-selection-toolbar"
           >
             <span className="text-sm font-medium">
               {selectedServices.size} selected
             </span>
-            <span className="text-xs text-muted-foreground">Click for actions</span>
           </div>
         </BulkActionsPopup>
       )}
