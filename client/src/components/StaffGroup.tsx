@@ -133,12 +133,6 @@ export default function StaffGroup({
   };
 
   const handleToggleService = (serviceId: string, event: React.MouseEvent) => {
-    // Don't toggle if clicking on the dropdown menu button
-    const target = event.target as HTMLElement;
-    if (target.closest('[data-dropdown-trigger]')) {
-      return;
-    }
-
     if (onToggleServiceSelection) {
       onToggleServiceSelection(serviceId);
     }
@@ -363,65 +357,21 @@ export default function StaffGroup({
               {/* Price */}
               <div className="text-sm font-semibold mr-2">${service.price.toFixed(2)}</div>
 
-              {/* More Options */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-8 w-8"
-                    data-dropdown-trigger="true"
-                    data-testid={`button-service-options-${service.id}`}
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem 
-                    onClick={() => onReassignStaff(service.id)}
-                    data-testid={`option-reassign-${service.id}`}
-                  >
-                    <UserCircle2 className="mr-2 h-4 w-4" />
-                    Reassign Staff
-                  </DropdownMenuItem>
-                  {onChangeService && (
-                    <DropdownMenuItem 
-                      onClick={() => onChangeService([service.id])}
-                      data-testid={`option-change-item-${service.id}`}
-                    >
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Change Item
-                    </DropdownMenuItem>
-                  )}
-                  {onEditService && (
-                    <DropdownMenuItem 
-                      onClick={() => onEditService([service.id])}
-                      data-testid={`option-change-price-${service.id}`}
-                    >
-                      <DollarSign className="mr-2 h-4 w-4" />
-                      Change Price
-                    </DropdownMenuItem>
-                  )}
-                  {onDiscountService && (
-                    <DropdownMenuItem 
-                      onClick={() => onDiscountService([service.id])}
-                      data-testid={`option-discount-${service.id}`}
-                    >
-                      <Percent className="mr-2 h-4 w-4" />
-                      Discount Item
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem 
-                    onClick={() => onRemoveService(service.id)}
-                    className="text-destructive"
-                    data-testid={`option-remove-${service.id}`}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Remove Service
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {/* More Options - Click to select and show bulk actions */}
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onToggleServiceSelection) {
+                    onToggleServiceSelection(service.id);
+                  }
+                }}
+                data-testid={`button-service-options-${service.id}`}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
             </div>
           );
         })}
