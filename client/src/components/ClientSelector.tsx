@@ -103,6 +103,131 @@ export default function ClientSelector({
     }
   };
 
+  // Selected client view - matches the new design
+  if (selectedClient) {
+    return (
+      <>
+        <Card className="p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <h2 className="text-2xl font-semibold mb-1" data-testid="text-client-name">
+                {selectedClient.firstName} {selectedClient.lastName}
+              </h2>
+              <p className="text-base text-muted-foreground mb-4" data-testid="text-client-email">
+                {selectedClient.email || selectedClient.phone}
+              </p>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="rounded-full" data-testid="button-client-actions">
+                    Actions
+                    <ChevronDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Change Client
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setShowClientProfile(true)} data-testid="action-view-profile">
+                    <UserCircle className="mr-2 h-4 w-4" />
+                    View Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Remove
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            
+            <Avatar className="h-20 w-20 flex-shrink-0">
+              <AvatarImage src="" />
+              <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
+                {getInitials(selectedClient.firstName, selectedClient.lastName)}
+              </AvatarFallback>
+            </Avatar>
+          </div>
+
+          {selectedClient.allergies && selectedClient.allergies.length > 0 && (
+            <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-destructive">Allergies</p>
+                <p className="text-sm text-destructive/90 mt-0.5">
+                  {selectedClient.allergies.join(", ")}
+                </p>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* Client Profile Dialog */}
+        <Dialog open={showClientProfile} onOpenChange={setShowClientProfile}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Client Profile</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+              <div className="flex flex-col items-center gap-4">
+                <Avatar className="h-24 w-24">
+                  <AvatarImage src="" />
+                  <AvatarFallback className="bg-primary/10 text-primary text-3xl font-medium">
+                    {getInitials(selectedClient.firstName, selectedClient.lastName)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold">
+                    {selectedClient.firstName} {selectedClient.lastName}
+                  </h3>
+                  {selectedClient.loyaltyStatus && (
+                    <Badge
+                      variant="secondary"
+                      className={`mt-2 ${getLoyaltyColor(selectedClient.loyaltyStatus)}`}
+                    >
+                      {selectedClient.loyaltyStatus}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Phone</label>
+                  <p className="text-base mt-1">{selectedClient.phone}</p>
+                </div>
+                {selectedClient.email && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Email</label>
+                    <p className="text-base mt-1">{selectedClient.email}</p>
+                  </div>
+                )}
+                {selectedClient.allergies && selectedClient.allergies.length > 0 && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Allergies</label>
+                    <div className="mt-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
+                      <p className="text-sm text-destructive">
+                        {selectedClient.allergies.join(", ")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {selectedClient.notes && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Notes</label>
+                    <p className="text-base mt-1">{selectedClient.notes}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
   // When shown in dialog, use full layout
   if (inDialog) {
     if (showNewClientForm) {
@@ -257,131 +382,6 @@ export default function ClientSelector({
           </>
         )}
       </div>
-    );
-  }
-
-  // Selected client view - matches the new design
-  if (selectedClient) {
-    return (
-      <>
-        <Card className="p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <h2 className="text-2xl font-semibold mb-1" data-testid="text-client-name">
-                {selectedClient.firstName} {selectedClient.lastName}
-              </h2>
-              <p className="text-base text-muted-foreground mb-4" data-testid="text-client-email">
-                {selectedClient.email || selectedClient.phone}
-              </p>
-              
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="rounded-full" data-testid="button-client-actions">
-                    Actions
-                    <ChevronDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Change Client
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowClientProfile(true)} data-testid="action-view-profile">
-                    <UserCircle className="mr-2 h-4 w-4" />
-                    View Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Remove
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            
-            <Avatar className="h-20 w-20 flex-shrink-0">
-              <AvatarImage src="" />
-              <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
-                {getInitials(selectedClient.firstName, selectedClient.lastName)}
-              </AvatarFallback>
-            </Avatar>
-          </div>
-
-          {selectedClient.allergies && selectedClient.allergies.length > 0 && (
-            <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-destructive">Allergies</p>
-                <p className="text-sm text-destructive/90 mt-0.5">
-                  {selectedClient.allergies.join(", ")}
-                </p>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {/* Client Profile Dialog */}
-        <Dialog open={showClientProfile} onOpenChange={setShowClientProfile}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Client Profile</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-6 py-4">
-              <div className="flex flex-col items-center gap-4">
-                <Avatar className="h-24 w-24">
-                  <AvatarImage src="" />
-                  <AvatarFallback className="bg-primary/10 text-primary text-3xl font-medium">
-                    {getInitials(selectedClient.firstName, selectedClient.lastName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center">
-                  <h3 className="text-xl font-semibold">
-                    {selectedClient.firstName} {selectedClient.lastName}
-                  </h3>
-                  {selectedClient.loyaltyStatus && (
-                    <Badge
-                      variant="secondary"
-                      className={`mt-2 ${getLoyaltyColor(selectedClient.loyaltyStatus)}`}
-                    >
-                      {selectedClient.loyaltyStatus}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Phone</label>
-                  <p className="text-base mt-1">{selectedClient.phone}</p>
-                </div>
-                {selectedClient.email && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Email</label>
-                    <p className="text-base mt-1">{selectedClient.email}</p>
-                  </div>
-                )}
-                {selectedClient.allergies && selectedClient.allergies.length > 0 && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Allergies</label>
-                    <div className="mt-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
-                      <p className="text-sm text-destructive">
-                        {selectedClient.allergies.join(", ")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {selectedClient.notes && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Notes</label>
-                    <p className="text-base mt-1">{selectedClient.notes}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </>
     );
   }
 
