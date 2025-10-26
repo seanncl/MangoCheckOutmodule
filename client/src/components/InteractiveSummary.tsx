@@ -2,13 +2,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { UserPlus, MoreVertical, Percent, DollarSign } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { TicketService } from "./ServiceList";
 import ClientSelector, { Client } from "./ClientSelector";
 import { StaffMember } from "./ServiceGrid";
@@ -171,84 +165,38 @@ export default function InteractiveSummary({
         )}
       </div>
 
-      {/* Totals Section - Redesigned */}
-      <div className="space-y-4">
-        <Separator />
-        
-        {/* Breakdown */}
-        <div className="space-y-3 px-1">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Service Charge</span>
-            <span className="text-muted-foreground" data-testid="text-service-charge">
-              ${(subtotal * 0.03).toFixed(2)}
-            </span>
-          </div>
+      {/* Totals Section */}
+      <div className="border-t pt-4">
+        <div className="space-y-2 mb-4">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Subtotal</span>
-            <span className="text-muted-foreground" data-testid="text-subtotal">
+            <span className="font-medium" data-testid="text-subtotal">
               ${subtotal.toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Tax</span>
-            <span className="text-muted-foreground" data-testid="text-tax">
+            <span className="font-medium" data-testid="text-tax">
               ${tax.toFixed(2)}
             </span>
           </div>
-          <div className="flex justify-between pt-2">
+          <Separator />
+          <div className="flex justify-between">
             <span className="font-semibold text-base">Total</span>
-            <span className="font-bold text-xl" data-testid="text-total">
+            <span className="font-bold text-lg" data-testid="text-total">
               ${total.toFixed(2)}
             </span>
           </div>
         </div>
 
-        <Separator />
-
-        {/* To Pay Section */}
-        <div className="space-y-3">
-          <div className="flex justify-between items-center px-1">
-            <span className="font-semibold text-lg">To pay</span>
-            <span className="font-bold text-2xl" data-testid="text-to-pay">
-              ${total.toFixed(2)}
-            </span>
-          </div>
-
-          {/* Payment Action */}
-          <div className="flex gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-14 w-14 rounded-2xl flex-shrink-0"
-                  data-testid="button-payment-options"
-                >
-                  <MoreVertical className="h-5 w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem data-testid="option-add-discount">
-                  <Percent className="mr-2 h-4 w-4" />
-                  Add Discount
-                </DropdownMenuItem>
-                <DropdownMenuItem data-testid="option-add-tip">
-                  <DollarSign className="mr-2 h-4 w-4" />
-                  Add Tip
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Button
-              className="flex-1 h-14 text-base font-semibold rounded-2xl"
-              onClick={onCheckout}
-              disabled={services.length === 0}
-              data-testid="button-checkout"
-            >
-              Continue to Payment
-            </Button>
-          </div>
-        </div>
+        <Button
+          className="w-full h-11 text-base font-semibold"
+          onClick={onCheckout}
+          disabled={services.length === 0}
+          data-testid="button-checkout"
+        >
+          Continue to Payment
+        </Button>
       </div>
     </div>
   );
