@@ -110,8 +110,12 @@ export default function InteractiveSummary({
           const maxScrollForVisibleTop = elementTopRelativeToContainer;
           targetScrollTop = Math.min(targetScrollTop, maxScrollForVisibleTop);
           
-          // Only scroll down, never up (prevents jarring upward scrolls)
-          if (targetScrollTop > container.scrollTop) {
+          // Check if active staff changed (user clicked different staff)
+          const staffChanged = activeStaffId !== previousActiveStaffRef.current;
+          
+          // When staff changes, always scroll to proper position (even if up)
+          // When services added to same staff, only scroll down
+          if (staffChanged || targetScrollTop > container.scrollTop) {
             container.scrollTo({
               top: targetScrollTop,
               behavior: 'smooth'
