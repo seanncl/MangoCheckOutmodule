@@ -141,6 +141,10 @@ export default function TicketPanel({
             staffName,
           });
         });
+        // Add this staff to assigned staff list
+        setAssignedStaffIds(prev => new Set(prev).add(staffId));
+        // Set as active staff so they get the gradient banner and future services
+        setActiveStaffId(staffId);
       }
       setReassigningServiceIds([]);
       setFullPageTab("services");
