@@ -71,7 +71,6 @@ export default function TicketPanel({
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
   const [reassigningServiceId, setReassigningServiceId] = useState<string | null>(null);
-  const [showClientSelector, setShowClientSelector] = useState(false);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -392,7 +391,8 @@ export default function TicketPanel({
                     tax={tax}
                     total={total}
                     onCheckout={() => setShowPaymentModal(true)}
-                    onAddClient={() => setShowClientSelector(true)}
+                    onSelectClient={setSelectedClient}
+                    onCreateClient={handleCreateClient}
                     onUpdateService={handleUpdateService}
                     onRemoveService={handleRemoveService}
                     onReassignStaff={handleReassignStaff}
@@ -549,28 +549,6 @@ export default function TicketPanel({
           </DialogHeader>
           <div className="flex-1 overflow-hidden p-4 min-h-0">
             <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showClientSelector} onOpenChange={setShowClientSelector}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Select Client</DialogTitle>
-          </DialogHeader>
-          <div className="mt-2">
-            <ClientSelector
-              selectedClient={selectedClient}
-              onSelectClient={(client) => {
-                setSelectedClient(client);
-                setShowClientSelector(false);
-              }}
-              onCreateClient={(newClient) => {
-                handleCreateClient(newClient);
-                setShowClientSelector(false);
-              }}
-              inDialog={true}
-            />
           </div>
         </DialogContent>
       </Dialog>

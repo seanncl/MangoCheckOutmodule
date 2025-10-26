@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { UserPlus } from "lucide-react";
 import { TicketService } from "./ServiceList";
-import { Client } from "./ClientSelector";
+import ClientSelector, { Client } from "./ClientSelector";
 import { StaffMember } from "./ServiceGrid";
 import StaffGroup from "./StaffGroup";
 
@@ -16,7 +16,8 @@ interface InteractiveSummaryProps {
   tax: number;
   total: number;
   onCheckout: () => void;
-  onAddClient: () => void;
+  onSelectClient: (client: Client | null) => void;
+  onCreateClient: (client: Partial<Client>) => void;
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
   onReassignStaff?: (serviceId: string) => void;
@@ -31,7 +32,8 @@ export default function InteractiveSummary({
   tax,
   total,
   onCheckout,
-  onAddClient,
+  onSelectClient,
+  onCreateClient,
   onUpdateService,
   onRemoveService,
   onReassignStaff,
@@ -93,27 +95,14 @@ export default function InteractiveSummary({
   return (
     <div className="flex flex-col h-full">
       {/* Client Section */}
-      <Card
-        className="p-4 mb-4 hover-elevate active-elevate-2 cursor-pointer"
-        onClick={onAddClient}
-        data-testid="card-add-client"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-medium text-base">
-              {selectedClient
-                ? `${selectedClient.firstName} ${selectedClient.lastName}`
-                : "Add client"}
-            </h3>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {selectedClient
-                ? selectedClient.phone || selectedClient.email
-                : "Leave empty for walk-ins"}
-            </p>
-          </div>
-          <UserPlus className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </Card>
+      <div className="mb-4">
+        <ClientSelector
+          selectedClient={selectedClient}
+          onSelectClient={onSelectClient}
+          onCreateClient={onCreateClient}
+          inDialog={true}
+        />
+      </div>
 
       {/* Services Section - Grouped by Staff */}
       <div className="flex-1 overflow-y-auto mb-4 space-y-3">
