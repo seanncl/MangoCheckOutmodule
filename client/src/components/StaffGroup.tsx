@@ -410,8 +410,8 @@ export default function StaffGroup({
           );
         })}
 
-        {/* Add Service to this Staff */}
-        <div className="px-4 py-3">
+        {/* Add Service to this Staff - Hidden on desktop */}
+        <div className="px-4 py-3 lg:hidden">
           <Button
             variant="ghost"
             size="sm"
