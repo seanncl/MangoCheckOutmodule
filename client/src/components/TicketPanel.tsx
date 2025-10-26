@@ -111,7 +111,15 @@ export default function TicketPanel({
       setFullPageTab("services");
     } else {
       // Adding new service to staff
-      setPreSelectedStaff({ id: staffId, name: staffName });
+      // If staffId/staffName are empty, user clicked from unassigned group
+      if (staffId && staffName) {
+        setPreSelectedStaff({ id: staffId, name: staffName });
+      } else {
+        setPreSelectedStaff(null);
+      }
+      // For full-page mode, switch to services tab
+      setFullPageTab("services");
+      // For mobile, show services panel
       setShowServicesOnMobile(true);
     }
   };
@@ -385,6 +393,7 @@ export default function TicketPanel({
                     onUpdateService={handleUpdateService}
                     onRemoveService={handleRemoveService}
                     onReassignStaff={handleReassignStaff}
+                    onAddServiceToStaff={handleAddServiceToStaff}
                   />
                 </div>
               </div>
