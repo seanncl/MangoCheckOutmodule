@@ -30,6 +30,7 @@ import {
   Shuffle,
 } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
+import { BulkActionsPopup } from "./BulkActionsPopup";
 
 interface StaffGroupProps {
   staffId: string | null;
@@ -78,6 +79,7 @@ export default function StaffGroup({
   onDuplicateServices,
 }: StaffGroupProps) {
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
+  const [showBulkPopup, setShowBulkPopup] = useState(false);
 
   const getStaffInitials = (name: string) => {
     return name
@@ -374,107 +376,14 @@ export default function StaffGroup({
           <span className="text-sm font-medium">
             {selectedServices.size} selected
           </span>
-          <div className="flex items-center gap-1.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="button-bulk-actions"
-                >
-                  Actions
-                  <MoreVertical className="h-3.5 w-3.5 ml-1.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem 
-                  onClick={() => handleBulkAction("reassign")}
-                  data-testid="bulk-option-reassign"
-                >
-                  <UserCircle2 className="mr-2 h-4 w-4" />
-                  Reassign Staff
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => handleBulkAction("change_item")}
-                  data-testid="bulk-option-change-item"
-                >
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Change Item
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => handleBulkAction("change_price")}
-                  data-testid="bulk-option-change-price"
-                >
-                  <DollarSign className="mr-2 h-4 w-4" />
-                  Change Price
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => handleBulkAction("discount")}
-                  data-testid="bulk-option-discount"
-                >
-                  <Percent className="mr-2 h-4 w-4" />
-                  Discount Item
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                
-                {/* Change Status Submenu for Bulk */}
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger data-testid="bulk-submenu-change-status">
-                    <Shuffle className="mr-2 h-4 w-4" />
-                    Change Status
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem 
-                      onClick={() => handleBulkAction("change_status", "not_started")}
-                      data-testid="bulk-status-not-started"
-                    >
-                      <Circle className="mr-2 h-4 w-4" />
-                      Not Started
-                    </DropdownMenuItem>
-                    <DropdownMenuItem 
-                      onClick={() => handleBulkAction("change_status", "in_progress")}
-                      data-testid="bulk-status-in-service"
-                    >
-                      <Play className="mr-2 h-4 w-4" />
-                      In Service
-                    </DropdownMenuItem>
-                    <DropdownMenuItem 
-                      onClick={() => handleBulkAction("change_status", "paused")}
-                      data-testid="bulk-status-pause"
-                    >
-                      <Pause className="mr-2 h-4 w-4" />
-                      Pause
-                    </DropdownMenuItem>
-                    <DropdownMenuItem 
-                      onClick={() => handleBulkAction("change_status", "completed")}
-                      data-testid="bulk-status-done"
-                    >
-                      <CheckCircle2 className="mr-2 h-4 w-4" />
-                      Done
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  onClick={() => handleBulkAction("duplicate")}
-                  data-testid="bulk-option-duplicate"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Duplicate Services
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  onClick={() => handleBulkAction("remove")}
-                  className="text-destructive"
-                  data-testid="bulk-option-remove"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Remove
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => setShowBulkPopup(true)}
+            data-testid="button-open-bulk-actions"
+          >
+            Actions
+          </Button>
         </div>
       )}
 
@@ -578,6 +487,18 @@ export default function StaffGroup({
           </Button>
         </div>
       </div>
+
+      {/* Bulk Actions Popup */}
+      <BulkActionsPopup
+        open={showBulkPopup}
+        selectedCount={selectedServices.size}
+        onClose={() => setShowBulkPopup(false)}
+        onReset={() => {
+          setSelectedServices(new Set());
+          setShowBulkPopup(false);
+        }}
+        onAction={handleBulkAction}
+      />
     </Card>
   );
 }
