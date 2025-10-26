@@ -71,6 +71,12 @@ export default function TicketPanel({
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
   const [reassigningServiceId, setReassigningServiceId] = useState<string | null>(null);
+  
+  // Track active staff for visual indication and service assignment
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null);
+  
+  // Track staff assignments independently from services
+  const [assignedStaffIds, setAssignedStaffIds] = useState<Set<string>>(new Set());
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -84,20 +90,37 @@ export default function TicketPanel({
   };
 
   const handleAddServices = (selectedServices: Service[], staffId?: string, staffName?: string) => {
-    const newTicketServices = selectedServices.map(service => ({
+    const targetStaffId = staffId || preSelectedStaff?.id || activeStaffId || undefined;
+    const targetStaffName = staffName || preSelectedStaff?.name || (targetStaffId && staffMembers.find(s => s.id === targetStaffId)?.name) || undefined;
+    
+    const newTicketServices: TicketService[] = selectedServices.map(service => ({
       id: Math.random().toString(),
       serviceId: service.id,
       serviceName: service.name,
       price: service.price,
       duration: service.duration,
       status: "not_started" as const,
-      staffId: staffId || preSelectedStaff?.id,
-      staffName: staffName || preSelectedStaff?.name,
+      staffId: targetStaffId,
+      staffName: targetStaffName,
     }));
     setServices([...services, ...newTicketServices]);
+    
+    // If we assigned to a staff, make sure they're in the assigned list
+    if (targetStaffId) {
+      setAssignedStaffIds(prev => new Set(prev).add(targetStaffId));
+    }
+    
     setPreSelectedStaff(null);
     setShowServicesOnMobile(false);
-    console.log(`Added ${selectedServices.length} service(s)`, { staffId, staffName });
+    console.log(`Added ${selectedServices.length} service(s)`, { staffId: targetStaffId, staffName: targetStaffName });
+  };
+
+  const handleAddStaff = (staffId: string, staffName: string) => {
+    // Add staff to the assigned set
+    setAssignedStaffIds(prev => new Set(prev).add(staffId));
+    // Set as active staff
+    setActiveStaffId(staffId);
+    console.log("Staff added to ticket:", { staffId, staffName });
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
@@ -117,6 +140,9 @@ export default function TicketPanel({
       // If staffId/staffName are empty, user clicked from unassigned group
       if (staffId && staffName) {
         setPreSelectedStaff({ id: staffId, name: staffName });
+        setActiveStaffId(staffId);
+        // Ensure staff is in assigned list
+        setAssignedStaffIds(prev => new Set(prev).add(staffId));
       } else {
         setPreSelectedStaff(null);
       }
@@ -180,6 +206,8 @@ export default function TicketPanel({
     setShowServicesOnMobile(false);
     setPreSelectedStaff(null);
     setHasDiscount(false);
+    setActiveStaffId(null);
+    setAssignedStaffIds(new Set());
   };
 
   const handleBulkUpdate = (updates: Partial<TicketService>) => {
@@ -397,6 +425,10 @@ export default function TicketPanel({
                     onRemoveService={handleRemoveService}
                     onReassignStaff={handleReassignStaff}
                     onAddServiceToStaff={handleAddServiceToStaff}
+                    onAddStaff={handleAddStaff}
+                    activeStaffId={activeStaffId}
+                    onSetActiveStaff={setActiveStaffId}
+                    assignedStaffIds={assignedStaffIds}
                   />
                 </div>
               </div>
@@ -473,6 +505,10 @@ export default function TicketPanel({
                             onUpdateService={handleUpdateService}
                             onRemoveService={handleRemoveService}
                             onAddServiceToStaff={handleAddServiceToStaff}
+                            onAddStaff={handleAddStaff}
+                            activeStaffId={activeStaffId}
+                            onSetActiveStaff={setActiveStaffId}
+                            assignedStaffIds={assignedStaffIds}
                           />
                         </div>
                       </>

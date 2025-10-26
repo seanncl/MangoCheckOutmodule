@@ -28,6 +28,10 @@ interface InteractiveSummaryProps {
   onRemoveService: (serviceId: string) => void;
   onReassignStaff?: (serviceId: string) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
+  onAddStaff?: (staffId: string, staffName: string) => void;
+  activeStaffId?: string | null;
+  onSetActiveStaff?: (staffId: string | null) => void;
+  assignedStaffIds?: Set<string>;
 }
 
 export default function InteractiveSummary({
@@ -44,6 +48,10 @@ export default function InteractiveSummary({
   onRemoveService,
   onReassignStaff,
   onAddServiceToStaff,
+  onAddStaff,
+  activeStaffId,
+  onSetActiveStaff,
+  assignedStaffIds = new Set(),
 }: InteractiveSummaryProps) {
   const [showClientSelector, setShowClientSelector] = useState(false);
 

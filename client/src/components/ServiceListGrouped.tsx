@@ -40,6 +40,10 @@ interface ServiceListGroupedProps {
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
+  onAddStaff?: (staffId: string, staffName: string) => void;
+  activeStaffId?: string | null;
+  onSetActiveStaff?: (staffId: string | null) => void;
+  assignedStaffIds?: Set<string>;
 }
 
 const STATUS_CONFIG = {
@@ -71,11 +75,16 @@ export default function ServiceListGrouped({
   onUpdateService,
   onRemoveService,
   onAddServiceToStaff,
+  onAddStaff,
+  activeStaffId,
+  onSetActiveStaff,
+  assignedStaffIds = new Set(),
 }: ServiceListGroupedProps) {
   const [editingPrice, setEditingPrice] = useState<string | null>(null);
   const [editingDuration, setEditingDuration] = useState<string | null>(null);
   const [expandedStaff, setExpandedStaff] = useState<Set<string>>(new Set());
   const [reassigningService, setReassigningService] = useState<string | null>(null);
+  const [showStaffSelector, setShowStaffSelector] = useState(false);
 
   const getStaffInitials = (name: string) => {
     return name
@@ -115,6 +124,26 @@ export default function ServiceListGrouped({
   const staffGroups = Object.entries(groupedServices).filter(
     ([key]) => key !== "unassigned"
   );
+
+  // Create entries for assigned staff with no services
+  const emptyStaffGroups = Array.from(assignedStaffIds)
+    .filter(staffId => !groupedServices[staffId])
+    .map(staffId => [staffId, []] as [string, TicketService[]]);
+
+  const handleAddStaffClick = (staffId: string, staffName: string) => {
+    if (onAddStaff) {
+      onAddStaff(staffId, staffName);
+      setShowStaffSelector(false);
+    }
+  };
+
+  const handleStaffCardClick = (staffId: string) => {
+    if (onSetActiveStaff) {
+      onSetActiveStaff(staffId);
+    }
+  };
+
+  const allStaffGroups = [...staffGroups, ...emptyStaffGroups];
 
   return (
     <div className="space-y-3">
@@ -195,21 +224,29 @@ export default function ServiceListGrouped({
       )}
 
       {/* Staff Groups */}
-      {staffGroups.map(([staffId, staffServices]) => {
+      {allStaffGroups.map(([staffId, staffServices]) => {
         const staff = staffMembers.find((s) => s.id === staffId);
         const isExpanded = expandedStaff.has(staffId);
+        const isActive = staffId === activeStaffId;
         const totalPrice = staffServices.reduce((sum, s) => sum + s.price, 0);
         const totalDuration = staffServices.reduce((sum, s) => sum + s.duration, 0);
 
         return (
           <Card
             key={staffId}
-            className="overflow-hidden"
+            className={`overflow-hidden transition-all ${
+              isActive ? "ring-2 ring-primary shadow-md" : ""
+            }`}
             data-testid={`card-staff-group-${staffId}`}
           >
             <div
-              className="p-3 sm:p-4 bg-muted/30 cursor-pointer hover-elevate min-h-[72px]"
-              onClick={() => toggleStaffExpanded(staffId)}
+              className={`p-3 sm:p-4 cursor-pointer hover-elevate min-h-[72px] ${
+                isActive ? "bg-primary/10" : "bg-muted/30"
+              }`}
+              onClick={() => {
+                toggleStaffExpanded(staffId);
+                handleStaffCardClick(staffId);
+              }}
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -233,16 +270,28 @@ export default function ServiceListGrouped({
                       <Badge variant="secondary" className="text-xs">
                         {staffServices.length} service{staffServices.length > 1 ? "s" : ""}
                       </Badge>
+                      {isActive && (
+                        <Badge variant="default" className="text-xs">
+                          Active
+                        </Badge>
+                      )}
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                      <div className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />
-                        <span>${totalPrice}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        <span>{totalDuration} min</span>
-                      </div>
+                      {staffServices.length > 0 && (
+                        <>
+                          <div className="flex items-center gap-1">
+                            <DollarSign className="h-3 w-3" />
+                            <span>${totalPrice}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            <span>{totalDuration} min</span>
+                          </div>
+                        </>
+                      )}
+                      {staffServices.length === 0 && (
+                        <span className="text-xs italic">No services yet</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -471,6 +520,65 @@ export default function ServiceListGrouped({
           </Card>
         );
       })}
+
+      {/* Add Staff Button */}
+      {onAddStaff && (
+        <>
+          {!showStaffSelector ? (
+            <Card
+              className="p-3 sm:p-4 cursor-pointer hover-elevate border-dashed"
+              onClick={() => setShowStaffSelector(true)}
+              data-testid="button-add-staff"
+            >
+              <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                <Plus className="h-4 w-4" />
+                <span className="text-sm font-medium">Add Staff</span>
+              </div>
+            </Card>
+          ) : (
+            <Card className="p-3">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Select Staff</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowStaffSelector(false)}
+                  className="h-7"
+                  data-testid="button-cancel-staff-selector"
+                >
+                  Cancel
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {staffMembers
+                  .filter(s => !assignedStaffIds.has(s.id))
+                  .map((staff) => (
+                    <Button
+                      key={staff.id}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleAddStaffClick(staff.id, staff.name)}
+                      className="justify-start gap-2 h-9"
+                      data-testid={`button-select-staff-${staff.id}`}
+                    >
+                      <Avatar className="h-6 w-6">
+                        <AvatarFallback className="text-xs">
+                          {getStaffInitials(staff.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="truncate">{staff.name}</span>
+                    </Button>
+                  ))}
+              </div>
+              {staffMembers.filter(s => !assignedStaffIds.has(s.id)).length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-2">
+                  All staff members have been added
+                </p>
+              )}
+            </Card>
+          )}
+        </>
+      )}
     </div>
   );
 }
