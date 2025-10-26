@@ -413,6 +413,17 @@ export default function ServiceListGrouped({
 
             {isExpanded && (
               <div className="border-t">
+                {onAddServiceToStaff && (
+                  <div className="px-3 py-2 border-b">
+                    <button
+                      onClick={() => onAddServiceToStaff(staffId, staff?.name || "")}
+                      className="w-full text-left text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
+                      data-testid={`button-add-service-to-${staffId}`}
+                    >
+                      + Add service
+                    </button>
+                  </div>
+                )}
                 {staffServices.map((service, index) => {
                   const statusConfig = STATUS_CONFIG[service.status];
                   const StatusIcon = statusConfig.icon;
@@ -522,17 +533,6 @@ export default function ServiceListGrouped({
                     </div>
                   );
                 })}
-                {onAddServiceToStaff && (
-                  <div className="px-3 py-2">
-                    <button
-                      onClick={() => onAddServiceToStaff(staffId, staff?.name || "")}
-                      className="w-full text-left text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5"
-                      data-testid={`button-add-service-to-${staffId}`}
-                    >
-                      + Add service
-                    </button>
-                  </div>
-                )}
               </div>
             )}
           </Card>
