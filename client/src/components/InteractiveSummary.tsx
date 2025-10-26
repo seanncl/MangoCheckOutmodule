@@ -83,23 +83,34 @@ export default function InteractiveSummary({
     // Small delay to allow DOM to update after framer-motion animations
     const timeoutId = setTimeout(() => {
       if (activeStaffId) {
-        // Smart scroll for active staff: position with 20% buffer from bottom
+        // Smart scroll for active staff: position with 20-25% buffer from bottom
         const activeStaffElement = container.querySelector(`[data-staff-id="${activeStaffId}"]`);
         
         if (activeStaffElement) {
           const containerHeight = container.clientHeight;
           const elementRect = activeStaffElement.getBoundingClientRect();
           const containerRect = container.getBoundingClientRect();
+          const elementHeight = elementRect.height;
           
-          // Calculate the bottom of the active staff section relative to container
+          // Calculate positions relative to scrollable container
+          const elementTopRelativeToContainer = 
+            elementRect.top - containerRect.top + container.scrollTop;
           const elementBottomRelativeToContainer = 
-            elementRect.bottom - containerRect.top + container.scrollTop;
+            elementTopRelativeToContainer + elementHeight;
           
-          // Calculate target scroll position: 
-          // Position the bottom of active staff at 80% of container height (20% buffer from bottom)
-          const targetScrollTop = elementBottomRelativeToContainer - (containerHeight * 0.8);
+          // Target: bottom of element at 75% of viewport (25% buffer below)
+          const bufferPercentage = 0.75; // 25% buffer from bottom
+          const targetBottomPosition = containerHeight * bufferPercentage;
           
-          // Only scroll if we need to (don't scroll up unnecessarily)
+          // Calculate ideal scroll position to achieve target
+          let targetScrollTop = elementBottomRelativeToContainer - targetBottomPosition;
+          
+          // Safety: If element is very tall, ensure we at least show its top
+          // Don't scroll so far that the top is hidden
+          const maxScrollForVisibleTop = elementTopRelativeToContainer;
+          targetScrollTop = Math.min(targetScrollTop, maxScrollForVisibleTop);
+          
+          // Only scroll down, never up (prevents jarring upward scrolls)
           if (targetScrollTop > container.scrollTop) {
             container.scrollTo({
               top: targetScrollTop,
@@ -114,7 +125,7 @@ export default function InteractiveSummary({
           behavior: 'smooth'
         });
       }
-    }, 100); // Small delay for layout to settle
+    }, 150); // Slightly longer delay for layout animations to complete
 
     previousServiceCountRef.current = services.length;
     previousActiveStaffRef.current = activeStaffId;
