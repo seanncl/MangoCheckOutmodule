@@ -3,7 +3,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -115,7 +114,13 @@ export default function StaffGroup({
     }
   };
 
-  const handleToggleService = (serviceId: string) => {
+  const handleToggleService = (serviceId: string, event: React.MouseEvent) => {
+    // Don't toggle if clicking on the dropdown menu button
+    const target = event.target as HTMLElement;
+    if (target.closest('[data-dropdown-trigger]')) {
+      return;
+    }
+
     const newSelected = new Set(selectedServices);
     if (newSelected.has(serviceId)) {
       newSelected.delete(serviceId);
@@ -123,14 +128,6 @@ export default function StaffGroup({
       newSelected.add(serviceId);
     }
     setSelectedServices(newSelected);
-  };
-
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedServices(new Set(services.map(s => s.id)));
-    } else {
-      setSelectedServices(new Set());
-    }
   };
 
   const handleBulkAction = (action: string) => {
@@ -181,8 +178,6 @@ export default function StaffGroup({
     }
   };
 
-  const allSelected = selectedServices.size === services.length && services.length > 0;
-  const someSelected = selectedServices.size > 0 && selectedServices.size < services.length;
 
   return (
     <Card className={`overflow-hidden border-l-4 ${
@@ -346,37 +341,18 @@ export default function StaffGroup({
 
       {/* Services List */}
       <div className="divide-y">
-        {/* Select All Row */}
-        {services.length > 1 && (
-          <div className="px-4 py-2 bg-muted/20 flex items-center gap-3">
-            <Checkbox
-              checked={allSelected}
-              onCheckedChange={handleSelectAll}
-              className={someSelected ? "data-[state=checked]:bg-primary/50" : ""}
-              data-testid="checkbox-select-all"
-            />
-            <span className="text-xs text-muted-foreground">
-              Select all services
-            </span>
-          </div>
-        )}
-
         {services.map((service) => {
           const isSelected = selectedServices.has(service.id);
           
           return (
             <div
               key={service.id}
-              className={`px-4 py-3 flex items-center gap-3 ${isSelected ? 'bg-primary/5' : ''}`}
+              className={`px-4 py-3 flex items-center gap-3 cursor-pointer transition-colors hover-elevate ${
+                isSelected ? 'bg-primary/10 border-l-4 border-l-primary -ml-px' : ''
+              }`}
+              onClick={(e) => handleToggleService(service.id, e)}
               data-testid={`service-item-${service.id}`}
             >
-              {/* Checkbox */}
-              <Checkbox
-                checked={isSelected}
-                onCheckedChange={() => handleToggleService(service.id)}
-                data-testid={`checkbox-service-${service.id}`}
-              />
-
               {/* Service Info */}
               <div className="flex-1 min-w-0">
                 <h4 className="font-medium text-sm truncate">{service.serviceName}</h4>
@@ -393,6 +369,7 @@ export default function StaffGroup({
                     size="icon"
                     variant="ghost"
                     className="h-8 w-8"
+                    data-dropdown-trigger="true"
                     data-testid={`button-service-options-${service.id}`}
                   >
                     <MoreVertical className="h-4 w-4" />
