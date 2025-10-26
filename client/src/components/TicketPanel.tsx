@@ -24,6 +24,7 @@ import InteractiveSummary from "./InteractiveSummary";
 import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
 import FullPageServiceSelector, { CategoryList } from "./FullPageServiceSelector";
+import StaffGridView from "./StaffGridView";
 import {
   X,
   Maximize2,
@@ -68,6 +69,7 @@ export default function TicketPanel({
   } | null>(null);
   const [showServicesOnMobile, setShowServicesOnMobile] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -281,25 +283,64 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "full"
-                ? "grid grid-cols-1 lg:grid-cols-[180px_1fr_380px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
+                ? fullPageTab === "services"
+                  ? "grid grid-cols-1 lg:grid-cols-[180px_1fr_380px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
+                  : "grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4 lg:gap-6 p-4 lg:p-6 h-full"
                 : "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6"
             }`}
           >
             {mode === "full" && (
               <>
-                <div className="hidden lg:block h-full lg:order-1">
-                  <CategoryList
-                    selectedCategory={selectedCategory}
-                    onSelectCategory={setSelectedCategory}
-                  />
-                </div>
-                <div className="hidden lg:block h-full lg:order-2">
-                  <FullPageServiceSelector
-                    selectedCategory={selectedCategory}
-                    onSelectCategory={setSelectedCategory}
-                    onAddServices={handleAddServices}
-                    staffMembers={staffMembers}
-                  />
+                {fullPageTab === "services" && (
+                  <div className="hidden lg:block h-full lg:order-1">
+                    <CategoryList
+                      selectedCategory={selectedCategory}
+                      onSelectCategory={setSelectedCategory}
+                    />
+                  </div>
+                )}
+                <div className="hidden lg:block h-full lg:order-2 flex flex-col">
+                  {/* Tabs */}
+                  <div className="flex gap-1 mb-4 p-1 bg-muted rounded-lg">
+                    <Button
+                      variant={fullPageTab === "services" ? "default" : "ghost"}
+                      size="sm"
+                      className="flex-1 h-9"
+                      onClick={() => setFullPageTab("services")}
+                      data-testid="button-tab-services"
+                    >
+                      <Scissors className="h-4 w-4 mr-2" />
+                      Services
+                    </Button>
+                    <Button
+                      variant={fullPageTab === "staff" ? "default" : "ghost"}
+                      size="sm"
+                      className="flex-1 h-9"
+                      onClick={() => setFullPageTab("staff")}
+                      data-testid="button-tab-staff"
+                    >
+                      <User className="h-4 w-4 mr-2" />
+                      Staff
+                    </Button>
+                  </div>
+
+                  {/* Tab Content */}
+                  <div className="flex-1 min-h-0">
+                    {fullPageTab === "services" ? (
+                      <FullPageServiceSelector
+                        selectedCategory={selectedCategory}
+                        onSelectCategory={setSelectedCategory}
+                        onAddServices={handleAddServices}
+                        staffMembers={staffMembers}
+                      />
+                    ) : (
+                      <StaffGridView
+                        staffMembers={staffMembers}
+                        services={services}
+                        onAddServiceToStaff={handleAddServiceToStaff}
+                      />
+                    )}
+                  </div>
                 </div>
               </>
             )}
