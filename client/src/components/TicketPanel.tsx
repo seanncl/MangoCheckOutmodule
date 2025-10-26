@@ -533,30 +533,25 @@ export default function TicketPanel({
                     )}
 
                     <Card className="p-3.5">
-                      <div className="flex flex-col gap-2.5">
+                      <div className="flex items-center gap-3">
                         <Button
                           variant="outline"
-                          className="w-full h-10 justify-between"
+                          className="flex-1 h-10 justify-start gap-2"
                           onClick={() => setShowServicesOnMobile(true)}
                           data-testid="button-add-service"
                         >
-                          <div className="flex items-center gap-2">
-                            <Plus className="h-4 w-4" />
-                            <span>Add Service</span>
-                          </div>
-                          <span className="text-sm text-muted-foreground">Browse all services</span>
+                          <Plus className="h-4 w-4" />
+                          <span>Add service</span>
                         </Button>
+                        <span className="text-sm text-muted-foreground font-medium">or</span>
                         <Button
                           variant="outline"
-                          className="w-full h-10 justify-between"
+                          className="flex-1 h-10 justify-start gap-2"
                           onClick={() => setShowStaffOnMobile(true)}
                           data-testid="button-add-staff"
                         >
-                          <div className="flex items-center gap-2">
-                            <User className="h-4 w-4" />
-                            <span>Add Staff</span>
-                          </div>
-                          <span className="text-sm text-muted-foreground">Assign staff member</span>
+                          <User className="h-4 w-4" />
+                          <span>Add staff</span>
                         </Button>
                       </div>
                     </Card>
