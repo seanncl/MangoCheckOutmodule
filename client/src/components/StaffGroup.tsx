@@ -213,17 +213,18 @@ export default function StaffGroup({
             </>
           ) : (
             <>
-              <div className="h-8 w-8 rounded-full bg-destructive/10 border-2 border-dashed border-destructive/40 flex items-center justify-center">
-                <UserCircle2 className="h-4 w-4 text-destructive" />
-              </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-sm">Unassigned</h3>
-                  <Badge variant="destructive" className="text-xs h-5 px-2 animate-pulse">
-                    Assign Staff
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <Button
+                  variant="destructive"
+                  size="default"
+                  className="mb-2"
+                  onClick={() => handleStaffOptions("assign")}
+                  data-testid="button-assign-staff-primary"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Assign Staff
+                </Button>
+                <p className="text-xs text-muted-foreground">
                   {services.length} {services.length === 1 ? "service" : "services"} • ${totalAmount.toFixed(2)}
                 </p>
               </div>
