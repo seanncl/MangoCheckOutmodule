@@ -499,17 +499,17 @@ export default function ClientSelector({
 
   return (
     <>
-      <Card className="p-3.5">
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
         <Button
           variant="outline"
-          className="w-full justify-start h-10"
+          className="w-full justify-start h-11 pl-10 font-normal text-muted-foreground hover:text-foreground bg-background"
           onClick={() => setShowClientSelector(true)}
           data-testid="button-select-client"
         >
-          <Search className="h-4 w-4 mr-2" />
-          Search or add client
+          Client
         </Button>
-      </Card>
+      </div>
 
       {/* Mobile Dialog for Client Selection */}
       <Dialog open={showClientSelector} onOpenChange={(open) => {
