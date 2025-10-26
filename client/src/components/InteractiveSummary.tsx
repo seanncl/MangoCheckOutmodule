@@ -63,18 +63,30 @@ export default function InteractiveSummary({
       if (keyA === null) return 1;
       if (keyB === null) return -1;
 
-      // Sort assigned by staff name
-      const nameA = servicesA[0]?.staffName || "";
-      const nameB = servicesB[0]?.staffName || "";
+      // Sort assigned by staff name - resolve from staffMembers if needed
+      const nameA = servicesA[0]?.staffName || staffMembers.find(s => s.id === keyA)?.name || "";
+      const nameB = servicesB[0]?.staffName || staffMembers.find(s => s.id === keyB)?.name || "";
       return nameA.localeCompare(nameB);
     });
-  }, [groupedServices]);
+  }, [groupedServices, staffMembers]);
 
   const handleAddServiceToStaff = (staffId: string | null, staffName: string | null) => {
     if (onAddServiceToStaff) {
-      // For assigned staff, switch to services with pre-selected staff
-      // For unassigned, just switch to services tab (no pre-selection)
-      onAddServiceToStaff(staffId || "", staffName || "");
+      // Pass actual staff context - for assigned staff (pre-select them)
+      // For unassigned, pass empty to indicate no pre-selection
+      if (staffId) {
+        // Ensure we have staff name by looking up in staffMembers if needed
+        const resolvedStaffName = staffName || staffMembers.find(s => s.id === staffId)?.name || "";
+        if (resolvedStaffName) {
+          onAddServiceToStaff(staffId, resolvedStaffName);
+        } else {
+          // Fallback if name not found
+          onAddServiceToStaff("", "");
+        }
+      } else {
+        // Unassigned - switch to services tab without pre-selection
+        onAddServiceToStaff("", "");
+      }
     }
   };
 
@@ -115,7 +127,10 @@ export default function InteractiveSummary({
         ) : (
           <>
             {sortedGroups.map(([staffId, staffServices]) => {
-              const staffName = staffServices[0]?.staffName || null;
+              // Resolve staff name from services or lookup in staffMembers
+              const staffName = staffId
+                ? staffServices[0]?.staffName || staffMembers.find(s => s.id === staffId)?.name || null
+                : null;
               return (
                 <StaffGroup
                   key={staffId || "unassigned"}

@@ -10,6 +10,7 @@ import {
   UserCircle2,
   Circle,
   Edit3,
+  Plus,
 } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
 
@@ -98,9 +99,9 @@ export default function StaffGroup({
   };
 
   return (
-    <Card className="overflow-hidden border-l-4" style={{
-      borderLeftColor: staffId ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'
-    }}>
+    <Card className={`overflow-hidden border-l-4 ${
+      staffId ? 'border-l-primary' : 'border-l-muted-foreground'
+    }`}>
       {/* Staff Header */}
       <div className="bg-muted/30 px-4 py-2.5 border-b flex items-center justify-between">
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -216,6 +217,20 @@ export default function StaffGroup({
             </div>
           );
         })}
+
+        {/* Add Service to this Staff */}
+        <div className="px-4 py-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-center"
+            onClick={onAddServiceToStaff}
+            data-testid={`button-add-service-${staffId || "unassigned"}`}
+          >
+            <Plus className="h-3.5 w-3.5 mr-1.5" />
+            <span className="text-xs">Add Service</span>
+          </Button>
+        </div>
       </div>
     </Card>
   );

@@ -103,10 +103,13 @@ export default function TicketPanel({
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
     // If reassigning an existing service
     if (reassigningServiceId) {
-      handleUpdateService(reassigningServiceId, {
-        staffId,
-        staffName,
-      });
+      // Only reassign if we have valid staff ID (prevent accidental unassignment)
+      if (staffId && staffName) {
+        handleUpdateService(reassigningServiceId, {
+          staffId,
+          staffName,
+        });
+      }
       setReassigningServiceId(null);
       setFullPageTab("services");
     } else {
@@ -250,30 +253,31 @@ export default function TicketPanel({
           mode === "dock" ? "w-full md:w-[900px]" : "w-full"
         }`}
       >
-        <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-card min-h-[64px]">
-          <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center justify-between px-3 py-2 border-b bg-card">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <Button
               variant="ghost"
               size="icon"
               onClick={onClose}
               data-testid="button-close-panel"
+              className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive shrink-0"
             >
               <X className="h-5 w-5" />
             </Button>
-            <div>
-              <h2 className="font-semibold text-base sm:text-lg">New Ticket</h2>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-semibold text-sm truncate">New Ticket</h2>
               <p className="text-xs text-muted-foreground">
                 #{Math.random().toString(36).substr(2, 9).toUpperCase()}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 shrink-0">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleReset}
               data-testid="button-clear"
-              className="hidden sm:inline-flex"
+              className="hidden sm:inline-flex h-8 text-xs"
             >
               Clear
             </Button>
@@ -284,7 +288,7 @@ export default function TicketPanel({
                   size="icon"
                   onClick={() => setMode(mode === "dock" ? "full" : "dock")}
                   data-testid="button-toggle-mode"
-                  className="hidden md:inline-flex"
+                  className="hidden md:inline-flex h-8 w-8"
                 >
                   {mode === "dock" ? (
                     <Maximize2 className="h-4 w-4" />
