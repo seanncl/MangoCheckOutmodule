@@ -542,7 +542,7 @@ export default function TicketPanel({
                         data-testid="button-add-service"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Add service</span>
+                        <span>Service</span>
                       </Button>
                       <span className="text-sm text-muted-foreground">or</span>
                       <Button
@@ -551,8 +551,8 @@ export default function TicketPanel({
                         onClick={() => setShowStaffOnMobile(true)}
                         data-testid="button-add-staff"
                       >
-                        <User className="h-4 w-4" />
-                        <span>Add staff</span>
+                        <Plus className="h-4 w-4" />
+                        <span>Staff</span>
                       </Button>
                     </div>
                   </section>
