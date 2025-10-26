@@ -103,19 +103,27 @@ export default function InteractiveSummary({
           const targetBottomPosition = containerHeight * bufferPercentage;
           
           // Calculate ideal scroll position to achieve target
-          let targetScrollTop = elementBottomRelativeToContainer - targetBottomPosition;
+          const idealScrollTop = elementBottomRelativeToContainer - targetBottomPosition;
           
-          // Safety: If element is very tall, ensure we at least show its top
-          // Don't scroll so far that the top is hidden
-          const maxScrollForVisibleTop = elementTopRelativeToContainer;
-          targetScrollTop = Math.min(targetScrollTop, maxScrollForVisibleTop);
+          // Smart constraint: ensure we don't scroll beyond reasonable bounds
+          // Allow bottom to be positioned with 25% buffer, even if it means top is cut off
+          // Only constraint: don't scroll past the absolute bottom of container
+          const maxScrollTop = container.scrollHeight - containerHeight;
+          const targetScrollTop = Math.min(idealScrollTop, maxScrollTop);
           
-          // Check if active staff changed (user clicked different staff)
+          // Check if active staff changed (user clicked different staff or auto-activated)
           const staffChanged = activeStaffId !== previousActiveStaffRef.current;
           
-          // When staff changes, always scroll to proper position (even if up)
-          // When services added to same staff, only scroll down
-          if (staffChanged || targetScrollTop > container.scrollTop) {
+          // When staff changes (including auto-activation), always scroll to proper position
+          // When services added to same staff, only scroll down (never up)
+          if (staffChanged) {
+            // Staff changed - always reposition with buffer (can scroll up or down)
+            container.scrollTo({
+              top: targetScrollTop,
+              behavior: 'smooth'
+            });
+          } else if (targetScrollTop > container.scrollTop) {
+            // Same staff, new services - only scroll down
             container.scrollTo({
               top: targetScrollTop,
               behavior: 'smooth'
