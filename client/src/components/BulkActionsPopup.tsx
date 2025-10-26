@@ -1,9 +1,8 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -24,47 +23,56 @@ import { ServiceStatus } from "./ServiceList";
 interface BulkActionsPopupProps {
   open: boolean;
   selectedCount: number;
-  onClose: () => void;
+  onOpenChange: (open: boolean) => void;
   onReset: () => void;
   onAction: (action: string, statusValue?: ServiceStatus) => void;
+  children: React.ReactNode;
 }
 
 export function BulkActionsPopup({
   open,
   selectedCount,
-  onClose,
+  onOpenChange,
   onReset,
   onAction,
+  children,
 }: BulkActionsPopupProps) {
   const handleAction = (action: string, status?: ServiceStatus) => {
     onAction(action, status);
-    onClose();
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md" data-testid="bulk-actions-popup">
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-base font-semibold">
-              {selectedCount} {selectedCount === 1 ? "Service" : "Services"} Selected
-            </DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onReset}
-              data-testid="button-reset-selection"
-            >
-              Reset
-            </Button>
-          </div>
-        </DialogHeader>
+    <Popover open={open} onOpenChange={onOpenChange} modal={false}>
+      <PopoverTrigger asChild>
+        {children}
+      </PopoverTrigger>
+      <PopoverContent 
+        className="w-80 p-0" 
+        align="end"
+        data-testid="bulk-actions-popup"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b">
+          <h3 className="text-sm font-semibold">
+            {selectedCount} {selectedCount === 1 ? "Service" : "Services"} Selected
+          </h3>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onReset}
+            data-testid="button-reset-selection"
+          >
+            Reset
+          </Button>
+        </div>
 
-        <div className="space-y-1">
+        {/* Actions List */}
+        <div className="p-2 space-y-1">
           {/* Main Actions */}
           <Button
             variant="ghost"
-            className="w-full justify-start"
+            size="sm"
+            className="w-full justify-start h-9"
             onClick={() => handleAction("reassign")}
             data-testid="bulk-action-reassign"
           >
@@ -74,7 +82,8 @@ export function BulkActionsPopup({
 
           <Button
             variant="ghost"
-            className="w-full justify-start"
+            size="sm"
+            className="w-full justify-start h-9"
             onClick={() => handleAction("change_item")}
             data-testid="bulk-action-change-item"
           >
@@ -84,7 +93,8 @@ export function BulkActionsPopup({
 
           <Button
             variant="ghost"
-            className="w-full justify-start"
+            size="sm"
+            className="w-full justify-start h-9"
             onClick={() => handleAction("change_price")}
             data-testid="bulk-action-change-price"
           >
@@ -94,7 +104,8 @@ export function BulkActionsPopup({
 
           <Button
             variant="ghost"
-            className="w-full justify-start"
+            size="sm"
+            className="w-full justify-start h-9"
             onClick={() => handleAction("discount")}
             data-testid="bulk-action-discount"
           >
@@ -102,18 +113,18 @@ export function BulkActionsPopup({
             Discount Items
           </Button>
 
-          <Separator className="my-2" />
+          <Separator className="my-1" />
 
           {/* Status Actions */}
-          <div className="px-2 py-1">
+          <div className="px-2 py-1.5">
             <p className="text-xs font-medium text-muted-foreground mb-1.5">
               Change Status
             </p>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start"
+                className="w-full justify-start h-8"
                 onClick={() => handleAction("change_status", "not_started")}
                 data-testid="bulk-action-status-not-started"
               >
@@ -124,7 +135,7 @@ export function BulkActionsPopup({
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start"
+                className="w-full justify-start h-8"
                 onClick={() => handleAction("change_status", "in_progress")}
                 data-testid="bulk-action-status-in-service"
               >
@@ -135,7 +146,7 @@ export function BulkActionsPopup({
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start"
+                className="w-full justify-start h-8"
                 onClick={() => handleAction("change_status", "paused")}
                 data-testid="bulk-action-status-pause"
               >
@@ -146,7 +157,7 @@ export function BulkActionsPopup({
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start"
+                className="w-full justify-start h-8"
                 onClick={() => handleAction("change_status", "completed")}
                 data-testid="bulk-action-status-done"
               >
@@ -156,12 +167,13 @@ export function BulkActionsPopup({
             </div>
           </div>
 
-          <Separator className="my-2" />
+          <Separator className="my-1" />
 
           {/* Other Actions */}
           <Button
             variant="ghost"
-            className="w-full justify-start"
+            size="sm"
+            className="w-full justify-start h-9"
             onClick={() => handleAction("duplicate")}
             data-testid="bulk-action-duplicate"
           >
@@ -169,11 +181,12 @@ export function BulkActionsPopup({
             Duplicate Services
           </Button>
 
-          <Separator className="my-2" />
+          <Separator className="my-1" />
 
           <Button
             variant="ghost"
-            className="w-full justify-start text-destructive hover:text-destructive"
+            size="sm"
+            className="w-full justify-start h-9 text-destructive hover:text-destructive"
             onClick={() => handleAction("remove")}
             data-testid="bulk-action-remove"
           >
@@ -181,7 +194,7 @@ export function BulkActionsPopup({
             Remove Services
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   );
 }
