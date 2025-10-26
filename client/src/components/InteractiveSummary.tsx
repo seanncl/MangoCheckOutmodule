@@ -395,6 +395,7 @@ export default function InteractiveSummary({
                 <motion.div
                   key={staffId || "unassigned"}
                   data-staff-id={staffId || "unassigned"}
+                  className="relative"
                   layout
                   initial={{ opacity: 0, y: -20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -405,12 +406,13 @@ export default function InteractiveSummary({
                     y: { duration: 0.2 }
                   }}
                 >
-                  {/* Bulk Actions Popup - Positioned at top of staff section with selections */}
+                  {/* Bulk Actions Popup - Overlays staff header when selections exist */}
                   {hasSelectedServices && selectedServices.size > 0 && (
                     <BulkActionsPopup
                       selectedCount={selectedServices.size}
                       onReset={handleClearSelection}
                       onAction={handleBulkAction}
+                      staffName={staffName}
                     />
                   )}
                   

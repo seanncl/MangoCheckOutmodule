@@ -26,28 +26,40 @@ interface BulkActionsPopupProps {
   selectedCount: number;
   onReset: () => void;
   onAction: (action: string, statusValue?: ServiceStatus) => void;
+  staffName?: string | null;
 }
 
 export function BulkActionsPopup({
   selectedCount,
   onReset,
   onAction,
+  staffName,
 }: BulkActionsPopupProps) {
   return (
     <div 
-      className="sticky top-0 z-50 mb-3 animate-in slide-in-from-top-3 fade-in duration-200"
+      className="absolute top-0 left-0 right-0 z-50 animate-in slide-in-from-top-3 fade-in duration-200"
       data-testid="bulk-actions-popup"
     >
-      <Card className="w-auto shadow-2xl border-2 border-primary/20">
+      <Card className="w-full shadow-2xl border-2 border-primary/20">
         {/* Compact Header */}
         <div className="bg-primary/10 px-3 py-2 border-b flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary text-primary-foreground rounded-full h-6 w-6 flex items-center justify-center text-xs font-bold">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="bg-primary text-primary-foreground rounded-full h-6 w-6 flex items-center justify-center text-xs font-bold flex-shrink-0">
               {selectedCount}
             </div>
-            <span className="text-sm font-semibold">
-              {selectedCount === 1 ? "Service" : "Services"}
-            </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-sm font-semibold">
+                {selectedCount === 1 ? "Service" : "Services"}
+              </span>
+              {staffName && (
+                <>
+                  <span className="text-sm text-muted-foreground">·</span>
+                  <span className="text-sm font-medium text-muted-foreground truncate">
+                    {staffName}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
           <Button
             variant="ghost"
