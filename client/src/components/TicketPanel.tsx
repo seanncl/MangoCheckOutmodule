@@ -68,6 +68,7 @@ export default function TicketPanel({
     name: string;
   } | null>(null);
   const [showServicesOnMobile, setShowServicesOnMobile] = useState(false);
+  const [showStaffOnMobile, setShowStaffOnMobile] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
   const [reassigningServiceId, setReassigningServiceId] = useState<string | null>(null);
@@ -532,18 +533,32 @@ export default function TicketPanel({
                     )}
 
                     <Card className="p-3.5">
-                      <Button
-                        variant="outline"
-                        className="w-full h-10 justify-between"
-                        onClick={() => setShowServicesOnMobile(true)}
-                        data-testid="button-add-service"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Plus className="h-4 w-4" />
-                          <span>Add Service</span>
-                        </div>
-                        <span className="text-sm text-muted-foreground">Browse all services</span>
-                      </Button>
+                      <div className="flex flex-col gap-2.5">
+                        <Button
+                          variant="outline"
+                          className="w-full h-10 justify-between"
+                          onClick={() => setShowServicesOnMobile(true)}
+                          data-testid="button-add-service"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Plus className="h-4 w-4" />
+                            <span>Add Service</span>
+                          </div>
+                          <span className="text-sm text-muted-foreground">Browse all services</span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="w-full h-10 justify-between"
+                          onClick={() => setShowStaffOnMobile(true)}
+                          data-testid="button-add-staff"
+                        >
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4" />
+                            <span>Add Staff</span>
+                          </div>
+                          <span className="text-sm text-muted-foreground">Assign staff member</span>
+                        </Button>
+                      </div>
                     </Card>
                   </section>
                 </>
@@ -602,6 +617,61 @@ export default function TicketPanel({
           </DialogHeader>
           <div className="flex-1 overflow-hidden p-4 min-h-0">
             <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showStaffOnMobile} onOpenChange={setShowStaffOnMobile}>
+        <DialogContent className="max-w-full h-full w-full p-0 gap-0 flex flex-col lg:hidden">
+          <DialogHeader className="flex-shrink-0 px-4 py-3 border-b">
+            <DialogTitle className="text-lg">Select Staff Member</DialogTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Add a staff member to the ticket
+            </p>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            {staffMembers.length === 0 ? (
+              <Card className="p-8 text-center">
+                <p className="text-sm text-muted-foreground">No staff members available</p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {staffMembers.map((staff) => {
+                  const isAssigned = assignedStaffIds.has(staff.id);
+                  const serviceCount = services.filter(s => s.staffId === staff.id).length;
+                  
+                  return (
+                    <Card
+                      key={staff.id}
+                      className={`p-4 hover-elevate active-elevate-2 cursor-pointer transition-all ${
+                        isAssigned ? 'border-primary' : ''
+                      }`}
+                      onClick={() => {
+                        handleAddStaff(staff.id, staff.name);
+                        setShowStaffOnMobile(false);
+                      }}
+                      data-testid={`card-staff-select-${staff.id}`}
+                    >
+                      <div className="flex flex-col items-center gap-3">
+                        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="text-lg font-semibold text-primary">
+                            {staff.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                          </span>
+                        </div>
+                        <div className="text-center">
+                          <h4 className="font-semibold text-sm">{staff.name}</h4>
+                          {isAssigned && (
+                            <Badge variant="secondary" className="mt-1.5 text-xs">
+                              {serviceCount} service{serviceCount !== 1 ? 's' : ''}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
