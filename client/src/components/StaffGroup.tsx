@@ -142,8 +142,14 @@ export default function StaffGroup({
     const newSelected = new Set(selectedServices);
     if (newSelected.has(serviceId)) {
       newSelected.delete(serviceId);
+      // Close popup if no services selected
+      if (newSelected.size === 0) {
+        setShowBulkPopup(false);
+      }
     } else {
       newSelected.add(serviceId);
+      // Automatically open popup when selecting a service
+      setShowBulkPopup(true);
     }
     setSelectedServices(newSelected);
   };
