@@ -34,6 +34,7 @@ interface InteractiveSummaryProps {
   activeStaffId?: string | null;
   onSetActiveStaff?: (staffId: string | null) => void;
   assignedStaffIds?: Set<string>;
+  currentTab?: "services" | "staff";
 }
 
 export default function InteractiveSummary({
@@ -55,6 +56,7 @@ export default function InteractiveSummary({
   activeStaffId,
   onSetActiveStaff,
   assignedStaffIds = new Set(),
+  currentTab = "services",
 }: InteractiveSummaryProps) {
   const [showClientSelector, setShowClientSelector] = useState(false);
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
@@ -266,10 +268,21 @@ export default function InteractiveSummary({
       <div className="flex-1 overflow-y-auto mb-4 space-y-3">
         {services.length === 0 && assignedStaffIds.size === 0 ? (
           <Card className="p-8 text-center">
-            <p className="text-sm text-muted-foreground">No services added yet</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Click services to add them to the ticket
-            </p>
+            {currentTab === "staff" ? (
+              <>
+                <p className="text-sm text-muted-foreground">Select a staff member</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Click on any staff to add them to the ticket
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">No services added yet</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Click services to add them to the ticket
+                </p>
+              </>
+            )}
           </Card>
         ) : (
           <>

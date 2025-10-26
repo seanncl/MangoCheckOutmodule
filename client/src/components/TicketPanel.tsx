@@ -483,6 +483,7 @@ export default function TicketPanel({
                     activeStaffId={activeStaffId}
                     onSetActiveStaff={setActiveStaffId}
                     assignedStaffIds={assignedStaffIds}
+                    currentTab={fullPageTab}
                   />
                 </div>
               </div>
