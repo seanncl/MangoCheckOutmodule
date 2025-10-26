@@ -1,10 +1,7 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Search, Check, UserCircle2, UserX, Plus } from "lucide-react";
+import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Search } from "lucide-react";
 
 export interface Service {
   id: string;
@@ -116,8 +113,6 @@ export default function FullPageServiceSelector({
   staffMembers,
 }: FullPageServiceSelectorProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedServices, setSelectedServices] = useState<Service[]>([]);
-  const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
 
   const filteredServices = SERVICES.filter((service) => {
     const matchesSearch =
@@ -136,35 +131,8 @@ export default function FullPageServiceSelector({
     return matchesSearch && matchesCategory;
   });
 
-  const toggleService = (service: Service) => {
-    const isSelected = selectedServices.some((s) => s.id === service.id);
-    if (isSelected) {
-      setSelectedServices(selectedServices.filter((s) => s.id !== service.id));
-    } else {
-      setSelectedServices([...selectedServices, service]);
-    }
-  };
-
-  const handleAddServices = () => {
-    if (selectedServices.length > 0) {
-      const staff = selectedStaff ? staffMembers.find((s) => s.id === selectedStaff) : undefined;
-      onAddServices(selectedServices, staff?.id, staff?.name);
-      setSelectedServices([]);
-      setSelectedStaff(null);
-    }
-  };
-
-  const selectedStaffMember = selectedStaff
-    ? staffMembers.find((s) => s.id === selectedStaff)
-    : null;
-
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
+  const handleServiceClick = (service: Service) => {
+    onAddServices([service]);
   };
 
   return (
@@ -184,7 +152,7 @@ export default function FullPageServiceSelector({
       </div>
 
       {/* Services Grid */}
-      <div className="flex-1 overflow-y-auto mb-4">
+      <div className="flex-1 overflow-y-auto">
         {filteredServices.length === 0 ? (
           <Card className="p-8 text-center">
             <p className="text-sm text-muted-foreground">No services found</p>
@@ -192,24 +160,16 @@ export default function FullPageServiceSelector({
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pb-4">
             {filteredServices.map((service, index) => {
-              const isSelected = selectedServices.some((s) => s.id === service.id);
               const colorClass = getServiceColor(index);
               return (
                 <Card
                   key={service.id}
-                  className={`p-3 cursor-pointer transition-all border relative ${colorClass} ${
-                    isSelected ? "ring-2 ring-primary shadow-md" : "hover-elevate active-elevate-2"
-                  }`}
-                  onClick={() => toggleService(service)}
+                  className={`p-3 cursor-pointer transition-all border ${colorClass} hover-elevate active-elevate-2`}
+                  onClick={() => handleServiceClick(service)}
                   data-testid={`card-service-full-${service.id}`}
                 >
-                  {isSelected && (
-                    <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="h-3 w-3 text-primary-foreground" />
-                    </div>
-                  )}
                   <div className="flex flex-col items-center justify-between min-h-[80px]">
-                    <h4 className="font-semibold text-xs text-center leading-tight mb-2 pr-6">
+                    <h4 className="font-semibold text-xs text-center leading-tight mb-2">
                       {service.name}
                     </h4>
                     <div className="mt-auto pt-2 border-t border-current/20 w-full">
@@ -224,121 +184,6 @@ export default function FullPageServiceSelector({
           </div>
         )}
       </div>
-
-      {/* Staff Selection & Add Button - Shows when services selected */}
-      {selectedServices.length > 0 && (
-        <div className="pt-3 border-t bg-background space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Badge variant="default" className="h-7 px-3 text-sm font-semibold">
-                {selectedServices.length} Selected
-              </Badge>
-              <div className="text-lg font-bold">
-                ${selectedServices.reduce((sum, s) => sum + s.price, 0).toFixed(2)}
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedServices([])}
-              className="h-8"
-              data-testid="button-clear-selection-full"
-            >
-              Clear
-            </Button>
-          </div>
-
-          {/* Staff Selector */}
-          {staffMembers.length > 0 && (
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <UserCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
-                <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Assign To Staff
-                </h4>
-              </div>
-              <div className="flex gap-2 flex-wrap">
-                {/* Unassigned Option */}
-                <Card
-                  className={`p-2.5 hover-elevate active-elevate-2 cursor-pointer transition-all flex items-center gap-2 ${
-                    selectedStaff === null ? "ring-2 ring-primary shadow-md" : ""
-                  }`}
-                  onClick={() => setSelectedStaff(null)}
-                  data-testid="card-staff-unassigned"
-                >
-                  <div
-                    className={`h-8 w-8 rounded-full flex items-center justify-center border-2 ${
-                      selectedStaff === null
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-muted border-border"
-                    }`}
-                  >
-                    <UserX className="h-4 w-4" />
-                  </div>
-                  <span
-                    className={`text-xs font-medium ${
-                      selectedStaff === null ? "text-foreground" : "text-muted-foreground"
-                    }`}
-                  >
-                    Unassigned
-                  </span>
-                  {selectedStaff === null && (
-                    <Check className="h-3.5 w-3.5 text-primary flex-shrink-0 ml-1" />
-                  )}
-                </Card>
-
-                {/* Staff Members */}
-                {staffMembers.map((staff) => (
-                  <Card
-                    key={staff.id}
-                    className={`p-2.5 hover-elevate active-elevate-2 cursor-pointer transition-all flex items-center gap-2 ${
-                      selectedStaff === staff.id ? "ring-2 ring-primary shadow-md" : ""
-                    }`}
-                    onClick={() => setSelectedStaff(staff.id)}
-                    data-testid={`card-staff-${staff.id}`}
-                  >
-                    <Avatar className="h-8 w-8 border-2 border-border">
-                      <AvatarFallback
-                        className={
-                          selectedStaff === staff.id
-                            ? "bg-primary text-primary-foreground font-semibold text-xs"
-                            : "bg-muted font-medium text-xs"
-                        }
-                      >
-                        {getInitials(staff.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span
-                      className={`text-xs font-medium ${
-                        selectedStaff === staff.id ? "text-foreground" : "text-muted-foreground"
-                      }`}
-                    >
-                      {staff.name}
-                    </span>
-                    {selectedStaff === staff.id && (
-                      <Check className="h-3.5 w-3.5 text-primary flex-shrink-0 ml-1" />
-                    )}
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <Button
-            className="w-full h-11 text-base font-semibold"
-            onClick={handleAddServices}
-            data-testid="button-add-services-full"
-          >
-            <Plus className="h-4 w-4 mr-1.5" />
-            Add {selectedServices.length} {selectedServices.length === 1 ? "Service" : "Services"}
-            {selectedStaffMember && (
-              <span className="ml-2 text-xs opacity-90">
-                → {selectedStaffMember.name}
-              </span>
-            )}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
