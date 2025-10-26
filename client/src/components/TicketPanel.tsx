@@ -293,7 +293,7 @@ export default function TicketPanel({
                 } h-full`}>
                   <div className="flex flex-col h-full">
                     {/* Tabs - Stretch across categories and services */}
-                    <div className="flex gap-1 mb-4 p-1 bg-muted rounded-lg max-w-xs">
+                    <div className="flex gap-1 mb-4 p-1 bg-muted rounded-lg">
                       <Button
                         variant={fullPageTab === "services" ? "default" : "ghost"}
                         size="sm"
