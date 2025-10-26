@@ -70,6 +70,7 @@ export default function TicketPanel({
   const [showServicesOnMobile, setShowServicesOnMobile] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
+  const [reassigningServiceId, setReassigningServiceId] = useState<string | null>(null);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -100,8 +101,24 @@ export default function TicketPanel({
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
-    setPreSelectedStaff({ id: staffId, name: staffName });
-    setShowServicesOnMobile(true);
+    // If reassigning an existing service
+    if (reassigningServiceId) {
+      handleUpdateService(reassigningServiceId, {
+        staffId,
+        staffName,
+      });
+      setReassigningServiceId(null);
+      setFullPageTab("services");
+    } else {
+      // Adding new service to staff
+      setPreSelectedStaff({ id: staffId, name: staffName });
+      setShowServicesOnMobile(true);
+    }
+  };
+
+  const handleReassignStaff = (serviceId: string) => {
+    setReassigningServiceId(serviceId);
+    setFullPageTab("staff");
   };
 
   const handleUpdateService = (
@@ -344,6 +361,7 @@ export default function TicketPanel({
                             staffMembers={staffMembers}
                             services={services}
                             onAddServiceToStaff={handleAddServiceToStaff}
+                            reassigningServiceId={reassigningServiceId}
                           />
                         )}
                       </div>
@@ -366,6 +384,7 @@ export default function TicketPanel({
                     }}
                     onUpdateService={handleUpdateService}
                     onRemoveService={handleRemoveService}
+                    onReassignStaff={handleReassignStaff}
                   />
                 </div>
               </div>

@@ -33,6 +33,7 @@ interface InteractiveSummaryProps {
   onAddClient: () => void;
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
+  onReassignStaff?: (serviceId: string) => void;
 }
 
 const STATUS_CONFIG = {
@@ -69,6 +70,7 @@ export default function InteractiveSummary({
   onAddClient,
   onUpdateService,
   onRemoveService,
+  onReassignStaff,
 }: InteractiveSummaryProps) {
   const [expandedServices, setExpandedServices] = useState<Set<string>>(new Set());
 
@@ -249,33 +251,55 @@ export default function InteractiveSummary({
                     <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
                       Staff Member
                     </label>
-                    <Select
-                      value={service.staffId || ""}
-                      onValueChange={(value) =>
-                        onUpdateService(service.id, {
-                          staffId: value,
-                          staffName: staffMembers.find((s) => s.id === value)?.name,
-                        })
-                      }
-                    >
-                      <SelectTrigger className="h-9" data-testid={`select-staff-${service.id}`}>
-                        <SelectValue placeholder="Unassigned" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {staffMembers.map((staff) => (
-                          <SelectItem key={staff.id} value={staff.id}>
-                            <div className="flex items-center gap-2">
-                              <Avatar className="h-5 w-5">
-                                <AvatarFallback className="text-xs">
-                                  {getStaffInitials(staff.name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span>{staff.name}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {onReassignStaff ? (
+                      <Button
+                        variant="outline"
+                        className="w-full h-9 justify-start"
+                        onClick={() => onReassignStaff(service.id)}
+                        data-testid={`button-reassign-staff-${service.id}`}
+                      >
+                        {service.staffName ? (
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-5 w-5">
+                              <AvatarFallback className="text-xs">
+                                {getStaffInitials(service.staffName)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span>{service.staffName}</span>
+                          </div>
+                        ) : (
+                          <span>Select staff member...</span>
+                        )}
+                      </Button>
+                    ) : (
+                      <Select
+                        value={service.staffId || ""}
+                        onValueChange={(value) =>
+                          onUpdateService(service.id, {
+                            staffId: value,
+                            staffName: staffMembers.find((s) => s.id === value)?.name,
+                          })
+                        }
+                      >
+                        <SelectTrigger className="h-9" data-testid={`select-staff-${service.id}`}>
+                          <SelectValue placeholder="Unassigned" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {staffMembers.map((staff) => (
+                            <SelectItem key={staff.id} value={staff.id}>
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-5 w-5">
+                                  <AvatarFallback className="text-xs">
+                                    {getStaffInitials(staff.name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span>{staff.name}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   </div>
                 </div>
               )}

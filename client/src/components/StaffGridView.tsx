@@ -8,12 +8,14 @@ interface StaffGridViewProps {
   staffMembers: StaffMember[];
   services: TicketService[];
   onAddServiceToStaff: (staffId: string, staffName: string) => void;
+  reassigningServiceId?: string | null;
 }
 
 export default function StaffGridView({
   staffMembers,
   services,
   onAddServiceToStaff,
+  reassigningServiceId,
 }: StaffGridViewProps) {
   const getStaffInitials = (name: string) => {
     return name
@@ -34,8 +36,24 @@ export default function StaffGridView({
       .reduce((sum, s) => sum + s.price, 0);
   };
 
+  const reassigningService = reassigningServiceId
+    ? services.find((s) => s.id === reassigningServiceId)
+    : null;
+
   return (
     <div className="h-full flex flex-col">
+      {reassigningService && (
+        <Card className="p-3 mb-4 bg-primary/5 border-primary">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-semibold text-sm">Reassigning Staff</h4>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Select a staff member for: {reassigningService.serviceName}
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
       <div className="flex-1 overflow-y-auto">
         {staffMembers.length === 0 ? (
           <Card className="p-8 text-center">
@@ -93,7 +111,7 @@ export default function StaffGridView({
                     <div className="w-full pt-2 border-t">
                       <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-primary">
                         <Plus className="h-3.5 w-3.5" />
-                        <span>Add Service</span>
+                        <span>{reassigningServiceId ? "Assign" : "Add Service"}</span>
                       </div>
                     </div>
                   </div>
