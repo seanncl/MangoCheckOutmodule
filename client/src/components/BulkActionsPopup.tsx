@@ -35,7 +35,7 @@ export function BulkActionsPopup({
 }: BulkActionsPopupProps) {
   return (
     <div 
-      className="fixed top-20 right-6 z-50 animate-in slide-in-from-top-3 fade-in duration-200"
+      className="sticky top-0 z-50 mb-3 animate-in slide-in-from-top-3 fade-in duration-200"
       data-testid="bulk-actions-popup"
     >
       <Card className="w-auto shadow-2xl border-2 border-primary/20">

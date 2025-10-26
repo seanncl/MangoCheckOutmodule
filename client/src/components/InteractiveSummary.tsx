@@ -387,6 +387,10 @@ export default function InteractiveSummary({
               const staffName = staffId
                 ? staffServices[0]?.staffName || staffMembers.find(s => s.id === staffId)?.name || null
                 : null;
+              
+              // Check if this staff group has selected services
+              const hasSelectedServices = staffServices.some(s => selectedServices.has(s.id));
+              
               return (
                 <motion.div
                   key={staffId || "unassigned"}
@@ -401,6 +405,15 @@ export default function InteractiveSummary({
                     y: { duration: 0.2 }
                   }}
                 >
+                  {/* Bulk Actions Popup - Positioned at top of staff section with selections */}
+                  {hasSelectedServices && selectedServices.size > 0 && (
+                    <BulkActionsPopup
+                      selectedCount={selectedServices.size}
+                      onReset={handleClearSelection}
+                      onAction={handleBulkAction}
+                    />
+                  )}
+                  
                   <StaffGroup
                     staffId={staffId}
                     staffName={staffName}
@@ -429,15 +442,6 @@ export default function InteractiveSummary({
           </AnimatePresence>
         )}
       </div>
-
-      {/* Centralized Bulk Actions Popup - Only one instance */}
-      {selectedServices.size > 0 && (
-        <BulkActionsPopup
-          selectedCount={selectedServices.size}
-          onReset={handleClearSelection}
-          onAction={handleBulkAction}
-        />
-      )}
 
       {/* Totals Section - Redesigned - Sticky at bottom - Compact */}
       <div className="flex-shrink-0 border-t pt-3 pb-3 space-y-2 bg-background">
