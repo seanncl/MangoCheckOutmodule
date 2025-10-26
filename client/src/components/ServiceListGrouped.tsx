@@ -278,11 +278,6 @@ export default function ServiceListGrouped({
                       <Badge variant="secondary" className="text-xs h-5">
                         {staffServices.length} service{staffServices.length > 1 ? "s" : ""}
                       </Badge>
-                      {isActive && (
-                        <Badge variant="default" className="text-xs h-5">
-                          Active
-                        </Badge>
-                      )}
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       {staffServices.length > 0 && (
@@ -418,20 +413,6 @@ export default function ServiceListGrouped({
 
             {isExpanded && (
               <div className="border-t">
-                {onAddServiceToStaff && (
-                  <div className="px-3 py-2.5 border-b bg-muted/10">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full gap-2 h-9 text-sm"
-                      onClick={() => onAddServiceToStaff(staffId, staff?.name || "")}
-                      data-testid={`button-add-service-to-${staffId}`}
-                    >
-                      <Plus className="h-4 w-4" />
-                      Add Another Service to {staff?.name?.split(" ")[0]}
-                    </Button>
-                  </div>
-                )}
                 {staffServices.map((service, index) => {
                   const statusConfig = STATUS_CONFIG[service.status];
                   const StatusIcon = statusConfig.icon;
@@ -541,6 +522,17 @@ export default function ServiceListGrouped({
                     </div>
                   );
                 })}
+                {onAddServiceToStaff && (
+                  <div className="px-3 py-2">
+                    <button
+                      onClick={() => onAddServiceToStaff(staffId, staff?.name || "")}
+                      className="w-full text-left text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5"
+                      data-testid={`button-add-service-to-${staffId}`}
+                    >
+                      + Add service
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </Card>
