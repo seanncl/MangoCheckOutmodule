@@ -28,7 +28,7 @@ interface InteractiveSummaryProps {
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
   onRemoveStaff?: (staffId: string) => void;
-  onReassignStaff?: (serviceId: string) => void;
+  onReassignStaff?: (serviceIdOrIds: string | string[]) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
   onAddStaff?: (staffId: string, staffName: string) => void;
   activeStaffId?: string | null;
@@ -169,9 +169,9 @@ export default function InteractiveSummary({
 
   const handleReassignServices = (serviceIds: string[]) => {
     console.log(`Reassigning ${serviceIds.length} service(s):`, serviceIds);
-    // TODO: Open staff selector and apply to all serviceIds
+    // Pass all service IDs to parent for reassignment
     if (serviceIds.length > 0 && onReassignStaff) {
-      onReassignStaff(serviceIds[0]); // Temporary: only first service
+      onReassignStaff(serviceIds);
     }
   };
 

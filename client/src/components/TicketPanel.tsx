@@ -71,7 +71,7 @@ export default function TicketPanel({
   const [showStaffOnMobile, setShowStaffOnMobile] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
-  const [reassigningServiceId, setReassigningServiceId] = useState<string | null>(null);
+  const [reassigningServiceIds, setReassigningServiceIds] = useState<string[]>([]);
   
   // Track active staff for visual indication and service assignment
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null);
@@ -130,16 +130,19 @@ export default function TicketPanel({
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
-    // If reassigning an existing service
-    if (reassigningServiceId) {
+    // If reassigning existing service(s)
+    if (reassigningServiceIds.length > 0) {
       // Only reassign if we have valid staff ID (prevent accidental unassignment)
       if (staffId && staffName) {
-        handleUpdateService(reassigningServiceId, {
-          staffId,
-          staffName,
+        // Update all services being reassigned
+        reassigningServiceIds.forEach(serviceId => {
+          handleUpdateService(serviceId, {
+            staffId,
+            staffName,
+          });
         });
       }
-      setReassigningServiceId(null);
+      setReassigningServiceIds([]);
       setFullPageTab("services");
     } else {
       // Adding new service to staff
@@ -159,8 +162,9 @@ export default function TicketPanel({
     }
   };
 
-  const handleReassignStaff = (serviceId: string) => {
-    setReassigningServiceId(serviceId);
+  const handleReassignStaff = (serviceIdOrIds: string | string[]) => {
+    const ids = Array.isArray(serviceIdOrIds) ? serviceIdOrIds : [serviceIdOrIds];
+    setReassigningServiceIds(ids);
     setFullPageTab("staff");
   };
 
@@ -452,7 +456,7 @@ export default function TicketPanel({
                             staffMembers={staffMembers}
                             services={services}
                             onAddServiceToStaff={handleAddServiceToStaff}
-                            reassigningServiceId={reassigningServiceId}
+                            reassigningServiceIds={reassigningServiceIds}
                           />
                         )}
                       </div>
