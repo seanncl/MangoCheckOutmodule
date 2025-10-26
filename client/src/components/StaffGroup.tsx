@@ -369,7 +369,7 @@ export default function StaffGroup({
         </div>
       </div>
 
-      {/* Bulk Actions Floating Button - Only shown when services are selected */}
+      {/* Bulk Actions Bar - Appears immediately when services are selected */}
       {selectedServices.size > 0 && (
         <BulkActionsPopup
           selectedCount={selectedServices.size}
