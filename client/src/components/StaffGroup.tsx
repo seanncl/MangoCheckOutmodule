@@ -99,12 +99,13 @@ export default function StaffGroup({
   const totalDuration = services.reduce((sum, s) => sum + s.duration, 0);
 
   // Determine staff-level status
-  const allCompleted = services.every((s) => s.status === "completed");
+  const allCompleted = services.length > 0 && services.every((s) => s.status === "completed");
   const anyInProgress = services.some((s) => s.status === "in_progress");
   const canStart = services.some((s) => s.status === "not_started" || s.status === "paused");
 
   // Get overall status for display
   const getOverallStatus = () => {
+    if (services.length === 0) return "not_started";
     if (allCompleted) return "completed";
     if (anyInProgress) return "in_progress";
     const anyPaused = services.some((s) => s.status === "paused");

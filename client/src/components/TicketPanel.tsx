@@ -157,8 +157,6 @@ export default function TicketPanel({
       }
       // For full-page mode, switch to services tab
       setFullPageTab("services");
-      // For mobile, show services panel
-      setShowServicesOnMobile(true);
     }
   };
 
