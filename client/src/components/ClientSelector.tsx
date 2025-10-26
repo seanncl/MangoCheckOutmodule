@@ -117,31 +117,41 @@ export default function ClientSelector({
                 {selectedClient.email || selectedClient.phone}
               </p>
               
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="rounded-full" data-testid="button-client-actions">
-                    Actions
-                    <ChevronDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Change Client
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowClientProfile(true)} data-testid="action-view-profile">
-                    <UserCircle className="mr-2 h-4 w-4" />
-                    View Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Remove
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full" 
+                  onClick={() => setShowClientProfile(true)}
+                  data-testid="button-view-profile"
+                >
+                  <UserCircle className="mr-2 h-4 w-4" />
+                  View Profile
+                </Button>
+                
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="rounded-full" data-testid="button-client-actions">
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                      Change Client
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Remove
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
             
-            <Avatar className="h-20 w-20 flex-shrink-0">
+            <Avatar 
+              className="h-20 w-20 flex-shrink-0 cursor-pointer hover-elevate active-elevate-2" 
+              onClick={() => setShowClientProfile(true)}
+            >
               <AvatarImage src="" />
               <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
                 {getInitials(selectedClient.firstName, selectedClient.lastName)}
@@ -162,64 +172,164 @@ export default function ClientSelector({
           )}
         </Card>
 
-        {/* Client Profile Dialog */}
+        {/* Client Profile Dialog - Full Comprehensive Profile */}
         <Dialog open={showClientProfile} onOpenChange={setShowClientProfile}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Client Profile</DialogTitle>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="border-b pb-4">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src="" />
+                    <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
+                      {getInitials(selectedClient.firstName, selectedClient.lastName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <DialogTitle className="text-2xl">
+                      {selectedClient.firstName} {selectedClient.lastName}
+                    </DialogTitle>
+                    {selectedClient.loyaltyStatus && (
+                      <Badge
+                        variant="secondary"
+                        className={`mt-1 ${getLoyaltyColor(selectedClient.loyaltyStatus)}`}
+                      >
+                        {selectedClient.loyaltyStatus}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
             </DialogHeader>
+
             <div className="space-y-6 py-4">
-              <div className="flex flex-col items-center gap-4">
-                <Avatar className="h-24 w-24">
-                  <AvatarImage src="" />
-                  <AvatarFallback className="bg-primary/10 text-primary text-3xl font-medium">
-                    {getInitials(selectedClient.firstName, selectedClient.lastName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center">
-                  <h3 className="text-xl font-semibold">
-                    {selectedClient.firstName} {selectedClient.lastName}
-                  </h3>
-                  {selectedClient.loyaltyStatus && (
-                    <Badge
-                      variant="secondary"
-                      className={`mt-2 ${getLoyaltyColor(selectedClient.loyaltyStatus)}`}
-                    >
-                      {selectedClient.loyaltyStatus}
-                    </Badge>
+              {/* Contact Information */}
+              <div>
+                <h3 className="text-lg font-semibold mb-3">Contact Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card className="p-4">
+                    <label className="text-sm font-medium text-muted-foreground">Phone</label>
+                    <p className="text-base mt-1">{selectedClient.phone}</p>
+                  </Card>
+                  {selectedClient.email && (
+                    <Card className="p-4">
+                      <label className="text-sm font-medium text-muted-foreground">Email</label>
+                      <p className="text-base mt-1">{selectedClient.email}</p>
+                    </Card>
                   )}
                 </div>
               </div>
 
-              <Separator />
-
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Phone</label>
-                  <p className="text-base mt-1">{selectedClient.phone}</p>
-                </div>
-                {selectedClient.email && (
+              {/* Health & Preferences */}
+              {(selectedClient.allergies?.length || selectedClient.notes) && (
+                <>
+                  <Separator />
                   <div>
-                    <label className="text-sm font-medium text-muted-foreground">Email</label>
-                    <p className="text-base mt-1">{selectedClient.email}</p>
-                  </div>
-                )}
-                {selectedClient.allergies && selectedClient.allergies.length > 0 && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Allergies</label>
-                    <div className="mt-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
-                      <p className="text-sm text-destructive">
-                        {selectedClient.allergies.join(", ")}
-                      </p>
+                    <h3 className="text-lg font-semibold mb-3">Health & Preferences</h3>
+                    <div className="space-y-3">
+                      {selectedClient.allergies && selectedClient.allergies.length > 0 && (
+                        <Card className="p-4 bg-destructive/5 border-destructive/20">
+                          <div className="flex items-start gap-2">
+                            <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                            <div className="flex-1">
+                              <label className="text-sm font-medium text-destructive">Allergies</label>
+                              <p className="text-sm text-destructive/90 mt-1">
+                                {selectedClient.allergies.join(", ")}
+                              </p>
+                            </div>
+                          </div>
+                        </Card>
+                      )}
+                      {selectedClient.notes && (
+                        <Card className="p-4">
+                          <label className="text-sm font-medium text-muted-foreground">Notes</label>
+                          <p className="text-base mt-1">{selectedClient.notes}</p>
+                        </Card>
+                      )}
                     </div>
                   </div>
-                )}
-                {selectedClient.notes && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Notes</label>
-                    <p className="text-base mt-1">{selectedClient.notes}</p>
-                  </div>
-                )}
+                </>
+              )}
+
+              {/* Appointment History */}
+              <Separator />
+              <div>
+                <h3 className="text-lg font-semibold mb-3">Recent Appointments</h3>
+                <div className="space-y-2">
+                  <Card className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-medium">Haircut - Women</p>
+                        <p className="text-sm text-muted-foreground mt-1">with Sarah Johnson</p>
+                        <p className="text-xs text-muted-foreground mt-1">January 15, 2025</p>
+                      </div>
+                      <p className="font-medium">$65.00</p>
+                    </div>
+                  </Card>
+                  <Card className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-medium">Color - Full</p>
+                        <p className="text-sm text-muted-foreground mt-1">with Sarah Johnson</p>
+                        <p className="text-xs text-muted-foreground mt-1">December 20, 2024</p>
+                      </div>
+                      <p className="font-medium">$120.00</p>
+                    </div>
+                  </Card>
+                  <Card className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-medium">Highlights</p>
+                        <p className="text-sm text-muted-foreground mt-1">with Mike Chen</p>
+                        <p className="text-xs text-muted-foreground mt-1">November 10, 2024</p>
+                      </div>
+                      <p className="font-medium">$150.00</p>
+                    </div>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Stats */}
+              <Separator />
+              <div>
+                <h3 className="text-lg font-semibold mb-3">Statistics</h3>
+                <div className="grid grid-cols-3 gap-3">
+                  <Card className="p-4 text-center">
+                    <p className="text-2xl font-bold text-primary">12</p>
+                    <p className="text-xs text-muted-foreground mt-1">Total Visits</p>
+                  </Card>
+                  <Card className="p-4 text-center">
+                    <p className="text-2xl font-bold text-primary">$945</p>
+                    <p className="text-xs text-muted-foreground mt-1">Lifetime Value</p>
+                  </Card>
+                  <Card className="p-4 text-center">
+                    <p className="text-2xl font-bold text-primary">3m</p>
+                    <p className="text-xs text-muted-foreground mt-1">Last Visit</p>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <Separator />
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={() => setShowClientProfile(false)}
+                  data-testid="button-close-profile"
+                >
+                  Close
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={() => {
+                    setShowClientProfile(false);
+                    onSelectClient(null);
+                  }}
+                  data-testid="button-change-from-profile"
+                >
+                  Change Client
+                </Button>
               </div>
             </div>
           </DialogContent>
