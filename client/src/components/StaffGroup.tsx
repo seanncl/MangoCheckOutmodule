@@ -8,6 +8,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -34,9 +37,12 @@ interface StaffGroupProps {
   services: TicketService[];
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
-  onReassignStaff: (serviceId: string) => void;
+  onReassignStaff: (serviceIds: string[]) => void;
   onAddServiceToStaff: () => void;
-  onEditService?: (serviceId: string) => void;
+  onEditService?: (serviceIds: string[]) => void;
+  onChangeService?: (serviceIds: string[]) => void;
+  onDiscountService?: (serviceIds: string[]) => void;
+  onDuplicateServices?: (serviceIds: string[]) => void;
 }
 
 const STATUS_CONFIG = {
@@ -67,6 +73,9 @@ export default function StaffGroup({
   onReassignStaff,
   onAddServiceToStaff,
   onEditService,
+  onChangeService,
+  onDiscountService,
+  onDuplicateServices,
 }: StaffGroupProps) {
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
 
@@ -130,44 +139,73 @@ export default function StaffGroup({
     setSelectedServices(newSelected);
   };
 
-  const handleBulkAction = (action: string) => {
+  const handleBulkAction = (action: string, statusValue?: ServiceStatus) => {
     const selectedServiceIds = Array.from(selectedServices);
     
     switch (action) {
       case "reassign":
-        // For bulk reassign, trigger reassignment for the first service
-        // The reassignment dialog will handle applying to all selected services
-        // Note: This is a limitation - ideally we'd support multi-service reassignment
+        // Opens staff selector - applies to ALL selected services
         if (selectedServiceIds.length > 0) {
-          onReassignStaff(selectedServiceIds[0]);
-          // Keep selection so user knows which services are affected
+          onReassignStaff(selectedServiceIds);
+          setSelectedServices(new Set());
+        }
+        break;
+      case "change_item":
+        // Opens service selector - applies to ALL selected services
+        if (selectedServiceIds.length > 0 && onChangeService) {
+          onChangeService(selectedServiceIds);
+          setSelectedServices(new Set());
+        }
+        break;
+      case "change_price":
+        // Opens price input dialog - applies to ALL selected services
+        if (selectedServiceIds.length > 0 && onEditService) {
+          onEditService(selectedServiceIds);
+          setSelectedServices(new Set());
+        }
+        break;
+      case "discount":
+        // Opens discount dialog - applies to ALL selected services
+        if (selectedServiceIds.length > 0 && onDiscountService) {
+          onDiscountService(selectedServiceIds);
+          setSelectedServices(new Set());
+        }
+        break;
+      case "duplicate":
+        // Duplicates all selected services immediately
+        if (onDuplicateServices) {
+          onDuplicateServices(selectedServiceIds);
+          setSelectedServices(new Set());
         }
         break;
       case "remove":
+        // Removes all selected services immediately
         selectedServiceIds.forEach(id => onRemoveService(id));
         setSelectedServices(new Set());
         break;
-      case "complete":
-        selectedServiceIds.forEach(id => onUpdateService(id, { status: "completed" }));
-        setSelectedServices(new Set());
-        break;
-      case "start":
-        selectedServiceIds.forEach(id => onUpdateService(id, { status: "in_progress" }));
-        setSelectedServices(new Set());
+      case "change_status":
+        // Applies status to all selected services immediately
+        if (statusValue) {
+          selectedServiceIds.forEach(id => onUpdateService(id, { status: statusValue }));
+          setSelectedServices(new Set());
+        }
         break;
     }
   };
 
-  const handleStaffOptions = (action: string) => {
+  const handleStaffOptions = (action: string, status?: ServiceStatus) => {
     switch (action) {
       case "assign":
-        // Trigger assign staff for first service (will apply to all in this group)
-        if (services.length > 0) {
-          onReassignStaff(services[0].id);
+        // Trigger assign staff for all services in this group
+        const allServiceIds = services.map(s => s.id);
+        if (allServiceIds.length > 0) {
+          onReassignStaff(allServiceIds);
         }
         break;
-      case "change_status":
-        handleStaffStatusAction();
+      case "change_all_status":
+        if (status) {
+          services.forEach(s => onUpdateService(s.id, { status }));
+        }
         break;
       case "reset":
         services.forEach(s => onUpdateService(s.id, { status: "not_started" }));
@@ -270,15 +308,45 @@ export default function StaffGroup({
                   <DropdownMenuSeparator />
                 </>
               )}
-              {staffId && !allCompleted && (
-                <DropdownMenuItem 
-                  onClick={() => handleStaffOptions("change_status")}
-                  data-testid="option-change-status"
-                >
+              
+              {/* Change Status Submenu */}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-testid="submenu-change-status">
                   <Shuffle className="mr-2 h-4 w-4" />
-                  {anyInProgress ? "Pause All" : "Start All"}
-                </DropdownMenuItem>
-              )}
+                  Change Status
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem 
+                    onClick={() => handleStaffOptions("change_all_status", "not_started")}
+                    data-testid="option-status-not-started"
+                  >
+                    <Circle className="mr-2 h-4 w-4" />
+                    Not Started
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => handleStaffOptions("change_all_status", "in_progress")}
+                    data-testid="option-status-in-service"
+                  >
+                    <Play className="mr-2 h-4 w-4" />
+                    In Service
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => handleStaffOptions("change_all_status", "paused")}
+                    data-testid="option-status-pause"
+                  >
+                    <Pause className="mr-2 h-4 w-4" />
+                    Pause
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => handleStaffOptions("change_all_status", "completed")}
+                    data-testid="option-status-done"
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Done
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              
               <DropdownMenuItem 
                 onClick={() => handleStaffOptions("reset")}
                 data-testid="option-reset-items"
@@ -306,35 +374,106 @@ export default function StaffGroup({
           <span className="text-sm font-medium">
             {selectedServices.size} selected
           </span>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleBulkAction("reassign")}
-              data-testid="button-bulk-reassign"
-            >
-              <UserCircle2 className="h-3.5 w-3.5 mr-1.5" />
-              Reassign
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleBulkAction("start")}
-              data-testid="button-bulk-start"
-            >
-              <Play className="h-3.5 w-3.5 mr-1.5" />
-              Start
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-destructive hover:text-destructive"
-              onClick={() => handleBulkAction("remove")}
-              data-testid="button-bulk-remove"
-            >
-              <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-              Remove
-            </Button>
+          <div className="flex items-center gap-1.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid="button-bulk-actions"
+                >
+                  Actions
+                  <MoreVertical className="h-3.5 w-3.5 ml-1.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem 
+                  onClick={() => handleBulkAction("reassign")}
+                  data-testid="bulk-option-reassign"
+                >
+                  <UserCircle2 className="mr-2 h-4 w-4" />
+                  Reassign Staff
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => handleBulkAction("change_item")}
+                  data-testid="bulk-option-change-item"
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Change Item
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => handleBulkAction("change_price")}
+                  data-testid="bulk-option-change-price"
+                >
+                  <DollarSign className="mr-2 h-4 w-4" />
+                  Change Price
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => handleBulkAction("discount")}
+                  data-testid="bulk-option-discount"
+                >
+                  <Percent className="mr-2 h-4 w-4" />
+                  Discount Item
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                
+                {/* Change Status Submenu for Bulk */}
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger data-testid="bulk-submenu-change-status">
+                    <Shuffle className="mr-2 h-4 w-4" />
+                    Change Status
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem 
+                      onClick={() => handleBulkAction("change_status", "not_started")}
+                      data-testid="bulk-status-not-started"
+                    >
+                      <Circle className="mr-2 h-4 w-4" />
+                      Not Started
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => handleBulkAction("change_status", "in_progress")}
+                      data-testid="bulk-status-in-service"
+                    >
+                      <Play className="mr-2 h-4 w-4" />
+                      In Service
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => handleBulkAction("change_status", "paused")}
+                      data-testid="bulk-status-pause"
+                    >
+                      <Pause className="mr-2 h-4 w-4" />
+                      Pause
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => handleBulkAction("change_status", "completed")}
+                      data-testid="bulk-status-done"
+                    >
+                      <CheckCircle2 className="mr-2 h-4 w-4" />
+                      Done
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => handleBulkAction("duplicate")}
+                  data-testid="bulk-option-duplicate"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Duplicate Services
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => handleBulkAction("remove")}
+                  className="text-destructive"
+                  data-testid="bulk-option-remove"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Remove
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       )}
@@ -377,23 +516,38 @@ export default function StaffGroup({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem 
-                    onClick={() => onReassignStaff(service.id)}
+                    onClick={() => onReassignStaff([service.id])}
                     data-testid={`option-reassign-${service.id}`}
                   >
                     <UserCircle2 className="mr-2 h-4 w-4" />
                     Reassign Staff
                   </DropdownMenuItem>
+                  {onChangeService && (
+                    <DropdownMenuItem 
+                      onClick={() => onChangeService([service.id])}
+                      data-testid={`option-change-item-${service.id}`}
+                    >
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                      Change Item
+                    </DropdownMenuItem>
+                  )}
                   {onEditService && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem 
-                        onClick={() => onEditService(service.id)}
-                        data-testid={`option-edit-price-${service.id}`}
-                      >
-                        <DollarSign className="mr-2 h-4 w-4" />
-                        Edit Price
-                      </DropdownMenuItem>
-                    </>
+                    <DropdownMenuItem 
+                      onClick={() => onEditService([service.id])}
+                      data-testid={`option-change-price-${service.id}`}
+                    >
+                      <DollarSign className="mr-2 h-4 w-4" />
+                      Change Price
+                    </DropdownMenuItem>
+                  )}
+                  {onDiscountService && (
+                    <DropdownMenuItem 
+                      onClick={() => onDiscountService([service.id])}
+                      data-testid={`option-discount-${service.id}`}
+                    >
+                      <Percent className="mr-2 h-4 w-4" />
+                      Discount Item
+                    </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 

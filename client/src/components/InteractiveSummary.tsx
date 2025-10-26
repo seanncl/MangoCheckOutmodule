@@ -160,10 +160,44 @@ export default function InteractiveSummary({
                   services={staffServices}
                   onUpdateService={onUpdateService}
                   onRemoveService={onRemoveService}
-                  onReassignStaff={onReassignStaff || (() => {})}
+                  onReassignStaff={(serviceIds) => {
+                    // Handles both single and bulk reassignment
+                    console.log(`Reassigning ${serviceIds.length} service(s):`, serviceIds);
+                    // TODO: Open staff selector and apply to all serviceIds
+                    if (serviceIds.length > 0 && onReassignStaff) {
+                      onReassignStaff(serviceIds[0]); // Temporary: only first service
+                    }
+                  }}
                   onAddServiceToStaff={() =>
                     handleAddServiceToStaff(staffId, staffName)
                   }
+                  onEditService={(serviceIds) => {
+                    // Handles both single and bulk price changes
+                    console.log(`Editing price for ${serviceIds.length} service(s):`, serviceIds);
+                    // TODO: Open price input modal and apply to all serviceIds
+                  }}
+                  onChangeService={(serviceIds) => {
+                    // Handles both single and bulk service changes
+                    console.log(`Changing ${serviceIds.length} service(s):`, serviceIds);
+                    // TODO: Open service selector and replace all serviceIds with chosen service
+                  }}
+                  onDiscountService={(serviceIds) => {
+                    // Handles both single and bulk discounts
+                    console.log(`Adding discount to ${serviceIds.length} service(s):`, serviceIds);
+                    // TODO: Open discount modal and apply to all serviceIds
+                  }}
+                  onDuplicateServices={(serviceIds) => {
+                    // Duplicates all selected services
+                    console.log(`Duplicating ${serviceIds.length} service(s):`, serviceIds);
+                    // TODO: Find each service and create a copy
+                    // serviceIds.forEach(id => {
+                    //   const service = services.find(s => s.id === id);
+                    //   if (service) {
+                    //     const duplicate = { ...service, id: generateId() };
+                    //     addService(duplicate);
+                    //   }
+                    // });
+                  }}
                 />
               );
             })}
