@@ -419,15 +419,15 @@ export default function ServiceListGrouped({
             {isExpanded && (
               <div className="border-t">
                 {onAddServiceToStaff && (
-                  <div className="p-3 border-b bg-muted/10">
+                  <div className="p-4 sm:p-3 border-b bg-muted/10">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full gap-2 h-8"
+                      className="w-full gap-2 h-11 sm:h-8 text-base sm:text-sm font-medium"
                       onClick={() => onAddServiceToStaff(staffId, staff?.name || "")}
                       data-testid={`button-add-service-to-${staffId}`}
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-5 w-5 sm:h-4 sm:w-4" />
                       Add Another Service to {staff?.name?.split(" ")[0]}
                     </Button>
                   </div>
@@ -439,18 +439,18 @@ export default function ServiceListGrouped({
                   return (
                     <div
                       key={service.id}
-                      className={`p-3 ${
+                      className={`p-4 sm:p-3 ${
                         index < staffServices.length - 1 ? "border-b" : ""
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <h5 className="font-medium text-sm mb-1">
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <h5 className="font-semibold text-base sm:text-sm">
                             {service.serviceName}
                           </h5>
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <DollarSign className="h-3 w-3" />
+                          <div className="flex flex-wrap items-center gap-4 text-sm sm:text-xs text-foreground">
+                            <div className="flex items-center gap-1.5">
+                              <DollarSign className="h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
                               {editingPrice === service.id ? (
                                 <Input
                                   type="number"
@@ -461,20 +461,20 @@ export default function ServiceListGrouped({
                                     })
                                   }
                                   onBlur={() => setEditingPrice(null)}
-                                  className="h-6 w-16 text-xs"
+                                  className="h-8 w-20 text-sm sm:h-6 sm:w-16 sm:text-xs"
                                   autoFocus
                                 />
                               ) : (
                                 <span
                                   onClick={() => setEditingPrice(service.id)}
-                                  className="cursor-pointer hover:text-foreground"
+                                  className="cursor-pointer hover:text-primary font-medium"
                                 >
                                   ${service.price}
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
+                            <div className="flex items-center gap-1.5">
+                              <Clock className="h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
                               {editingDuration === service.id ? (
                                 <Input
                                   type="number"
@@ -485,13 +485,13 @@ export default function ServiceListGrouped({
                                     })
                                   }
                                   onBlur={() => setEditingDuration(null)}
-                                  className="h-6 w-16 text-xs"
+                                  className="h-8 w-20 text-sm sm:h-6 sm:w-16 sm:text-xs"
                                   autoFocus
                                 />
                               ) : (
                                 <span
                                   onClick={() => setEditingDuration(service.id)}
-                                  className="cursor-pointer hover:text-foreground"
+                                  className="cursor-pointer hover:text-primary font-medium"
                                 >
                                   {service.duration} min
                                 </span>
@@ -501,8 +501,8 @@ export default function ServiceListGrouped({
                         </div>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-7 w-7">
-                              <MoreVertical className="h-3.5 w-3.5" />
+                            <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7">
+                              <MoreVertical className="h-5 w-5 sm:h-3.5 sm:w-3.5" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">

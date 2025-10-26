@@ -485,10 +485,17 @@ export default function TicketPanel({
               </div>
             )}
 
-            <div className={`${mode === "dock" ? "space-y-4 lg:space-y-6 lg:order-2" : ""}`}>
+            <div className={`${mode === "dock" ? "space-y-5 lg:space-y-6 lg:order-2" : ""}`}>
               {mode === "dock" && (
                 <>
-                  <section>
+                  {/* Client Section - Enhanced for mobile */}
+                  <section className="space-y-3">
+                    <div className="flex items-center gap-2 px-1">
+                      <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span className="text-xs font-bold text-primary">1</span>
+                      </div>
+                      <h3 className="font-semibold text-base">Client</h3>
+                    </div>
                     <ClientSelector
                       selectedClient={selectedClient}
                       onSelectClient={setSelectedClient}
@@ -496,65 +503,81 @@ export default function TicketPanel({
                     />
                   </section>
 
-                  <Separator />
+                  <Separator className="my-5" />
 
-                  <section>
-                    {services.length > 0 && (
-                      <>
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-semibold">Services</h3>
-                            <Badge variant="secondary" className="text-xs">
-                              {services.length}
-                            </Badge>
+                  {/* Services Section - Enhanced for mobile */}
+                  <section className="space-y-3">
+                    <div className="flex items-center justify-between px-1">
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="text-xs font-bold text-primary">2</span>
+                        </div>
+                        <h3 className="font-semibold text-base">Services</h3>
+                        {services.length > 0 && (
+                          <Badge variant="secondary" className="text-xs">
+                            {services.length}
+                          </Badge>
+                        )}
+                      </div>
+                      {services.length > 0 && (
+                        <QuickActions
+                          services={services}
+                          staffMembers={staffMembers}
+                          onBulkUpdate={handleBulkUpdate}
+                          onAssignAllToStaff={handleAssignAllToStaff}
+                        />
+                      )}
+                    </div>
+
+                    {services.length > 0 ? (
+                      <div className="space-y-3">
+                        <ServiceListGrouped
+                          services={services}
+                          staffMembers={staffMembers}
+                          onUpdateService={handleUpdateService}
+                          onRemoveService={handleRemoveService}
+                          onRemoveStaff={handleRemoveStaff}
+                          onAddServiceToStaff={handleAddServiceToStaff}
+                          onAddStaff={handleAddStaff}
+                          activeStaffId={activeStaffId}
+                          onSetActiveStaff={setActiveStaffId}
+                          assignedStaffIds={assignedStaffIds}
+                        />
+                      </div>
+                    ) : (
+                      <Card className="p-6 text-center border-dashed">
+                        <div className="space-y-2">
+                          <div className="h-12 w-12 rounded-full bg-muted mx-auto flex items-center justify-center">
+                            <Scissors className="h-6 w-6 text-muted-foreground" />
                           </div>
-                          <QuickActions
-                            services={services}
-                            staffMembers={staffMembers}
-                            onBulkUpdate={handleBulkUpdate}
-                            onAssignAllToStaff={handleAssignAllToStaff}
-                          />
+                          <p className="text-sm text-muted-foreground font-medium">No services added</p>
+                          <p className="text-xs text-muted-foreground">Add services or staff to get started</p>
                         </div>
-                        <div className="mb-4">
-                          <ServiceListGrouped
-                            services={services}
-                            staffMembers={staffMembers}
-                            onUpdateService={handleUpdateService}
-                            onRemoveService={handleRemoveService}
-                            onRemoveStaff={handleRemoveStaff}
-                            onAddServiceToStaff={handleAddServiceToStaff}
-                            onAddStaff={handleAddStaff}
-                            activeStaffId={activeStaffId}
-                            onSetActiveStaff={setActiveStaffId}
-                            assignedStaffIds={assignedStaffIds}
-                          />
-                        </div>
-                      </>
+                      </Card>
                     )}
 
-                    <Card className="p-3.5">
-                      <div className="flex items-center gap-3">
-                        <Button
-                          variant="outline"
-                          className="flex-1 h-10 justify-start gap-2"
-                          onClick={() => setShowServicesOnMobile(true)}
-                          data-testid="button-add-service"
-                        >
-                          <Plus className="h-4 w-4" />
-                          <span>Add service</span>
-                        </Button>
-                        <span className="text-sm text-muted-foreground font-medium">or</span>
-                        <Button
-                          variant="outline"
-                          className="flex-1 h-10 justify-start gap-2"
-                          onClick={() => setShowStaffOnMobile(true)}
-                          data-testid="button-add-staff"
-                        >
-                          <User className="h-4 w-4" />
-                          <span>Add staff</span>
-                        </Button>
-                      </div>
-                    </Card>
+                    {/* Add Service/Staff Buttons - Larger for mobile */}
+                    <div className="flex items-center gap-2.5 pt-1">
+                      <Button
+                        variant="outline"
+                        className="flex-1 h-12 justify-center gap-2 text-base font-medium"
+                        onClick={() => setShowServicesOnMobile(true)}
+                        data-testid="button-add-service"
+                      >
+                        <Plus className="h-5 w-5" />
+                        <span>Add service</span>
+                      </Button>
+                      <span className="text-muted-foreground font-medium">or</span>
+                      <Button
+                        variant="outline"
+                        className="flex-1 h-12 justify-center gap-2 text-base font-medium"
+                        onClick={() => setShowStaffOnMobile(true)}
+                        data-testid="button-add-staff"
+                      >
+                        <User className="h-5 w-5" />
+                        <span>Add staff</span>
+                      </Button>
+                    </div>
                   </section>
                 </>
               )}
@@ -564,23 +587,28 @@ export default function TicketPanel({
         </div>
 
         {mode === "dock" && (
-          <div className="border-t p-3 sm:p-4 bg-card space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Total</span>
-              <span className="font-bold text-lg sm:text-xl" data-testid="text-footer-total">
-                ${total.toFixed(2)}
-              </span>
+          <div className="border-t bg-card shadow-lg">
+            <div className="p-4 space-y-4">
+              {/* Total Amount - Larger and more prominent */}
+              <div className="flex items-baseline justify-between">
+                <span className="text-base font-medium text-muted-foreground">Total Amount</span>
+                <span className="font-bold text-2xl sm:text-3xl" data-testid="text-footer-total">
+                  ${total.toFixed(2)}
+                </span>
+              </div>
+              
+              {/* Checkout Button - Extra large and prominent */}
+              <Button
+                className="w-full h-14 sm:h-16 text-base sm:text-lg font-semibold"
+                disabled={!canCheckout}
+                onClick={() => setShowPaymentModal(true)}
+                data-testid="button-checkout-footer"
+              >
+                {canCheckout
+                  ? `Complete Payment - $${total.toFixed(2)}`
+                  : "Add services to continue"}
+              </Button>
             </div>
-            <Button
-              className="w-full h-12 sm:h-14 text-sm sm:text-base"
-              disabled={!canCheckout}
-              onClick={() => setShowPaymentModal(true)}
-              data-testid="button-checkout-footer"
-            >
-              {canCheckout
-                ? `Complete - $${total.toFixed(2)}`
-                : "Add services to continue"}
-            </Button>
           </div>
         )}
       </div>
