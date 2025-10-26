@@ -64,6 +64,7 @@ export default function ClientSelector({
   const [searchValue, setSearchValue] = useState("");
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [showClientProfile, setShowClientProfile] = useState(false);
+  const [showClientSelector, setShowClientSelector] = useState(false);
   const [newClient, setNewClient] = useState({
     firstName: "",
     lastName: "",
@@ -496,15 +497,202 @@ export default function ClientSelector({
   }
 
   return (
-    <Card className="p-3.5">
-      <Button
-        variant="outline"
-        className="w-full justify-start h-10"
-        data-testid="button-select-client"
-      >
-        <Search className="h-4 w-4 mr-2" />
-        Search or add client
-      </Button>
-    </Card>
+    <>
+      <Card className="p-3.5">
+        <Button
+          variant="outline"
+          className="w-full justify-start h-10"
+          onClick={() => setShowClientSelector(true)}
+          data-testid="button-select-client"
+        >
+          <Search className="h-4 w-4 mr-2" />
+          Search or add client
+        </Button>
+      </Card>
+
+      {/* Mobile Dialog for Client Selection */}
+      <Dialog open={showClientSelector} onOpenChange={(open) => {
+        setShowClientSelector(open);
+        if (!open) {
+          setShowNewClientForm(false);
+          setNewClient({ firstName: "", lastName: "", phone: "" });
+          setSearchValue("");
+        }
+      }}>
+        <DialogContent className="max-w-full sm:max-w-md max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {showNewClientForm ? "Add New Client" : "Select Client"}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="mt-4">
+            {showNewClientForm ? (
+              <div className="space-y-4">
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">
+                      First Name *
+                    </label>
+                    <Input
+                      value={newClient.firstName}
+                      onChange={(e) =>
+                        setNewClient({ ...newClient, firstName: e.target.value })
+                      }
+                      placeholder="Enter first name"
+                      data-testid="input-first-name"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">
+                      Last Name *
+                    </label>
+                    <Input
+                      value={newClient.lastName}
+                      onChange={(e) =>
+                        setNewClient({ ...newClient, lastName: e.target.value })
+                      }
+                      placeholder="Enter last name"
+                      data-testid="input-last-name"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">
+                      Phone *
+                    </label>
+                    <Input
+                      value={newClient.phone}
+                      onChange={(e) =>
+                        setNewClient({ ...newClient, phone: e.target.value })
+                      }
+                      placeholder="(555) 123-4567"
+                      data-testid="input-phone"
+                    />
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      onClick={() => {
+                        if (newClient.firstName && newClient.lastName && newClient.phone) {
+                          onCreateClient(newClient);
+                          setShowNewClientForm(false);
+                          setShowClientSelector(false);
+                          setNewClient({ firstName: "", lastName: "", phone: "" });
+                        }
+                      }}
+                      className="flex-1"
+                      disabled={
+                        !newClient.firstName ||
+                        !newClient.lastName ||
+                        !newClient.phone
+                      }
+                      data-testid="button-save-client"
+                    >
+                      Save
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setShowNewClientForm(false);
+                        setNewClient({ firstName: "", lastName: "", phone: "" });
+                      }}
+                      data-testid="button-cancel-new-client"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Search Input */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={searchValue}
+                    onChange={(e) => setSearchValue(e.target.value)}
+                    placeholder="Search existing client"
+                    className="pl-10 h-11"
+                    data-testid="input-search-client"
+                  />
+                </div>
+
+                {/* Action Cards */}
+                <div className="space-y-2">
+                  <Card
+                    className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+                    onClick={() => setShowNewClientForm(true)}
+                    data-testid="option-new-client"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Plus className="h-5 w-5 text-primary" />
+                      </div>
+                      <span className="font-medium">Add new client</span>
+                    </div>
+                  </Card>
+
+                  <Card
+                    className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+                    onClick={() => {
+                      onSelectClient(null);
+                      setShowClientSelector(false);
+                    }}
+                    data-testid="option-walk-in"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <User className="h-5 w-5 text-primary" />
+                      </div>
+                      <span className="font-medium">Walk-In</span>
+                    </div>
+                  </Card>
+                </div>
+
+                {/* Client List */}
+                {filteredClients.length > 0 && (
+                  <>
+                    <Separator />
+                    <div className="space-y-1">
+                      {filteredClients.map((client) => (
+                        <Card
+                          key={client.id}
+                          className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+                          onClick={() => {
+                            onSelectClient(client);
+                            setShowClientSelector(false);
+                            setSearchValue("");
+                          }}
+                          data-testid={`client-option-${client.id}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-12 w-12 flex-shrink-0">
+                              <AvatarImage src="" />
+                              <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                                {getInitials(client.firstName, client.lastName)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-medium text-base">
+                                {client.firstName} {client.lastName}
+                              </h3>
+                              <div className="flex flex-col gap-0.5 mt-0.5">
+                                <p className="text-sm text-muted-foreground">{client.phone}</p>
+                                {client.email && (
+                                  <p className="text-sm text-muted-foreground">{client.email}</p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
