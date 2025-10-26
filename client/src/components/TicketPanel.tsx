@@ -297,22 +297,22 @@ export default function TicketPanel({
           mode === "dock" ? "w-full md:w-[900px]" : "w-full"
         }`}
       >
-        <div className="flex items-center justify-between px-3 py-2 border-b bg-card">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div className="flex items-center justify-between px-2 py-2 border-b bg-card">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             <Button
               variant="ghost"
               size="icon"
               onClick={onClose}
               data-testid="button-close-panel"
-              className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive shrink-0"
+              className="h-10 w-10 hover:bg-destructive/10 hover:text-destructive shrink-0"
             >
               <X className="h-5 w-5" />
             </Button>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-semibold text-sm truncate">New Ticket</h2>
-              <p className="text-xs text-muted-foreground">
+            <div className="flex items-baseline gap-2 flex-1 min-w-0">
+              <span className="text-sm font-normal text-muted-foreground">New Ticket</span>
+              <span className="text-xs text-muted-foreground/60 truncate">
                 #{Math.random().toString(36).substr(2, 9).toUpperCase()}
-              </p>
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
