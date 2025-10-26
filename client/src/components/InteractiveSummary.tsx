@@ -338,42 +338,36 @@ export default function InteractiveSummary({
         />
       )}
 
-      {/* Totals Section - Redesigned - Sticky at bottom */}
-      <div className="flex-shrink-0 border-t pt-4 pb-4 space-y-4 bg-background">
-        {/* Breakdown */}
-        <div className="space-y-3 px-1">
-          <div className="flex justify-between text-sm">
+      {/* Totals Section - Redesigned - Sticky at bottom - Compact */}
+      <div className="flex-shrink-0 border-t pt-3 pb-3 space-y-2 bg-background">
+        {/* Breakdown - Compact */}
+        <div className="space-y-1.5 px-1">
+          <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Service Charge</span>
             <span className="text-muted-foreground" data-testid="text-service-charge">
               ${(subtotal * 0.03).toFixed(2)}
             </span>
           </div>
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Subtotal</span>
             <span className="text-muted-foreground" data-testid="text-subtotal">
               ${subtotal.toFixed(2)}
             </span>
           </div>
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Tax</span>
             <span className="text-muted-foreground" data-testid="text-tax">
               ${tax.toFixed(2)}
-            </span>
-          </div>
-          <div className="flex justify-between pt-2">
-            <span className="font-semibold text-base">Total</span>
-            <span className="font-bold text-xl" data-testid="text-total">
-              ${total.toFixed(2)}
             </span>
           </div>
         </div>
 
         <Separator />
 
-        {/* To Pay Section */}
-        <div className="space-y-3">
+        {/* To Pay Section - Compact */}
+        <div className="space-y-2">
           <div className="flex justify-between items-center px-1">
-            <span className="font-semibold text-lg">To pay</span>
+            <span className="font-semibold text-sm">Total</span>
             <span className="font-bold text-2xl" data-testid="text-to-pay">
               ${total.toFixed(2)}
             </span>
@@ -386,7 +380,7 @@ export default function InteractiveSummary({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-14 w-14 rounded-2xl flex-shrink-0"
+                  className="h-12 w-12 rounded-xl flex-shrink-0"
                   data-testid="button-payment-options"
                 >
                   <MoreVertical className="h-5 w-5" />
@@ -405,7 +399,7 @@ export default function InteractiveSummary({
             </DropdownMenu>
 
             <Button
-              className="flex-1 h-14 text-base font-semibold rounded-2xl"
+              className="flex-1 h-12 text-base font-semibold rounded-xl"
               onClick={onCheckout}
               disabled={services.length === 0}
               data-testid="button-checkout"
