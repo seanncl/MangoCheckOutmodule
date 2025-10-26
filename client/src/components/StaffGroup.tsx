@@ -176,6 +176,7 @@ export default function StaffGroup({
 
   // Determine if we should show activation UI
   const showActivation = totalStaffCount > 1 && staffId;
+  const isInactive = Boolean(!isActive && showActivation);
   
   return (
     <Card className={`overflow-hidden transition-all ${
@@ -184,10 +185,10 @@ export default function StaffGroup({
         : staffId 
           ? 'border-l-4 border-l-border' 
           : 'border-l-4 border-l-destructive'
-    } ${!isActive && showActivation ? 'hover-elevate cursor-pointer' : ''}`}
+    } ${isInactive ? 'opacity-50 saturate-50 cursor-pointer hover:opacity-60' : ''}`}
     onClick={(e) => {
       // Make inactive staff clickable to activate (only if multiple staff exist)
-      if (!isActive && showActivation && onActivate) {
+      if (isInactive && onActivate) {
         const target = e.target as HTMLElement;
         // Don't activate if clicking on buttons or interactive elements
         if (!target.closest('button') && !target.closest('[role="button"]')) {
@@ -209,11 +210,13 @@ export default function StaffGroup({
       )}
       
       {/* Inactive Staff Indicator - Shows click hint */}
-      {!isActive && showActivation && (
-        <div className="bg-muted/50 px-4 py-1 flex items-center justify-center border-b">
-          <span className="text-xs text-muted-foreground">
-            Click to add services to this staff
+      {isInactive && (
+        <div className="bg-muted/50 px-4 py-1.5 flex items-center justify-center border-b gap-2">
+          <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            Inactive - Click to Activate
           </span>
+          <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
         </div>
       )}
       
@@ -263,7 +266,7 @@ export default function StaffGroup({
           )}
         </div>
 
-        {/* Staff-level Actions */}
+        {/* Staff-level Actions - Disabled when inactive */}
         <div className="flex items-center gap-1">
           {!allCompleted && staffId && (
             <Button
@@ -271,6 +274,7 @@ export default function StaffGroup({
               variant="ghost"
               className="h-9 w-9 rounded-full"
               onClick={handleStaffStatusAction}
+              disabled={isInactive}
               data-testid={`button-staff-status-${staffId || "unassigned"}`}
             >
               {anyInProgress ? (
@@ -281,13 +285,14 @@ export default function StaffGroup({
             </Button>
           )}
           
-          {/* More Options Dropdown */}
+          {/* More Options Dropdown - Disabled when inactive */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 size="icon"
                 variant="ghost"
                 className="h-9 w-9 rounded-full"
+                disabled={isInactive}
                 data-testid={`button-staff-options-${staffId || "unassigned"}`}
               >
                 <MoreVertical className="h-5 w-5" />
@@ -389,10 +394,18 @@ export default function StaffGroup({
           return (
             <div
               key={service.id}
-              className={`px-4 py-3 flex items-center gap-3 cursor-pointer transition-colors hover-elevate ${
+              className={`px-4 py-3 flex items-center gap-3 transition-colors ${
+                isInactive 
+                  ? 'cursor-default' 
+                  : 'cursor-pointer hover-elevate'
+              } ${
                 isSelected ? 'bg-primary/10 border-l-4 border-l-primary -ml-px' : ''
               }`}
-              onClick={(e) => handleToggleService(service.id, e)}
+              onClick={(e) => {
+                if (!isInactive) {
+                  handleToggleService(service.id, e);
+                }
+              }}
               data-testid={`service-item-${service.id}`}
             >
               {/* Service Info */}
@@ -409,9 +422,10 @@ export default function StaffGroup({
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8"
+                disabled={isInactive}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (onToggleServiceSelection) {
+                  if (onToggleServiceSelection && !isInactive) {
                     onToggleServiceSelection(service.id);
                   }
                 }}
@@ -423,19 +437,21 @@ export default function StaffGroup({
           );
         })}
 
-        {/* Add Service to this Staff - Hidden on desktop */}
-        <div className="px-4 py-3 lg:hidden">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-center"
-            onClick={onAddServiceToStaff}
-            data-testid={`button-add-service-${staffId || "unassigned"}`}
-          >
-            <Plus className="h-3.5 w-3.5 mr-1.5" />
-            <span className="text-xs">Add Service</span>
-          </Button>
-        </div>
+        {/* Add Service to this Staff - Hidden on desktop, disabled when inactive */}
+        {!isInactive && (
+          <div className="px-4 py-3 lg:hidden">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-center"
+              onClick={onAddServiceToStaff}
+              data-testid={`button-add-service-${staffId || "unassigned"}`}
+            >
+              <Plus className="h-3.5 w-3.5 mr-1.5" />
+              <span className="text-xs">Add Service</span>
+            </Button>
+          </div>
+        )}
       </div>
     </Card>
   );

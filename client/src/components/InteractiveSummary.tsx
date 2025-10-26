@@ -88,7 +88,7 @@ export default function InteractiveSummary({
     return [...entries, ...emptyStaffGroups];
   }, [groupedServices, assignedStaffIds]);
 
-  // Sort groups: assigned staff first (alphabetically), then unassigned
+  // Sort groups: inactive staff first (alphabetically), active staff at bottom, unassigned last
   const sortedGroups = useMemo(() => {
     return allGroups.sort((a, b) => {
       const [keyA, servicesA] = a;
@@ -98,12 +98,19 @@ export default function InteractiveSummary({
       if (keyA === null) return 1;
       if (keyB === null) return -1;
 
-      // Sort assigned by staff name - resolve from staffMembers if needed
+      // Active staff goes to the bottom (just before unassigned)
+      const isActiveA = keyA === activeStaffId;
+      const isActiveB = keyB === activeStaffId;
+      
+      if (isActiveA && !isActiveB) return 1; // A is active, goes after B
+      if (!isActiveA && isActiveB) return -1; // B is active, goes after A
+
+      // Both active or both inactive: sort alphabetically by staff name
       const nameA = servicesA[0]?.staffName || staffMembers.find(s => s.id === keyA)?.name || "";
       const nameB = servicesB[0]?.staffName || staffMembers.find(s => s.id === keyB)?.name || "";
       return nameA.localeCompare(nameB);
     });
-  }, [allGroups, staffMembers]);
+  }, [allGroups, staffMembers, activeStaffId]);
 
   const handleAddServiceToStaff = (staffId: string | null, staffName: string | null) => {
     if (onAddServiceToStaff) {
