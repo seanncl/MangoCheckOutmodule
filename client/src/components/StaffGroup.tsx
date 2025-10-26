@@ -369,31 +369,15 @@ export default function StaffGroup({
         </div>
       </div>
 
-      {/* Bulk Actions Floating Popover */}
+      {/* Bulk Actions Floating Button - Only shown when services are selected */}
       {selectedServices.size > 0 && (
         <BulkActionsPopup
-          open={selectedServices.size > 0}
           selectedCount={selectedServices.size}
-          onOpenChange={(open) => {
-            // When popover is closed (by clicking outside or pressing Escape), deselect all services
-            if (!open) {
-              setSelectedServices(new Set());
-            }
-          }}
           onReset={() => {
             setSelectedServices(new Set());
           }}
           onAction={handleBulkAction}
-        >
-          <div 
-            className="bg-primary/10 border-b px-4 py-2 flex items-center justify-between"
-            data-testid="bulk-selection-toolbar"
-          >
-            <span className="text-sm font-medium">
-              {selectedServices.size} selected
-            </span>
-          </div>
-        </BulkActionsPopup>
+        />
       )}
 
       {/* Services List */}

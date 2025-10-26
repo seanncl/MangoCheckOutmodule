@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Popover,
   PopoverContent,
@@ -5,6 +6,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import {
   UserCircle2,
   RefreshCw,
@@ -17,52 +19,70 @@ import {
   Plus,
   Trash2,
   X,
+  ChevronUp,
 } from "lucide-react";
 import { ServiceStatus } from "./ServiceList";
 
 interface BulkActionsPopupProps {
-  open: boolean;
   selectedCount: number;
-  onOpenChange: (open: boolean) => void;
   onReset: () => void;
   onAction: (action: string, statusValue?: ServiceStatus) => void;
-  children: React.ReactNode;
 }
 
 export function BulkActionsPopup({
-  open,
   selectedCount,
-  onOpenChange,
   onReset,
   onAction,
-  children,
 }: BulkActionsPopupProps) {
+  const [open, setOpen] = useState(false);
+
   const handleAction = (action: string, status?: ServiceStatus) => {
     onAction(action, status);
+    setOpen(false);
+  };
+
+  const handleReset = () => {
+    onReset();
+    setOpen(false);
   };
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange} modal={false}>
-      <PopoverTrigger asChild>
-        {children}
-      </PopoverTrigger>
-      <PopoverContent 
-        className="w-80 p-0" 
-        align="end"
-        data-testid="bulk-actions-popup"
-      >
+    <div className="fixed bottom-4 right-4 z-50">
+      <Popover open={open} onOpenChange={setOpen} modal={false}>
+        <PopoverTrigger asChild>
+          <Button
+            size="lg"
+            className="rounded-full shadow-lg h-14 px-6 gap-2"
+            data-testid="bulk-actions-fab"
+          >
+            <Badge variant="secondary" className="rounded-full h-6 px-2">
+              {selectedCount}
+            </Badge>
+            <span className="font-medium">
+              {selectedCount === 1 ? "Service" : "Services"} Selected
+            </span>
+            <ChevronUp className="h-4 w-4" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent 
+          className="w-80 p-0 mb-2" 
+          align="end"
+          side="top"
+          data-testid="bulk-actions-popup"
+        >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b">
+        <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
           <h3 className="text-sm font-semibold">
-            {selectedCount} {selectedCount === 1 ? "Service" : "Services"} Selected
+            Bulk Actions
           </h3>
           <Button
             variant="ghost"
             size="sm"
-            onClick={onReset}
+            onClick={handleReset}
             data-testid="button-reset-selection"
           >
-            Reset
+            <X className="h-4 w-4 mr-1" />
+            Clear
           </Button>
         </div>
 
@@ -196,5 +216,6 @@ export function BulkActionsPopup({
         </div>
       </PopoverContent>
     </Popover>
+    </div>
   );
 }
