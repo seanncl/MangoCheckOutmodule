@@ -248,72 +248,72 @@ export default function ServiceListGrouped({
             data-testid={`card-staff-group-${staffId}`}
           >
             <div
-              className={`p-3 sm:p-4 cursor-pointer hover-elevate min-h-[72px] ${
-                isActive ? "bg-primary/10" : "bg-muted/30"
+              className={`p-4 sm:p-5 cursor-pointer hover-elevate ${
+                isActive ? "bg-primary/5" : "bg-muted/20"
               }`}
               onClick={() => {
                 toggleStaffExpanded(staffId);
                 handleStaffCardClick(staffId);
               }}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <div className="relative">
-                    <Avatar className="h-9 w-9">
-                      <AvatarFallback className="text-sm bg-primary/10 text-primary">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                  <div className="relative flex-shrink-0">
+                    <Avatar className="h-12 w-12 sm:h-11 sm:w-11">
+                      <AvatarFallback className="text-base sm:text-sm bg-primary/10 text-primary font-semibold">
                         {staff ? getStaffInitials(staff.name) : "?"}
                       </AvatarFallback>
                     </Avatar>
                     {staff && (
                       <div
-                        className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background ${getAvailabilityColor(staff.available)}`}
+                        className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 sm:h-3 sm:w-3 rounded-full border-2 border-background ${getAvailabilityColor(staff.available)}`}
                       />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium text-sm">
+                    <div className="flex items-center gap-2 flex-wrap mb-1.5 sm:mb-1">
+                      <h4 className="font-semibold text-base sm:text-sm">
                         {staff?.name || "Unknown Staff"}
                       </h4>
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-xs font-medium h-5">
                         {staffServices.length} service{staffServices.length > 1 ? "s" : ""}
                       </Badge>
                       {isActive && (
-                        <Badge variant="default" className="text-xs">
+                        <Badge variant="default" className="text-xs font-medium h-5">
                           Active
                         </Badge>
                       )}
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+                    <div className="flex items-center gap-3 sm:gap-4 text-sm sm:text-xs text-foreground font-medium">
                       {staffServices.length > 0 && (
                         <>
-                          <div className="flex items-center gap-1">
-                            <DollarSign className="h-3 w-3" />
+                          <div className="flex items-center gap-1.5">
+                            <DollarSign className="h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
                             <span>${totalPrice}</span>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
                             <span>{totalDuration} min</span>
                           </div>
                         </>
                       )}
                       {staffServices.length === 0 && (
-                        <span className="text-xs italic">No services yet</span>
+                        <span className="text-sm sm:text-xs text-muted-foreground italic">No services yet</span>
                       )}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 flex-shrink-0">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-8 w-8 sm:h-7 sm:w-7"
                         onClick={(e) => e.stopPropagation()}
                         data-testid={`button-staff-actions-${staffId}`}
                       >
-                        <MoreVertical className="h-4 w-4" />
+                        <MoreVertical className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -403,13 +403,13 @@ export default function ServiceListGrouped({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-8 w-8 sm:h-7 sm:w-7"
                     data-testid={`button-toggle-staff-${staffId}`}
                   >
                     {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" />
+                      <ChevronUp className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
                     ) : (
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
                     )}
                   </Button>
                 </div>
