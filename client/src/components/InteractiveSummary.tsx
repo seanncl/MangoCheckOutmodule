@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -39,6 +39,8 @@ export default function InteractiveSummary({
   onReassignStaff,
   onAddServiceToStaff,
 }: InteractiveSummaryProps) {
+  const [showClientSelector, setShowClientSelector] = useState(false);
+
   // Group services by staff member
   const groupedServices = useMemo(() => {
     const groups = new Map<string | null, TicketService[]>();
@@ -96,12 +98,36 @@ export default function InteractiveSummary({
     <div className="flex flex-col h-full">
       {/* Client Section */}
       <div className="mb-4">
-        <ClientSelector
-          selectedClient={selectedClient}
-          onSelectClient={onSelectClient}
-          onCreateClient={onCreateClient}
-          inDialog={true}
-        />
+        {!selectedClient && !showClientSelector ? (
+          <Card
+            className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+            onClick={() => setShowClientSelector(true)}
+            data-testid="card-add-client"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-medium text-base">Add client</h3>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Leave empty for walk-ins
+                </p>
+              </div>
+              <UserPlus className="h-5 w-5 text-muted-foreground" />
+            </div>
+          </Card>
+        ) : (
+          <ClientSelector
+            selectedClient={selectedClient}
+            onSelectClient={(client) => {
+              onSelectClient(client);
+              setShowClientSelector(false);
+            }}
+            onCreateClient={(newClient) => {
+              onCreateClient(newClient);
+              setShowClientSelector(false);
+            }}
+            inDialog={true}
+          />
+        )}
       </div>
 
       {/* Services Section - Grouped by Staff */}
