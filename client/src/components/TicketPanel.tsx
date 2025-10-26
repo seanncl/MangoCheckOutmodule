@@ -644,6 +644,9 @@ export default function TicketPanel({
                       onClick={() => {
                         handleAddStaff(staff.id, staff.name);
                         setShowStaffOnMobile(false);
+                        // Immediately open service selector with this staff pre-selected
+                        setPreSelectedStaff({ id: staff.id, name: staff.name });
+                        setTimeout(() => setShowServicesOnMobile(true), 150);
                       }}
                       data-testid={`card-staff-select-${staff.id}`}
                     >
