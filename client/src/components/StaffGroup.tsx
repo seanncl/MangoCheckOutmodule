@@ -9,6 +9,7 @@ import {
   Trash2,
   UserCircle2,
   Circle,
+  Edit3,
 } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
 
@@ -26,26 +27,18 @@ interface StaffGroupProps {
 const STATUS_CONFIG = {
   not_started: {
     label: "Not Started",
-    nextStatus: "in_progress" as ServiceStatus,
-    action: "Start",
     icon: Circle,
   },
   in_progress: {
     label: "In Progress",
-    nextStatus: "paused" as ServiceStatus,
-    action: "Pause",
-    icon: Pause,
+    icon: Play,
   },
   paused: {
     label: "Paused",
-    nextStatus: "in_progress" as ServiceStatus,
-    action: "Resume",
-    icon: Play,
+    icon: Pause,
   },
   completed: {
     label: "Completed",
-    nextStatus: "completed" as ServiceStatus,
-    action: "Done",
     icon: CheckCircle2,
   },
 };
@@ -72,17 +65,23 @@ export default function StaffGroup({
   const totalAmount = services.reduce((sum, s) => sum + s.price, 0);
   const totalDuration = services.reduce((sum, s) => sum + s.duration, 0);
 
-  const handleStatusChange = (serviceId: string, currentStatus: ServiceStatus) => {
-    const nextStatus = STATUS_CONFIG[currentStatus].nextStatus;
-    if (nextStatus !== currentStatus) {
-      onUpdateService(serviceId, { status: nextStatus });
-    }
-  };
-
-  // Determine staff-level status action
+  // Determine staff-level status
   const allCompleted = services.every((s) => s.status === "completed");
   const anyInProgress = services.some((s) => s.status === "in_progress");
   const canStart = services.some((s) => s.status === "not_started" || s.status === "paused");
+
+  // Get overall status for display
+  const getOverallStatus = () => {
+    if (allCompleted) return "completed";
+    if (anyInProgress) return "in_progress";
+    const anyPaused = services.some((s) => s.status === "paused");
+    if (anyPaused) return "paused";
+    return "not_started";
+  };
+
+  const overallStatus = getOverallStatus();
+  const statusConfig = STATUS_CONFIG[overallStatus];
+  const StatusIcon = statusConfig.icon;
 
   const handleStaffStatusAction = () => {
     if (anyInProgress) {
@@ -102,7 +101,7 @@ export default function StaffGroup({
     <Card className="overflow-hidden border-l-4" style={{
       borderLeftColor: staffId ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'
     }}>
-      {/* Staff Header - Simplified */}
+      {/* Staff Header */}
       <div className="bg-muted/30 px-4 py-2.5 border-b flex items-center justify-between">
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           {staffName ? (
@@ -114,9 +113,15 @@ export default function StaffGroup({
               </Avatar>
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-sm truncate">{staffName}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {services.length} {services.length === 1 ? "service" : "services"} • {totalDuration}m • ${totalAmount.toFixed(2)}
-                </p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <Badge variant="outline" className="text-xs h-5 px-1.5">
+                    <StatusIcon className="h-3 w-3 mr-1" />
+                    {statusConfig.label}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {services.length} {services.length === 1 ? "service" : "services"} • {totalDuration}m • ${totalAmount.toFixed(2)}
+                  </span>
+                </div>
               </div>
             </>
           ) : (
@@ -152,59 +157,50 @@ export default function StaffGroup({
         )}
       </div>
 
-      {/* Services List - Clean and Simple */}
+      {/* Services List - Simplified */}
       <div className="divide-y">
         {services.map((service) => {
-          const statusConfig = STATUS_CONFIG[service.status];
-          const StatusIcon = statusConfig.icon;
-
           return (
             <div
               key={service.id}
-              className="px-4 py-3"
+              className="px-4 py-3 flex items-center justify-between gap-3"
               data-testid={`service-item-${service.id}`}
             >
-              {/* Service Name and Status */}
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-sm truncate">{service.serviceName}</h4>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <Badge variant="outline" className="text-xs h-5 px-1.5">
-                      <StatusIcon className="h-3 w-3 mr-1" />
-                      {statusConfig.label}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">{service.duration}m</span>
-                  </div>
-                </div>
-                <div className="text-sm font-semibold">${service.price.toFixed(2)}</div>
+              {/* Service Info */}
+              <div className="flex-1 min-w-0">
+                <h4 className="font-medium text-sm truncate">{service.serviceName}</h4>
+                <p className="text-xs text-muted-foreground mt-0.5">{service.duration}m</p>
               </div>
 
-              {/* Quick Actions - Minimal */}
-              <div className="flex items-center gap-2">
-                {/* Status Action Button */}
-                {service.status !== "completed" && (
-                  <Button
-                    size="sm"
-                    variant="default"
-                    className="h-8 flex-1"
-                    onClick={() => handleStatusChange(service.id, service.status)}
-                    data-testid={`button-status-${service.id}`}
-                  >
-                    <StatusIcon className="h-3.5 w-3.5 mr-1.5" />
-                    <span className="text-xs font-medium">{statusConfig.action}</span>
-                  </Button>
-                )}
+              {/* Price */}
+              <div className="text-sm font-semibold mr-2">${service.price.toFixed(2)}</div>
 
-                {/* Reassign Staff */}
+              {/* Actions - Prominent */}
+              <div className="flex items-center gap-2">
+                {/* Reassign Staff - More Prominent */}
                 <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 px-3"
                   onClick={() => onReassignStaff(service.id)}
                   data-testid={`button-reassign-${service.id}`}
                 >
-                  <UserCircle2 className="h-4 w-4" />
+                  <UserCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                  <span className="text-xs">Staff</span>
                 </Button>
+
+                {/* Edit Price/Discount */}
+                {onEditService && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    onClick={() => onEditService(service.id)}
+                    data-testid={`button-edit-${service.id}`}
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </Button>
+                )}
 
                 {/* Remove Service */}
                 <Button
