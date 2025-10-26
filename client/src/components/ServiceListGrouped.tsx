@@ -15,6 +15,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,6 +34,9 @@ import {
   ChevronUp,
   Plus,
   UserCog,
+  Shuffle,
+  RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { TicketService, ServiceStatus, StaffMember } from "./ServiceList";
 import { Service } from "./ServiceGrid";
@@ -295,18 +302,109 @@ export default function ServiceListGrouped({
                     </div>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  data-testid={`button-toggle-staff-${staffId}`}
-                >
-                  {isExpanded ? (
-                    <ChevronUp className="h-4 w-4" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )}
-                </Button>
+                <div className="flex items-center gap-1">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={(e) => e.stopPropagation()}
+                        data-testid={`button-staff-actions-${staffId}`}
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {/* Change Status Submenu */}
+                      {staffServices.length > 0 && (
+                        <>
+                          <DropdownMenuSub>
+                            <DropdownMenuSubTrigger data-testid={`submenu-change-status-${staffId}`}>
+                              <Shuffle className="mr-2 h-4 w-4" />
+                              Change Status
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent>
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  staffServices.forEach(s => onUpdateService(s.id, { status: "not_started" }));
+                                }}
+                                data-testid={`option-status-not-started-${staffId}`}
+                              >
+                                <Circle className="mr-2 h-4 w-4" />
+                                Not Started
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  staffServices.forEach(s => onUpdateService(s.id, { status: "in_progress" }));
+                                }}
+                                data-testid={`option-status-in-progress-${staffId}`}
+                              >
+                                <Play className="mr-2 h-4 w-4" />
+                                In Progress
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  staffServices.forEach(s => onUpdateService(s.id, { status: "paused" }));
+                                }}
+                                data-testid={`option-status-paused-${staffId}`}
+                              >
+                                <Pause className="mr-2 h-4 w-4" />
+                                Paused
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  staffServices.forEach(s => onUpdateService(s.id, { status: "completed" }));
+                                }}
+                                data-testid={`option-status-completed-${staffId}`}
+                              >
+                                <CheckCircle2 className="mr-2 h-4 w-4" />
+                                Completed
+                              </DropdownMenuItem>
+                            </DropdownMenuSubContent>
+                          </DropdownMenuSub>
+                          
+                          <DropdownMenuItem 
+                            onClick={() => {
+                              staffServices.forEach(s => onUpdateService(s.id, { status: "not_started" }));
+                            }}
+                            data-testid={`option-reset-items-${staffId}`}
+                          >
+                            <RotateCcw className="mr-2 h-4 w-4" />
+                            Reset Items
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      <DropdownMenuItem 
+                        onClick={() => {
+                          if (staffServices.length > 0) {
+                            if (confirm(`Remove all ${staffServices.length} service(s) for ${staff?.name || 'this staff'}?`)) {
+                              staffServices.forEach(s => onRemoveService(s.id));
+                            }
+                          }
+                        }}
+                        className="text-destructive"
+                        data-testid={`option-remove-staff-${staffId}`}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Remove Staff
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    data-testid={`button-toggle-staff-${staffId}`}
+                  >
+                    {isExpanded ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
 
@@ -393,41 +491,6 @@ export default function ServiceListGrouped({
                             </div>
                           </div>
                           <div className="mt-2 flex items-center gap-2">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-7 gap-2 text-xs"
-                                  data-testid={`button-status-${service.id}`}
-                                >
-                                  <StatusIcon className="h-3 w-3" />
-                                  {statusConfig.label}
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent>
-                                {Object.entries(STATUS_CONFIG).map(([status, config]) => {
-                                  const Icon = config.icon;
-                                  return (
-                                    <DropdownMenuItem
-                                      key={status}
-                                      onClick={() =>
-                                        onUpdateService(service.id, {
-                                          status: status as ServiceStatus,
-                                          startTime:
-                                            status === "in_progress"
-                                              ? new Date()
-                                              : undefined,
-                                        })
-                                      }
-                                    >
-                                      <Icon className="h-4 w-4 mr-2" />
-                                      {config.label}
-                                    </DropdownMenuItem>
-                                  );
-                                })}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
                             {reassigningService === service.id ? (
                               <Select
                                 value={service.staffId || ""}
