@@ -140,60 +140,6 @@ export default function StaffGroup({
     }
   };
 
-  const handleBulkAction = (action: string, statusValue?: ServiceStatus) => {
-    const selectedServiceIds = Array.from(selectedServices);
-    
-    switch (action) {
-      case "reassign":
-        // Opens staff selector - applies to ALL selected services
-        if (selectedServiceIds.length > 0) {
-          onReassignStaff(selectedServiceIds);
-          if (onClearSelection) onClearSelection();
-        }
-        break;
-      case "change_item":
-        // Opens service selector - applies to ALL selected services
-        if (selectedServiceIds.length > 0 && onChangeService) {
-          onChangeService(selectedServiceIds);
-          if (onClearSelection) onClearSelection();
-        }
-        break;
-      case "change_price":
-        // Opens price input dialog - applies to ALL selected services
-        if (selectedServiceIds.length > 0 && onEditService) {
-          onEditService(selectedServiceIds);
-          if (onClearSelection) onClearSelection();
-        }
-        break;
-      case "discount":
-        // Opens discount dialog - applies to ALL selected services
-        if (selectedServiceIds.length > 0 && onDiscountService) {
-          onDiscountService(selectedServiceIds);
-          if (onClearSelection) onClearSelection();
-        }
-        break;
-      case "duplicate":
-        // Duplicates all selected services immediately
-        if (onDuplicateServices) {
-          onDuplicateServices(selectedServiceIds);
-          if (onClearSelection) onClearSelection();
-        }
-        break;
-      case "remove":
-        // Removes all selected services immediately
-        selectedServiceIds.forEach(id => onRemoveService(id));
-        if (onClearSelection) onClearSelection();
-        break;
-      case "change_status":
-        // Applies status to all selected services immediately
-        if (statusValue) {
-          selectedServiceIds.forEach(id => onUpdateService(id, { status: statusValue }));
-          if (onClearSelection) onClearSelection();
-        }
-        break;
-    }
-  };
-
   const handleStaffOptions = (action: string, status?: ServiceStatus) => {
     switch (action) {
       case "assign":

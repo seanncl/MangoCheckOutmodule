@@ -126,51 +126,76 @@ export default function InteractiveSummary({
     setSelectedServices(new Set());
   };
 
+  // Extract bulk action handlers for reuse
+  const handleEditServicePrice = (serviceIds: string[]) => {
+    console.log(`Editing price for ${serviceIds.length} service(s):`, serviceIds);
+    // TODO: Open price input modal and apply to all serviceIds
+  };
+
+  const handleChangeServiceType = (serviceIds: string[]) => {
+    console.log(`Changing ${serviceIds.length} service(s):`, serviceIds);
+    // TODO: Open service selector and replace all serviceIds with chosen service
+  };
+
+  const handleDiscountService = (serviceIds: string[]) => {
+    console.log(`Adding discount to ${serviceIds.length} service(s):`, serviceIds);
+    // TODO: Open discount modal and apply to all serviceIds
+  };
+
+  const handleDuplicateServices = (serviceIds: string[]) => {
+    console.log(`Duplicating ${serviceIds.length} service(s):`, serviceIds);
+    // TODO: Find each service and create a copy
+    // serviceIds.forEach(id => {
+    //   const service = services.find(s => s.id === id);
+    //   if (service) {
+    //     const duplicate = { ...service, id: generateId() };
+    //     addService(duplicate);
+    //   }
+    // });
+  };
+
+  const handleReassignServices = (serviceIds: string[]) => {
+    console.log(`Reassigning ${serviceIds.length} service(s):`, serviceIds);
+    // TODO: Open staff selector and apply to all serviceIds
+    if (serviceIds.length > 0 && onReassignStaff) {
+      onReassignStaff(serviceIds[0]); // Temporary: only first service
+    }
+  };
+
   const handleBulkAction = (action: string, statusValue?: ServiceStatus) => {
     const selectedServiceIds = Array.from(selectedServices);
     
-    // All bulk actions from StaffGroup - delegate to existing callbacks
+    // All bulk actions - delegate to handlers
     switch (action) {
       case "reassign":
-        if (selectedServiceIds.length > 0 && onReassignStaff) {
-          // For now, call for first service - parent component handles the staff selection dialog
-          // TODO: Update parent to handle multiple service IDs
-          onReassignStaff(selectedServiceIds[0]);
+        if (selectedServiceIds.length > 0) {
+          handleReassignServices(selectedServiceIds);
           handleClearSelection();
         }
         break;
       case "change_item":
-        // This would show service selector and apply to all selected
-        console.log(`Change item for ${selectedServiceIds.length} services`);
-        // Parent component would open service selector
-        // For now, just log
-        handleClearSelection();
+        if (selectedServiceIds.length > 0) {
+          handleChangeServiceType(selectedServiceIds);
+          handleClearSelection();
+        }
         break;
       case "change_price":
-        // This would show price input and apply to all selected
-        console.log(`Change price for ${selectedServiceIds.length} services`);
-        handleClearSelection();
+        if (selectedServiceIds.length > 0) {
+          handleEditServicePrice(selectedServiceIds);
+          handleClearSelection();
+        }
         break;
       case "discount":
-        // This would show discount dialog and apply to all selected
-        console.log(`Discount for ${selectedServiceIds.length} services`);
-        handleClearSelection();
+        if (selectedServiceIds.length > 0) {
+          handleDiscountService(selectedServiceIds);
+          handleClearSelection();
+        }
         break;
       case "duplicate":
-        // Duplicate all selected services
-        selectedServiceIds.forEach(id => {
-          const service = services.find(s => s.id === id);
-          if (service) {
-            const duplicate = {
-              ...service,
-              id: Math.random().toString(),
-            };
-            // Add the duplicate - but we don't have direct access to add service
-            // This would need to be handled by parent
-            console.log(`Would duplicate service:`, service);
-          }
-        });
-        handleClearSelection();
+        if (selectedServiceIds.length > 0) {
+          handleDuplicateServices(selectedServiceIds);
+          handleClearSelection();
+        }
         break;
       case "remove":
         selectedServiceIds.forEach(id => onRemoveService(id));
@@ -248,44 +273,14 @@ export default function InteractiveSummary({
                   services={staffServices}
                   onUpdateService={onUpdateService}
                   onRemoveService={onRemoveService}
-                  onReassignStaff={(serviceIds) => {
-                    // Handles both single and bulk reassignment
-                    console.log(`Reassigning ${serviceIds.length} service(s):`, serviceIds);
-                    // TODO: Open staff selector and apply to all serviceIds
-                    if (serviceIds.length > 0 && onReassignStaff) {
-                      onReassignStaff(serviceIds[0]); // Temporary: only first service
-                    }
-                  }}
+                  onReassignStaff={handleReassignServices}
                   onAddServiceToStaff={() =>
                     handleAddServiceToStaff(staffId, staffName)
                   }
-                  onEditService={(serviceIds) => {
-                    // Handles both single and bulk price changes
-                    console.log(`Editing price for ${serviceIds.length} service(s):`, serviceIds);
-                    // TODO: Open price input modal and apply to all serviceIds
-                  }}
-                  onChangeService={(serviceIds) => {
-                    // Handles both single and bulk service changes
-                    console.log(`Changing ${serviceIds.length} service(s):`, serviceIds);
-                    // TODO: Open service selector and replace all serviceIds with chosen service
-                  }}
-                  onDiscountService={(serviceIds) => {
-                    // Handles both single and bulk discounts
-                    console.log(`Adding discount to ${serviceIds.length} service(s):`, serviceIds);
-                    // TODO: Open discount modal and apply to all serviceIds
-                  }}
-                  onDuplicateServices={(serviceIds) => {
-                    // Duplicates all selected services
-                    console.log(`Duplicating ${serviceIds.length} service(s):`, serviceIds);
-                    // TODO: Find each service and create a copy
-                    // serviceIds.forEach(id => {
-                    //   const service = services.find(s => s.id === id);
-                    //   if (service) {
-                    //     const duplicate = { ...service, id: generateId() };
-                    //     addService(duplicate);
-                    //   }
-                    // });
-                  }}
+                  onEditService={handleEditServicePrice}
+                  onChangeService={handleChangeServiceType}
+                  onDiscountService={handleDiscountService}
+                  onDuplicateServices={handleDuplicateServices}
                   selectedServices={selectedServices}
                   onToggleServiceSelection={handleToggleServiceSelection}
                   onClearSelection={handleClearSelection}
