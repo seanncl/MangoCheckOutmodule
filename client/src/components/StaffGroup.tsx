@@ -79,6 +79,25 @@ export default function StaffGroup({
     }
   };
 
+  // Determine staff-level status action
+  const allCompleted = services.every((s) => s.status === "completed");
+  const anyInProgress = services.some((s) => s.status === "in_progress");
+  const canStart = services.some((s) => s.status === "not_started" || s.status === "paused");
+
+  const handleStaffStatusAction = () => {
+    if (anyInProgress) {
+      // Pause all in-progress services
+      services
+        .filter((s) => s.status === "in_progress")
+        .forEach((s) => onUpdateService(s.id, { status: "paused" }));
+    } else if (canStart) {
+      // Start all not-started or paused services
+      services
+        .filter((s) => s.status === "not_started" || s.status === "paused")
+        .forEach((s) => onUpdateService(s.id, { status: "in_progress" }));
+    }
+  };
+
   return (
     <Card className="overflow-hidden border-l-4" style={{
       borderLeftColor: staffId ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'
@@ -114,6 +133,23 @@ export default function StaffGroup({
             </>
           )}
         </div>
+
+        {/* Staff-level Status Control */}
+        {!allCompleted && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-9 w-9 rounded-full"
+            onClick={handleStaffStatusAction}
+            data-testid={`button-staff-status-${staffId || "unassigned"}`}
+          >
+            {anyInProgress ? (
+              <Pause className="h-5 w-5" />
+            ) : (
+              <Play className="h-5 w-5" />
+            )}
+          </Button>
+        )}
       </div>
 
       {/* Services List - Clean and Simple */}
