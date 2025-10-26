@@ -237,7 +237,7 @@ export default function InteractiveSummary({
   };
 
   return (
-    <div className="flex flex-col h-full relative">
+    <div className="flex flex-col h-full">
       {/* Client Section */}
       <div className="mb-4 flex-shrink-0">
         {!selectedClient && !showClientSelector ? (
@@ -272,8 +272,8 @@ export default function InteractiveSummary({
         )}
       </div>
 
-      {/* Services Section - Grouped by Staff - with padding at bottom for fixed summary */}
-      <div className="flex-1 overflow-y-auto space-y-3 pb-[300px]">
+      {/* Services Section - Grouped by Staff - scrollable */}
+      <div className="flex-1 overflow-y-auto space-y-3 min-h-0">
         {services.length === 0 && assignedStaffIds.size === 0 ? (
           <Card className="p-8 text-center">
             {currentTab === "staff" ? (
@@ -338,8 +338,8 @@ export default function InteractiveSummary({
         />
       )}
 
-      {/* Totals Section - Redesigned - Fixed at bottom */}
-      <div className="absolute bottom-0 left-0 right-0 bg-background border-t pt-4 pb-4 space-y-4">
+      {/* Totals Section - Redesigned - Sticky at bottom */}
+      <div className="flex-shrink-0 border-t pt-4 pb-4 space-y-4 bg-background">
         {/* Breakdown */}
         <div className="space-y-3 px-1">
           <div className="flex justify-between text-sm">
