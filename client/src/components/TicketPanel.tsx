@@ -281,49 +281,78 @@ export default function TicketPanel({
 
         <div className="flex-1 overflow-y-auto">
           {mode === "full" && (
-            <div className="h-full flex flex-col p-4 lg:p-6">
-              {/* Tabs - Full Width */}
-              <div className="hidden lg:flex gap-1 mb-4 lg:mb-6 p-1 bg-muted rounded-lg max-w-xs">
-                <Button
-                  variant={fullPageTab === "services" ? "default" : "ghost"}
-                  size="sm"
-                  className="flex-1 h-9"
-                  onClick={() => setFullPageTab("services")}
-                  data-testid="button-tab-services"
-                >
-                  <Scissors className="h-4 w-4 mr-2" />
-                  Services
-                </Button>
-                <Button
-                  variant={fullPageTab === "staff" ? "default" : "ghost"}
-                  size="sm"
-                  className="flex-1 h-9"
-                  onClick={() => setFullPageTab("staff")}
-                  data-testid="button-tab-staff"
-                >
-                  <User className="h-4 w-4 mr-2" />
-                  Staff
-                </Button>
-              </div>
+            <div className={`h-full grid gap-4 lg:gap-6 p-4 lg:p-6 ${
+              fullPageTab === "services"
+                ? "grid-cols-1 lg:grid-cols-[180px_1fr_380px]"
+                : "grid-cols-1 lg:grid-cols-[1fr_380px]"
+            }`}>
+              {/* Category Column - Only show in Services tab */}
+              {fullPageTab === "services" && (
+                <div className="hidden lg:flex flex-col h-full">
+                  {/* Tabs */}
+                  <div className="flex gap-1 mb-4 p-1 bg-muted rounded-lg">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="flex-1 h-9"
+                      onClick={() => setFullPageTab("services")}
+                      data-testid="button-tab-services"
+                    >
+                      <Scissors className="h-4 w-4 mr-1" />
+                      <span className="text-xs">Services</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="flex-1 h-9"
+                      onClick={() => setFullPageTab("staff")}
+                      data-testid="button-tab-staff"
+                    >
+                      <User className="h-4 w-4 mr-1" />
+                      <span className="text-xs">Staff</span>
+                    </Button>
+                  </div>
 
-              {/* Content Area */}
-              <div className={`flex-1 min-h-0 grid gap-4 lg:gap-6 ${
-                fullPageTab === "services"
-                  ? "grid-cols-1 lg:grid-cols-[180px_1fr_380px]"
-                  : "grid-cols-1 lg:grid-cols-[1fr_380px]"
-              }`}>
-                {/* Category Column - Only show in Services tab */}
-                {fullPageTab === "services" && (
-                  <div className="hidden lg:block h-full">
+                  {/* Categories */}
+                  <div className="flex-1 min-h-0">
                     <CategoryList
                       selectedCategory={selectedCategory}
                       onSelectCategory={setSelectedCategory}
                     />
                   </div>
+                </div>
+              )}
+
+              {/* Services/Staff Content Column */}
+              <div className="hidden lg:flex flex-col h-full">
+                {/* Tabs - Only show when Staff tab is active (Services tab has it in left column) */}
+                {fullPageTab === "staff" && (
+                  <div className="flex gap-1 mb-4 p-1 bg-muted rounded-lg max-w-xs">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="flex-1 h-9"
+                      onClick={() => setFullPageTab("services")}
+                      data-testid="button-tab-services-2"
+                    >
+                      <Scissors className="h-4 w-4 mr-2" />
+                      Services
+                    </Button>
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="flex-1 h-9"
+                      onClick={() => setFullPageTab("staff")}
+                      data-testid="button-tab-staff-2"
+                    >
+                      <User className="h-4 w-4 mr-2" />
+                      Staff
+                    </Button>
+                  </div>
                 )}
 
-                {/* Services/Staff Content Column */}
-                <div className="hidden lg:block h-full">
+                {/* Content */}
+                <div className="flex-1 min-h-0">
                   {fullPageTab === "services" ? (
                     <FullPageServiceSelector
                       selectedCategory={selectedCategory}
@@ -339,24 +368,24 @@ export default function TicketPanel({
                     />
                   )}
                 </div>
+              </div>
 
-                {/* Summary Column */}
-                <div className="h-full">
-                  <InteractiveSummary
-                    selectedClient={selectedClient}
-                    services={services}
-                    staffMembers={staffMembers}
-                    subtotal={subtotal}
-                    tax={tax}
-                    total={total}
-                    onCheckout={() => setShowPaymentModal(true)}
-                    onAddClient={() => {
-                      // Open client selector
-                    }}
-                    onUpdateService={handleUpdateService}
-                    onRemoveService={handleRemoveService}
-                  />
-                </div>
+              {/* Summary Column - Always at the top */}
+              <div className="h-full">
+                <InteractiveSummary
+                  selectedClient={selectedClient}
+                  services={services}
+                  staffMembers={staffMembers}
+                  subtotal={subtotal}
+                  tax={tax}
+                  total={total}
+                  onCheckout={() => setShowPaymentModal(true)}
+                  onAddClient={() => {
+                    // Open client selector
+                  }}
+                  onUpdateService={handleUpdateService}
+                  onRemoveService={handleRemoveService}
+                />
               </div>
             </div>
           )}
