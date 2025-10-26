@@ -39,7 +39,7 @@ interface StaffGroupProps {
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
   onRemoveStaff?: (staffId: string) => void;
-  onReassignStaff: (serviceIds: string[]) => void;
+  onReassignStaff: (serviceIdOrIds: string | string[]) => void;
   onAddServiceToStaff: () => void;
   onEditService?: (serviceIds: string[]) => void;
   onChangeService?: (serviceIds: string[]) => void;
@@ -378,39 +378,12 @@ export default function StaffGroup({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem 
-                    onClick={() => onReassignStaff([service.id])}
+                    onClick={() => onReassignStaff(service.id)}
                     data-testid={`option-reassign-${service.id}`}
                   >
                     <UserCircle2 className="mr-2 h-4 w-4" />
                     Reassign Staff
                   </DropdownMenuItem>
-                  {onChangeService && (
-                    <DropdownMenuItem 
-                      onClick={() => onChangeService([service.id])}
-                      data-testid={`option-change-item-${service.id}`}
-                    >
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Change Item
-                    </DropdownMenuItem>
-                  )}
-                  {onEditService && (
-                    <DropdownMenuItem 
-                      onClick={() => onEditService([service.id])}
-                      data-testid={`option-change-price-${service.id}`}
-                    >
-                      <DollarSign className="mr-2 h-4 w-4" />
-                      Change Price
-                    </DropdownMenuItem>
-                  )}
-                  {onDiscountService && (
-                    <DropdownMenuItem 
-                      onClick={() => onDiscountService([service.id])}
-                      data-testid={`option-discount-${service.id}`}
-                    >
-                      <Percent className="mr-2 h-4 w-4" />
-                      Discount Item
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
                     onClick={() => onRemoveService(service.id)}

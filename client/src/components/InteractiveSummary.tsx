@@ -169,7 +169,8 @@ export default function InteractiveSummary({
     // });
   };
 
-  const handleReassignServices = (serviceIds: string[]) => {
+  const handleReassignServices = (serviceIdOrIds: string | string[]) => {
+    const serviceIds = Array.isArray(serviceIdOrIds) ? serviceIdOrIds : [serviceIdOrIds];
     console.log(`Reassigning ${serviceIds.length} service(s):`, serviceIds);
     // Pass all service IDs to parent for reassignment
     if (serviceIds.length > 0 && onReassignStaff) {
