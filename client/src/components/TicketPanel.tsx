@@ -503,6 +503,7 @@ export default function TicketPanel({
                     onReassignStaff={handleReassignStaff}
                     onAddServiceToStaff={handleAddServiceToStaff}
                     onAddStaff={handleAddStaff}
+                    onRequestAddStaff={() => setFullPageTab("staff")}
                     activeStaffId={activeStaffId}
                     onSetActiveStaff={setActiveStaffId}
                     assignedStaffIds={assignedStaffIds}

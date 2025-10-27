@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { UserPlus, MoreVertical, Percent, DollarSign } from "lucide-react";
+import { UserPlus, MoreVertical, Percent, DollarSign, Plus } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
 import { AnimatePresence, motion } from "framer-motion";
 import ClientSelector, { Client } from "./ClientSelector";
@@ -32,6 +32,7 @@ interface InteractiveSummaryProps {
   onReassignStaff?: (serviceIdOrIds: string | string[]) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
   onAddStaff?: (staffId: string, staffName: string) => void;
+  onRequestAddStaff?: () => void;
   activeStaffId?: string | null;
   onSetActiveStaff?: (staffId: string | null) => void;
   assignedStaffIds?: Set<string>;
@@ -54,6 +55,7 @@ export default function InteractiveSummary({
   onReassignStaff,
   onAddServiceToStaff,
   onAddStaff,
+  onRequestAddStaff,
   activeStaffId,
   onSetActiveStaff,
   assignedStaffIds = new Set(),
@@ -444,6 +446,22 @@ export default function InteractiveSummary({
           </AnimatePresence>
         )}
       </div>
+
+      {/* Add Staff Button - Always visible, appears after services */}
+      {services.length > 0 && onRequestAddStaff && (
+        <div className="flex-shrink-0 px-1 pb-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-auto ml-auto flex items-center gap-2"
+            onClick={onRequestAddStaff}
+            data-testid="button-add-staff"
+          >
+            <Plus className="h-4 w-4" />
+            Staff
+          </Button>
+        </div>
+      )}
 
       {/* Totals Section - Redesigned - Sticky at bottom - Compact */}
       <div className="flex-shrink-0 border-t pt-3 pb-3 space-y-2 bg-background">
