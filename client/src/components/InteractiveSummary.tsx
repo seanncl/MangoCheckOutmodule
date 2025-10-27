@@ -66,19 +66,27 @@ export default function InteractiveSummary({
   const servicesContainerRef = useRef<HTMLDivElement>(null);
   const previousServiceCountRef = useRef(-1); // Initialize to -1 to catch first addition
   const previousActiveStaffRef = useRef(activeStaffId);
+  const previousActiveStaffServiceCountRef = useRef(0);
 
   // Auto-scroll when new services are added or active staff changes
   useEffect(() => {
     const container = servicesContainerRef.current;
     if (!container) return;
 
+    // Count services assigned to active staff
+    const activeStaffServiceCount = activeStaffId 
+      ? services.filter(s => s.staffId === activeStaffId).length
+      : 0;
+
     const shouldScroll = 
       services.length > previousServiceCountRef.current || 
-      activeStaffId !== previousActiveStaffRef.current;
+      activeStaffId !== previousActiveStaffRef.current ||
+      (activeStaffId && activeStaffServiceCount > previousActiveStaffServiceCountRef.current);
 
     if (!shouldScroll) {
       previousServiceCountRef.current = services.length;
       previousActiveStaffRef.current = activeStaffId;
+      previousActiveStaffServiceCountRef.current = activeStaffServiceCount;
       return;
     }
 
@@ -143,10 +151,13 @@ export default function InteractiveSummary({
 
     previousServiceCountRef.current = services.length;
     previousActiveStaffRef.current = activeStaffId;
+    previousActiveStaffServiceCountRef.current = activeStaffId 
+      ? services.filter(s => s.staffId === activeStaffId).length
+      : 0;
 
     // Cleanup timeout on unmount or re-run
     return () => clearTimeout(timeoutId);
-  }, [services.length, activeStaffId]);
+  }, [services, activeStaffId]);
 
   // Group services by staff member
   const groupedServices = useMemo(() => {
