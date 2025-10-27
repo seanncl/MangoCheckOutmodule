@@ -457,9 +457,9 @@ export default function InteractiveSummary({
               })}
             </AnimatePresence>
             
-            {/* Add Staff Button - Appears right after last service inside scrollable area */}
+            {/* Add Staff Button - Sticky at bottom of scrollable area, always visible */}
             {onRequestAddStaff && (
-              <div className="flex justify-end px-1">
+              <div className="sticky bottom-0 flex justify-end px-1 py-2 bg-background/95 backdrop-blur-sm border-t mt-3">
                 <Button
                   variant="outline"
                   size="sm"
