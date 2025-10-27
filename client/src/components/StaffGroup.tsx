@@ -373,17 +373,12 @@ export default function StaffGroup({
 
       {/* Services List */}
       <div className="divide-y">
-        {/* Empty state - Show when staff has no services yet */}
+        {/* Empty state - Show when staff has no services yet - Compact to minimize layout shift */}
         {services.length === 0 && staffId && (
-          <div className="px-4 py-6">
-            <div className="text-center space-y-2">
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <ArrowLeft className="h-4 w-4" />
-                <span>Click a service to add to {staffName}</span>
-              </div>
-              <p className="text-xs text-muted-foreground/70">
-                Services will be automatically assigned to this staff member
-              </p>
+          <div className="px-4 py-3">
+            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <ArrowLeft className="h-4 w-4" />
+              <span>Click a service to add to {staffName}</span>
             </div>
           </div>
         )}
