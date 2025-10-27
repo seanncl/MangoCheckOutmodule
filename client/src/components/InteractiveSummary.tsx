@@ -383,85 +383,87 @@ export default function InteractiveSummary({
             )}
           </Card>
         ) : (
-          <AnimatePresence mode="popLayout">
-            {sortedGroups.map(([staffId, staffServices]) => {
-              // Resolve staff name from services or lookup in staffMembers
-              const staffName = staffId
-                ? staffServices[0]?.staffName || staffMembers.find(s => s.id === staffId)?.name || null
-                : null;
-              
-              // Check if this staff group has selected services
-              const hasSelectedServices = staffServices.some(s => selectedServices.has(s.id));
-              
-              return (
-                <motion.div
-                  key={staffId || "unassigned"}
-                  data-staff-id={staffId || "unassigned"}
-                  className="relative"
-                  layout
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{
-                    layout: { type: "spring", stiffness: 300, damping: 30 },
-                    opacity: { duration: 0.2 },
-                    y: { duration: 0.2 }
-                  }}
-                >
-                  {/* Bulk Actions Popup - Overlays staff header when selections exist */}
-                  {hasSelectedServices && selectedServices.size > 0 && (
-                    <BulkActionsPopup
-                      selectedCount={selectedServices.size}
-                      onReset={handleClearSelection}
-                      onAction={handleBulkAction}
+          <>
+            <AnimatePresence mode="popLayout">
+              {sortedGroups.map(([staffId, staffServices]) => {
+                // Resolve staff name from services or lookup in staffMembers
+                const staffName = staffId
+                  ? staffServices[0]?.staffName || staffMembers.find(s => s.id === staffId)?.name || null
+                  : null;
+                
+                // Check if this staff group has selected services
+                const hasSelectedServices = staffServices.some(s => selectedServices.has(s.id));
+                
+                return (
+                  <motion.div
+                    key={staffId || "unassigned"}
+                    data-staff-id={staffId || "unassigned"}
+                    className="relative"
+                    layout
+                    initial={{ opacity: 0, y: -20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{
+                      layout: { type: "spring", stiffness: 300, damping: 30 },
+                      opacity: { duration: 0.2 },
+                      y: { duration: 0.2 }
+                    }}
+                  >
+                    {/* Bulk Actions Popup - Overlays staff header when selections exist */}
+                    {hasSelectedServices && selectedServices.size > 0 && (
+                      <BulkActionsPopup
+                        selectedCount={selectedServices.size}
+                        onReset={handleClearSelection}
+                        onAction={handleBulkAction}
+                        staffName={staffName}
+                      />
+                    )}
+                    
+                    <StaffGroup
+                      staffId={staffId}
                       staffName={staffName}
+                      services={staffServices}
+                      onUpdateService={onUpdateService}
+                      onRemoveService={onRemoveService}
+                      onRemoveStaff={onRemoveStaff}
+                      onReassignStaff={handleReassignServices}
+                      onAddServiceToStaff={() =>
+                        handleAddServiceToStaff(staffId, staffName)
+                      }
+                      onEditService={handleEditServicePrice}
+                      onChangeService={handleChangeServiceType}
+                      onDiscountService={handleDiscountService}
+                      onDuplicateServices={handleDuplicateServices}
+                      selectedServices={selectedServices}
+                      onToggleServiceSelection={handleToggleServiceSelection}
+                      onClearSelection={handleClearSelection}
+                      isActive={staffId === activeStaffId}
+                      onActivate={staffId && onSetActiveStaff ? () => onSetActiveStaff(staffId) : undefined}
+                      totalStaffCount={assignedStaffIds.size}
                     />
-                  )}
-                  
-                  <StaffGroup
-                    staffId={staffId}
-                    staffName={staffName}
-                    services={staffServices}
-                    onUpdateService={onUpdateService}
-                    onRemoveService={onRemoveService}
-                    onRemoveStaff={onRemoveStaff}
-                    onReassignStaff={handleReassignServices}
-                    onAddServiceToStaff={() =>
-                      handleAddServiceToStaff(staffId, staffName)
-                    }
-                    onEditService={handleEditServicePrice}
-                    onChangeService={handleChangeServiceType}
-                    onDiscountService={handleDiscountService}
-                    onDuplicateServices={handleDuplicateServices}
-                    selectedServices={selectedServices}
-                    onToggleServiceSelection={handleToggleServiceSelection}
-                    onClearSelection={handleClearSelection}
-                    isActive={staffId === activeStaffId}
-                    onActivate={staffId && onSetActiveStaff ? () => onSetActiveStaff(staffId) : undefined}
-                    totalStaffCount={assignedStaffIds.size}
-                  />
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+            
+            {/* Add Staff Button - Appears right after last service inside scrollable area */}
+            {onRequestAddStaff && (
+              <div className="flex justify-end px-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2"
+                  onClick={onRequestAddStaff}
+                  data-testid="button-add-staff"
+                >
+                  <Plus className="h-4 w-4" />
+                  Staff
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      {/* Add Staff Button - Always visible, appears after services */}
-      {services.length > 0 && onRequestAddStaff && (
-        <div className="flex-shrink-0 px-1 pb-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-auto ml-auto flex items-center gap-2"
-            onClick={onRequestAddStaff}
-            data-testid="button-add-staff"
-          >
-            <Plus className="h-4 w-4" />
-            Staff
-          </Button>
-        </div>
-      )}
 
       {/* Totals Section - Redesigned - Sticky at bottom - Compact */}
       <div className="flex-shrink-0 border-t pt-3 pb-3 space-y-2 bg-background">
