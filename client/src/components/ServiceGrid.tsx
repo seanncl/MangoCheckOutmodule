@@ -17,7 +17,7 @@ export interface Service {
   name: string;
   category: string;
   price: number;
-  duration: number;
+  duration: string;
 }
 
 export interface StaffMember {
@@ -31,27 +31,27 @@ interface ServiceGridProps {
 }
 
 const SERVICES: Service[] = [
-  { id: "1", name: "Haircut - Women", category: "Hair", price: 65, duration: 60 },
-  { id: "2", name: "Haircut - Men", category: "Hair", price: 45, duration: 45 },
-  { id: "3", name: "Color - Full", category: "Hair", price: 120, duration: 120 },
-  { id: "4", name: "Highlights", category: "Hair", price: 150, duration: 150 },
-  { id: "5", name: "Blowout", category: "Hair", price: 55, duration: 45 },
-  { id: "6", name: "Manicure", category: "Nails", price: 35, duration: 30 },
-  { id: "7", name: "Pedicure", category: "Nails", price: 50, duration: 45 },
-  { id: "8", name: "Gel Manicure", category: "Nails", price: 45, duration: 45 },
-  { id: "9", name: "Acrylic Set", category: "Nails", price: 75, duration: 90 },
-  { id: "10", name: "Facial - Classic", category: "Spa", price: 85, duration: 60 },
-  { id: "11", name: "Massage - 60min", category: "Spa", price: 95, duration: 60 },
-  { id: "12", name: "Massage - 90min", category: "Spa", price: 130, duration: 90 },
+  { id: "1", name: "Haircut - Women", category: "Hair", price: 65, duration: "60m" },
+  { id: "2", name: "Haircut - Men", category: "Hair", price: 45, duration: "45m" },
+  { id: "3", name: "Color - Full", category: "Hair", price: 120, duration: "120m" },
+  { id: "4", name: "Highlights", category: "Hair", price: 150, duration: "150m" },
+  { id: "5", name: "Blowout", category: "Hair", price: 55, duration: "45m" },
+  { id: "6", name: "Manicure", category: "Nails", price: 35, duration: "30m" },
+  { id: "7", name: "Pedicure", category: "Nails", price: 50, duration: "45m" },
+  { id: "8", name: "Gel Manicure", category: "Nails", price: 45, duration: "45m" },
+  { id: "9", name: "Acrylic Set", category: "Nails", price: 75, duration: "90m" },
+  { id: "10", name: "Facial - Classic", category: "Spa", price: 85, duration: "60m" },
+  { id: "11", name: "Massage - 60min", category: "Spa", price: 95, duration: "60m" },
+  { id: "12", name: "Massage - 90min", category: "Spa", price: 130, duration: "90m" },
 ];
 
 const POPULAR_SERVICES = [
-  { id: "1", name: "Haircut - Women", category: "Hair", price: 65, duration: 60 },
-  { id: "2", name: "Haircut - Men", category: "Hair", price: 45, duration: 45 },
-  { id: "6", name: "Manicure", category: "Nails", price: 35, duration: 30 },
-  { id: "7", name: "Pedicure", category: "Nails", price: 50, duration: 45 },
-  { id: "10", name: "Facial - Classic", category: "Spa", price: 85, duration: 60 },
-  { id: "11", name: "Massage - 60min", category: "Spa", price: 95, duration: 60 },
+  { id: "1", name: "Haircut - Women", category: "Hair", price: 65, duration: "60m" },
+  { id: "2", name: "Haircut - Men", category: "Hair", price: 45, duration: "45m" },
+  { id: "6", name: "Manicure", category: "Nails", price: 35, duration: "30m" },
+  { id: "7", name: "Pedicure", category: "Nails", price: 50, duration: "45m" },
+  { id: "10", name: "Facial - Classic", category: "Spa", price: 85, duration: "60m" },
+  { id: "11", name: "Massage - 60min", category: "Spa", price: 95, duration: "60m" },
 ];
 
 const CATEGORIES = [
@@ -184,7 +184,7 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
                     <h4 className="font-medium text-sm mb-0.5 line-clamp-1">{service.name}</h4>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
-                        {service.duration} min
+                        {service.duration}
                       </span>
                       <span className="font-semibold">${service.price}</span>
                     </div>

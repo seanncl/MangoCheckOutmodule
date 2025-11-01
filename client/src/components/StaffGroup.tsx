@@ -83,6 +83,12 @@ function formatElapsedTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+function parseDuration(duration: string | number): number {
+  if (typeof duration === 'number') return duration;
+  const parsed = parseInt(duration.replace(/\D/g, ''), 10);
+  return isNaN(parsed) ? 0 : parsed;
+}
+
 interface ServiceItemProps {
   service: TicketService;
   isSelected: boolean;
@@ -109,8 +115,9 @@ function ServiceItem({
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isSwipeRevealed, setIsSwipeRevealed] = useState(false);
 
-  const progressPercentage = service.status === 'in_progress' && service.duration > 0
-    ? Math.min((elapsedTime / (service.duration * 60)) * 100, 100)
+  const durationMinutes = parseDuration(service.duration);
+  const progressPercentage = service.status === 'in_progress' && durationMinutes > 0
+    ? Math.min((elapsedTime / (durationMinutes * 60)) * 100, 100)
     : service.status === 'completed'
       ? 100
       : 0;
@@ -205,7 +212,7 @@ function ServiceItem({
           <h4 className="font-medium text-sm truncate">{service.serviceName}</h4>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
             <Clock className="h-3 w-3" />
-            <span>{service.duration}m</span>
+            <span>{parseDuration(service.duration)}m</span>
             {service.status === 'in_progress' && (
               <>
                 <span>•</span>
@@ -394,7 +401,7 @@ export default function StaffGroup({
           } else if (service.status === 'completed' && service.startTime) {
             // Keep the elapsed time at completion
             if (!updated[service.id]) {
-              updated[service.id] = service.duration * 60;
+              updated[service.id] = parseDuration(service.duration) * 60;
             }
           } else {
             // Reset for not_started or paused
@@ -418,7 +425,7 @@ export default function StaffGroup({
   };
 
   const totalAmount = services.reduce((sum, s) => sum + s.price, 0);
-  const totalDuration = services.reduce((sum, s) => sum + s.duration, 0);
+  const totalDuration = services.reduce((sum, s) => sum + parseDuration(s.duration), 0);
 
   // Determine staff-level status
   const allCompleted = services.length > 0 && services.every((s) => s.status === "completed");

@@ -35,7 +35,7 @@ export interface TicketService {
   serviceId: string;
   serviceName: string;
   price: number;
-  duration: number;
+  duration: string;
   staffId?: string;
   staffName?: string;
   status: ServiceStatus;
@@ -147,11 +147,11 @@ export default function ServiceList({
                         <Clock className="h-3.5 w-3.5" />
                         {editingDuration === service.id ? (
                           <Input
-                            type="number"
+                            type="text"
                             value={service.duration}
                             onChange={(e) =>
                               onUpdateService(service.id, {
-                                duration: parseInt(e.target.value) || 0,
+                                duration: e.target.value,
                               })
                             }
                             onBlur={() => setEditingDuration(null)}
@@ -164,7 +164,7 @@ export default function ServiceList({
                             onClick={() => setEditingDuration(service.id)}
                             className="cursor-pointer hover:text-foreground"
                           >
-                            {service.duration} min
+                            {service.duration}
                           </span>
                         )}
                       </div>
