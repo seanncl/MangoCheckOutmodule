@@ -306,7 +306,6 @@ export default function FullPageServiceSelector({
 }: FullPageServiceSelectorProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCompactView, setIsCompactView] = useState(false);
-  const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
   
   const activeStaff = activeStaffId 
     ? staffMembers.find(s => s.id === activeStaffId)
@@ -351,36 +350,9 @@ export default function FullPageServiceSelector({
         matchesCategory = service.category === selectedCategory;
       }
 
-      const matchesSubcategory = !activeSubcategory || service.subcategory === activeSubcategory;
-
-      return matchesSearch && matchesCategory && matchesSubcategory;
+      return matchesSearch && matchesCategory;
     });
-  }, [selectedCategory, searchQuery, activeSubcategory]);
-
-  // Group services by subcategory
-  const groupedServices = useMemo(() => {
-    const groups: Record<string, Service[]> = {};
-    filteredServices.forEach((service) => {
-      const subcat = service.subcategory || "Other";
-      if (!groups[subcat]) {
-        groups[subcat] = [];
-      }
-      groups[subcat].push(service);
-    });
-    return groups;
-  }, [filteredServices]);
-
-  // Get subcategories for current category
-  const availableSubcategories = useMemo(() => {
-    if (selectedCategory === "all" || selectedCategory === "popular" || searchQuery) {
-      return [];
-    }
-    return Object.keys(groupedServices).map(subcat => ({
-      id: subcat,
-      ...SUBCATEGORY_CONFIG[subcat],
-      count: groupedServices[subcat].length,
-    }));
-  }, [selectedCategory, groupedServices, searchQuery]);
+  }, [selectedCategory, searchQuery]);
 
   const handleServiceClick = (service: Service) => {
     onAddServices([service]);
@@ -620,47 +592,6 @@ export default function FullPageServiceSelector({
           </div>
         </div>
       </div>
-
-      {/* Subcategory Filter Bar */}
-      {availableSubcategories.length > 0 && (
-        <div className="mb-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            <Button
-              size="sm"
-              variant={!activeSubcategory ? "default" : "outline"}
-              onClick={() => setActiveSubcategory(null)}
-              className="flex-shrink-0"
-              data-testid="button-subcategory-all"
-            >
-              All
-            </Button>
-            {availableSubcategories.map((subcat) => {
-              const Icon = subcat.icon;
-              const colorClasses = getSubcategoryColor(subcat.color);
-              const isActive = activeSubcategory === subcat.id;
-              
-              return (
-                <Button
-                  key={subcat.id}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setActiveSubcategory(isActive ? null : subcat.id)}
-                  className={`flex-shrink-0 gap-2 ${
-                    isActive ? `${colorClasses.bg} ${colorClasses.border} border-2` : ""
-                  }`}
-                  data-testid={`button-subcategory-${subcat.id}`}
-                >
-                  <Icon className={`h-3.5 w-3.5 ${isActive ? colorClasses.icon : ""}`} />
-                  <span>{subcat.label}</span>
-                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
-                    {subcat.count}
-                  </Badge>
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Services Grid */}
       <div className="flex-1 overflow-y-auto">
