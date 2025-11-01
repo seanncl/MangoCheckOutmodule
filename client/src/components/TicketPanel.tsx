@@ -4,7 +4,6 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { ToastAction } from "@/components/ui/toast";
 import {
   Dialog,
   DialogContent,
@@ -284,23 +283,20 @@ export default function TicketPanel({
     toast({
       title: "Service Removed",
       description: `${serviceToRemove.serviceName} removed from ticket`,
-      action: (
-        <ToastAction 
-          altText="Undo service removal"
-          onClick={() => {
-            if (undoTimeoutRef.current) {
-              clearTimeout(undoTimeoutRef.current);
-            }
-            setServices(previousServices);
-            toast({
-              title: "Service Restored",
-              description: `${serviceToRemove.serviceName} restored to ticket`,
-            });
-          }}
-        >
-          Undo
-        </ToastAction>
-      ),
+      action: {
+        altText: "Undo",
+        label: "Undo",
+        onClick: () => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          setServices(previousServices);
+          toast({
+            title: "Service Restored",
+            description: `${serviceToRemove.serviceName} restored to ticket`,
+          });
+        },
+      },
     });
     
     // Set timeout to clear undo option after 5 seconds
@@ -360,25 +356,22 @@ export default function TicketPanel({
     toast({
       title: "Staff Removed",
       description: `${staffName} and ${servicesCount} service${servicesCount !== 1 ? 's' : ''} removed`,
-      action: (
-        <ToastAction
-          altText="Undo staff removal"
-          onClick={() => {
-            if (undoTimeoutRef.current) {
-              clearTimeout(undoTimeoutRef.current);
-            }
-            setServices(previousServices);
-            setAssignedStaffIds(previousAssignedStaffIds);
-            setActiveStaffId(previousActiveStaffId);
-            toast({
-              title: "Staff Restored",
-              description: `${staffName} and services restored to ticket`,
-            });
-          }}
-        >
-          Undo
-        </ToastAction>
-      ),
+      action: {
+        altText: "Undo",
+        label: "Undo",
+        onClick: () => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          setServices(previousServices);
+          setAssignedStaffIds(previousAssignedStaffIds);
+          setActiveStaffId(previousActiveStaffId);
+          toast({
+            title: "Staff Restored",
+            description: `${staffName} and services restored to ticket`,
+          });
+        },
+      },
     });
     
     undoTimeoutRef.current = setTimeout(() => {

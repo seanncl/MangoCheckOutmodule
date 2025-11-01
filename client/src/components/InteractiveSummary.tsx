@@ -377,7 +377,7 @@ export default function InteractiveSummary({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full">
       {/* Client Section */}
       <div className="mb-4 flex-shrink-0">
         {!selectedClient && !showClientSelector ? (
@@ -531,7 +531,7 @@ export default function InteractiveSummary({
       </div>
 
       {/* Totals Section - Redesigned - Sticky at bottom - Compact - Collapsible on Mobile */}
-      <div className="flex-shrink-0 border-t pt-3 pb-6 space-y-2 bg-background">
+      <div className="flex-shrink-0 border-t pt-3 pb-3 space-y-2 bg-background">
         {/* Mobile Collapse Toggle - Only visible on mobile */}
         <button
           className="md:hidden flex items-center justify-between w-full px-1 py-2 touch-feedback focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
