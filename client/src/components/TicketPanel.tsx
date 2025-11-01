@@ -946,7 +946,7 @@ export default function TicketPanel({
                 </div>
 
                 {/* Summary Column - Always at the top */}
-                <div className="h-full border-l pl-6 overflow-hidden">
+                <div className="h-full border-l pl-6">
                   <InteractiveSummary
                     selectedClient={selectedClient}
                     services={services}
