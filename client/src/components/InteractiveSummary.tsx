@@ -377,7 +377,7 @@ export default function InteractiveSummary({
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       {/* Client Section */}
       <div className="mb-4 flex-shrink-0">
         {!selectedClient && !showClientSelector ? (
