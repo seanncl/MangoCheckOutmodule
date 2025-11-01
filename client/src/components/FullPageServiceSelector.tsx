@@ -354,6 +354,19 @@ export default function FullPageServiceSelector({
     });
   }, [selectedCategory, searchQuery]);
 
+  // Group services by subcategory
+  const groupedServices = useMemo(() => {
+    const groups: Record<string, Service[]> = {};
+    filteredServices.forEach((service) => {
+      const subcat = service.subcategory || "Other";
+      if (!groups[subcat]) {
+        groups[subcat] = [];
+      }
+      groups[subcat].push(service);
+    });
+    return groups;
+  }, [filteredServices]);
+
   const handleServiceClick = (service: Service) => {
     onAddServices([service]);
   };
@@ -600,12 +613,38 @@ export default function FullPageServiceSelector({
             <p className="text-sm text-muted-foreground">No services found</p>
           </Card>
         ) : (
-          <div className={
-            isCompactView 
-              ? "grid grid-cols-1 gap-2 pb-4"
-              : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pb-4"
-          }>
-            {filteredServices.map((service) => renderServiceCard(service))}
+          <div className="space-y-6 pb-4">
+            {Object.entries(groupedServices).map(([subcategory, services]) => {
+              const subcatConfig = SUBCATEGORY_CONFIG[subcategory];
+              const Icon = subcatConfig?.icon || Sparkles;
+              const colorClasses = getSubcategoryColor(subcatConfig?.color || "blue");
+              
+              return (
+                <div key={subcategory}>
+                  {/* Subcategory Header */}
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className={`p-1.5 rounded-lg ${colorClasses.iconBg}`}>
+                      <Icon className={`w-4 h-4 ${colorClasses.icon}`} />
+                    </div>
+                    <h3 className={`text-base font-bold ${colorClasses.text}`}>
+                      {subcatConfig?.label || subcategory}
+                    </h3>
+                    <span className={`text-sm font-semibold ${colorClasses.count}`}>
+                      ({services.length})
+                    </span>
+                  </div>
+                  
+                  {/* Services Grid for this subcategory */}
+                  <div className={
+                    isCompactView 
+                      ? "grid grid-cols-1 gap-2"
+                      : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2"
+                  }>
+                    {services.map((service) => renderServiceCard(service))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
