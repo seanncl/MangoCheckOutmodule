@@ -94,10 +94,34 @@ export default function CheckoutSummary({
   const preview = calculatePreview();
 
   return (
-    <Card className="p-4 sm:p-6 sticky top-4">
-      <h3 className="font-semibold text-lg mb-3 sm:mb-4">Summary</h3>
-      
-      <div className="space-y-3">
+    <>
+      {/* Mobile Compact Sticky Footer */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 bg-card border-t shadow-lg z-50">
+        <div className="p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">Total</span>
+              <span className="font-bold text-xl" data-testid="text-total-mobile">
+                ${total.toFixed(2)}
+              </span>
+            </div>
+            <Button
+              className="h-11 px-6"
+              onClick={onCheckout}
+              disabled={total <= 0}
+              data-testid="button-checkout-mobile"
+            >
+              Complete
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Full Card - Hidden on Mobile */}
+      <Card className="hidden sm:block p-4 sm:p-6 sticky top-4">
+        <h3 className="font-semibold text-lg mb-3 sm:mb-4">Summary</h3>
+        
+        <div className="space-y-3">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
           <span className="font-medium" data-testid="text-subtotal">
@@ -299,6 +323,7 @@ export default function CheckoutSummary({
           Discard
         </Button>
       </div>
-    </Card>
+      </Card>
+    </>
   );
 }

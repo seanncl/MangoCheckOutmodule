@@ -225,7 +225,7 @@ export default function ClientSelector({
   if (selectedClient) {
     return (
       <>
-        <Card className="p-6">
+        <Card className="p-3 sm:p-6">
           {isEditMode ? (
             // Edit Mode
             <div className="space-y-4">
@@ -296,31 +296,42 @@ export default function ClientSelector({
               </div>
             </div>
           ) : (
-            // View Mode
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <h2 className="text-2xl font-semibold mb-1" data-testid="text-client-name">
-                  {selectedClient.firstName} {selectedClient.lastName}
-                </h2>
-                <p className="text-base text-muted-foreground mb-4" data-testid="text-client-email">
-                  {selectedClient.email || selectedClient.phone}
-                </p>
+            // View Mode - Compact on mobile, full on desktop
+            <div>
+              {/* Mobile Compact Layout */}
+              <div className="flex items-center gap-3 sm:hidden">
+                <Avatar 
+                  className="h-12 w-12 flex-shrink-0 cursor-pointer hover-elevate active-elevate-2" 
+                  onClick={() => setShowClientProfile(true)}
+                  data-testid="avatar-client"
+                >
+                  <AvatarImage src="" />
+                  <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
+                    {getInitials(selectedClient.firstName, selectedClient.lastName)}
+                  </AvatarFallback>
+                </Avatar>
                 
-                <div className="flex gap-2 flex-wrap">
-                  <Button 
-                    variant="outline" 
-                    className="rounded-full" 
-                    onClick={() => setShowClientProfile(true)}
-                    data-testid="button-view-profile"
-                  >
-                    <UserCircle className="mr-2 h-4 w-4" />
-                    View Profile
-                  </Button>
-
-                  <Button 
-                    variant="outline" 
-                    className="rounded-full" 
-                    onClick={() => {
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-base font-semibold truncate" data-testid="text-client-name">
+                    {selectedClient.firstName} {selectedClient.lastName}
+                  </h2>
+                  <p className="text-sm text-muted-foreground truncate" data-testid="text-client-email">
+                    {selectedClient.email || selectedClient.phone}
+                  </p>
+                </div>
+                
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="flex-shrink-0" data-testid="button-client-actions">
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setShowClientProfile(true)} data-testid="action-view-profile-mobile">
+                      <UserCircle className="mr-2 h-4 w-4" />
+                      View Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => {
                       setIsEditMode(true);
                       setEditedClient({
                         firstName: selectedClient.firstName,
@@ -328,43 +339,92 @@ export default function ClientSelector({
                         phone: selectedClient.phone,
                         email: selectedClient.email,
                       });
-                    }}
-                    data-testid="button-quick-edit"
-                  >
-                    <Edit2 className="mr-2 h-4 w-4" />
-                    Quick Edit
-                  </Button>
-                  
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon" className="rounded-full" data-testid="button-client-actions">
-                        <ChevronDown className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Change Client
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Remove
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                    }} data-testid="action-quick-edit-mobile">
+                      <Edit2 className="mr-2 h-4 w-4" />
+                      Quick Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                      Change Client
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Remove
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-              
-              <Avatar 
-                className="h-20 w-20 flex-shrink-0 cursor-pointer hover-elevate active-elevate-2" 
-                onClick={() => setShowClientProfile(true)}
-                data-testid="avatar-client"
-              >
-                <AvatarImage src="" />
-                <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
-                  {getInitials(selectedClient.firstName, selectedClient.lastName)}
-                </AvatarFallback>
-              </Avatar>
+
+              {/* Desktop Full Layout */}
+              <div className="hidden sm:flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-2xl font-semibold mb-1" data-testid="text-client-name-desktop">
+                    {selectedClient.firstName} {selectedClient.lastName}
+                  </h2>
+                  <p className="text-base text-muted-foreground mb-4" data-testid="text-client-email-desktop">
+                    {selectedClient.email || selectedClient.phone}
+                  </p>
+                  
+                  <div className="flex gap-2 flex-wrap">
+                    <Button 
+                      variant="outline" 
+                      className="rounded-full" 
+                      onClick={() => setShowClientProfile(true)}
+                      data-testid="button-view-profile"
+                    >
+                      <UserCircle className="mr-2 h-4 w-4" />
+                      View Profile
+                    </Button>
+
+                    <Button 
+                      variant="outline" 
+                      className="rounded-full" 
+                      onClick={() => {
+                        setIsEditMode(true);
+                        setEditedClient({
+                          firstName: selectedClient.firstName,
+                          lastName: selectedClient.lastName,
+                          phone: selectedClient.phone,
+                          email: selectedClient.email,
+                        });
+                      }}
+                      data-testid="button-quick-edit"
+                    >
+                      <Edit2 className="mr-2 h-4 w-4" />
+                      Quick Edit
+                    </Button>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="icon" className="rounded-full" data-testid="button-client-actions-desktop">
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                        <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client-desktop">
+                          <RefreshCw className="mr-2 h-4 w-4" />
+                          Change Client
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client-desktop">
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Remove
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+                
+                <Avatar 
+                  className="h-20 w-20 flex-shrink-0 cursor-pointer hover-elevate active-elevate-2" 
+                  onClick={() => setShowClientProfile(true)}
+                  data-testid="avatar-client-desktop"
+                >
+                  <AvatarImage src="" />
+                  <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
+                    {getInitials(selectedClient.firstName, selectedClient.lastName)}
+                  </AvatarFallback>
+                </Avatar>
+              </div>
             </div>
           )}
 

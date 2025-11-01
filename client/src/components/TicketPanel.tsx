@@ -867,7 +867,7 @@ export default function TicketPanel({
           aria-label="Checkout panel content"
         >
           {mode === "full" && (
-            <div className="h-full px-3 sm:px-4 lg:px-6">
+            <div className="h-full px-3 sm:px-4 lg:px-6 pb-24 sm:pb-0">
               <div className={`h-full grid gap-0 lg:gap-0 ${
                 fullPageTab === "services"
                   ? "grid-cols-1 lg:grid-cols-[180px_1fr_506px]"
@@ -972,7 +972,7 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "dock"
-                ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-3 lg:gap-6 p-3 sm:p-4 lg:p-6"
+                ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-3 lg:gap-6 p-3 sm:p-4 lg:p-6 pb-24 sm:pb-3 lg:pb-6"
                 : ""
             }`}
           >
