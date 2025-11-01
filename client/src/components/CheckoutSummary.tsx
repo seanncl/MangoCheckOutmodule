@@ -38,21 +38,60 @@ export default function CheckoutSummary({
   const [discountType, setDiscountType] = useState<"percentage" | "fixed">("percentage");
   const [discountAmount, setDiscountAmount] = useState("");
   const [discountReason, setDiscountReason] = useState("");
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
+  
+  const DISCOUNT_PRESETS = [
+    { label: "10% Off", type: "percentage" as const, amount: 10, reason: "10% Discount" },
+    { label: "15% Off", type: "percentage" as const, amount: 15, reason: "15% Discount" },
+    { label: "20% Off", type: "percentage" as const, amount: 20, reason: "20% Discount" },
+    { label: "Senior", type: "percentage" as const, amount: 15, reason: "Senior Discount" },
+    { label: "Employee", type: "percentage" as const, amount: 25, reason: "Employee Discount" },
+    { label: "$10 Off", type: "fixed" as const, amount: 10, reason: "$10 Discount" },
+  ];
 
   const handleApplyDiscount = () => {
     const amount = parseFloat(discountAmount);
-    if (amount > 0 && discountReason.trim()) {
+    if (amount > 0) {
       onApplyDiscount({
         type: discountType,
         amount,
-        reason: discountReason,
+        reason: discountReason.trim() || `${discountType === "percentage" ? amount + "%" : "$" + amount} Discount`,
       });
       setShowDiscountForm(false);
       setDiscountAmount("");
       setDiscountReason("");
+      setSelectedPreset(null);
       console.log("Discount applied:", { discountType, amount, discountReason });
     }
   };
+  
+  const handlePresetClick = (preset: typeof DISCOUNT_PRESETS[0]) => {
+    setDiscountType(preset.type);
+    setDiscountAmount(preset.amount.toString());
+    setDiscountReason(preset.reason);
+    setSelectedPreset(preset.label);
+  };
+  
+  const calculatePreview = () => {
+    const amount = parseFloat(discountAmount);
+    if (!amount || amount <= 0) return null;
+    
+    const discountValue = discountType === "percentage" ? (subtotal * amount) / 100 : amount;
+    const newSubtotal = subtotal - discountValue;
+    
+    // Derive effective tax rate from actual props (handle zero subtotal edge case)
+    const effectiveTaxRate = subtotal > 0 ? tax / subtotal : 0;
+    const newTax = newSubtotal * effectiveTaxRate;
+    const newTotal = newSubtotal + newTax;
+    
+    return {
+      discount: discountValue,
+      newTotal,
+      savings: total - newTotal
+    };
+  };
+  
+  const preview = calculatePreview();
 
   return (
     <Card className="p-6 sticky top-4">
@@ -87,7 +126,9 @@ export default function CheckoutSummary({
         )}
 
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Tax (8.5%)</span>
+          <span className="text-muted-foreground">
+            Tax {subtotal > 0 ? `(${((tax / subtotal) * 100).toFixed(1)}%)` : ''}
+          </span>
           <span className="font-medium" data-testid="text-tax">
             ${tax.toFixed(2)}
           </span>
@@ -117,6 +158,27 @@ export default function CheckoutSummary({
 
       {showDiscountForm && (
         <div className="mt-4 p-4 bg-muted/50 rounded-md space-y-3">
+          {/* Discount Presets */}
+          <div>
+            <label className="text-sm font-medium mb-2 block">Quick Discounts</label>
+            <div className="grid grid-cols-3 gap-2">
+              {DISCOUNT_PRESETS.map((preset) => (
+                <Button
+                  key={preset.label}
+                  variant={selectedPreset === preset.label ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => handlePresetClick(preset)}
+                  className="h-9"
+                  data-testid={`button-preset-${preset.label.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          
+          <Separator />
+          
           <div>
             <label className="text-sm font-medium mb-1.5 block">Type</label>
             <Select
@@ -140,27 +202,57 @@ export default function CheckoutSummary({
             <Input
               type="number"
               value={discountAmount}
-              onChange={(e) => setDiscountAmount(e.target.value)}
+              onChange={(e) => {
+                setDiscountAmount(e.target.value);
+                setSelectedPreset(null);
+              }}
               placeholder={discountType === "percentage" ? "10" : "15.00"}
               data-testid="input-discount-amount"
             />
           </div>
 
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Reason *</label>
+            <label className="text-sm font-medium mb-1.5 block">
+              Reason <span className="text-muted-foreground font-normal">(optional)</span>
+            </label>
             <Input
               value={discountReason}
               onChange={(e) => setDiscountReason(e.target.value)}
-              placeholder="e.g., First-time client"
+              placeholder="e.g., First-time client, Loyalty reward"
               data-testid="input-discount-reason"
             />
           </div>
+          
+          {/* Discount Preview */}
+          {preview && (
+            <Card className="p-3 bg-green-500/5 border-green-500/20">
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Discount Amount</span>
+                  <span className="font-semibold text-green-600 dark:text-green-500">
+                    -${preview.discount.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">New Total</span>
+                  <span className="font-semibold">${preview.newTotal.toFixed(2)}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium text-green-600 dark:text-green-500">You Save</span>
+                  <Badge variant="outline" className="text-green-600 dark:text-green-500 border-green-500/20">
+                    ${preview.savings.toFixed(2)}
+                  </Badge>
+                </div>
+              </div>
+            </Card>
+          )}
 
           <div className="flex gap-2 pt-2">
             <Button
               onClick={handleApplyDiscount}
               className="flex-1"
-              disabled={!discountAmount || !discountReason.trim()}
+              disabled={!discountAmount}
               data-testid="button-apply-discount"
             >
               Apply

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Scissors, Palette, Sparkles, Users as UsersIcon, Star, Search, ArrowLeft } from "lucide-react";
 
 export interface Service {
   id: string;
@@ -23,6 +24,7 @@ interface FullPageServiceSelectorProps {
   onAddServices: (services: Service[], staffId?: string, staffName?: string) => void;
   staffMembers: StaffMember[];
   activeStaffId?: string | null;
+  onBack?: () => void;
 }
 
 const SERVICES: Service[] = [
@@ -114,6 +116,7 @@ export default function FullPageServiceSelector({
   onAddServices,
   staffMembers,
   activeStaffId,
+  onBack,
 }: FullPageServiceSelectorProps) {
   const [searchQuery, setSearchQuery] = useState("");
   
@@ -153,6 +156,25 @@ export default function FullPageServiceSelector({
 
   return (
     <div className="h-full flex flex-col">
+      {/* Sticky Header with Back Button - Mobile */}
+      <div className="sticky top-0 z-50 bg-background border-b md:hidden mb-3">
+        <div className="flex items-center gap-3 px-4 py-3">
+          {onBack && (
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={onBack}
+              className="flex-shrink-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              data-testid="button-back-service-selector"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          )}
+          <h2 className="text-lg font-semibold flex-1">Select Service</h2>
+        </div>
+      </div>
+
       {/* Active Staff Indicator */}
       {activeStaff && (
         <div className="mb-3 bg-gradient-to-r from-primary to-primary/90 rounded-lg px-4 py-3 flex items-center gap-3">
@@ -181,7 +203,7 @@ export default function FullPageServiceSelector({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search services..."
-            className="pl-8 h-9 text-sm border-[0.5px]"
+            className="pl-8 h-11 text-sm border-[0.5px]"
             data-testid="input-search-service-full"
           />
         </div>

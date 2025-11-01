@@ -1,14 +1,26 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Tooltip,
   TooltipContent,
@@ -36,6 +48,8 @@ import {
   CheckCircle2,
   Plus,
   Search,
+  Save,
+  Keyboard,
 } from "lucide-react";
 
 interface TicketPanelProps {
@@ -52,15 +66,65 @@ const getDefaultMode = (): PanelMode => {
   return (saved === "full" || saved === "dock") ? saved : "dock";
 };
 
+// Draft localStorage utilities
+const DRAFT_KEY = "ticket_draft_current";
+const DRAFT_TIMESTAMP_KEY = "ticket_draft_timestamp";
+
+interface TicketDraft {
+  selectedClient: Client | null;
+  services: TicketService[];
+  discount: number;
+  hasDiscount: boolean;
+  assignedStaffIds: string[];
+  activeStaffId: string | null;
+  timestamp: number;
+}
+
+const saveDraft = (draft: TicketDraft) => {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    localStorage.setItem(DRAFT_TIMESTAMP_KEY, Date.now().toString());
+  } catch (error) {
+    console.error("Failed to save draft:", error);
+  }
+};
+
+const loadDraft = (): TicketDraft | null => {
+  try {
+    const draft = localStorage.getItem(DRAFT_KEY);
+    if (draft) {
+      return JSON.parse(draft);
+    }
+  } catch (error) {
+    console.error("Failed to load draft:", error);
+  }
+  return null;
+};
+
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(DRAFT_TIMESTAMP_KEY);
+  } catch (error) {
+    console.error("Failed to clear draft:", error);
+  }
+};
+
 export default function TicketPanel({
   isOpen,
   onClose,
   staffMembers,
 }: TicketPanelProps) {
+  const { toast } = useToast();
+  const undoTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
   const [mode, setMode] = useState<PanelMode>(getDefaultMode());
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [services, setServices] = useState<TicketService[]>([]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showIncompleteWarning, setShowIncompleteWarning] = useState(false);
+  const [autoCompleteOnCheckout, setAutoCompleteOnCheckout] = useState(false);
   const [discount, setDiscount] = useState(0);
   const [hasDiscount, setHasDiscount] = useState(false);
   const [preSelectedStaff, setPreSelectedStaff] = useState<{
@@ -83,6 +147,17 @@ export default function TicketPanel({
   const [headerVisible, setHeaderVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const scrollContainerRef = useState<HTMLDivElement | null>(null)[0];
+  
+  // Confirmation dialogs
+  const [showRemoveClientConfirm, setShowRemoveClientConfirm] = useState(false);
+  const [showDiscardTicketConfirm, setShowDiscardTicketConfirm] = useState(false);
+  const [showDraftRecovery, setShowDraftRecovery] = useState(false);
+  const [recoveredDraft, setRecoveredDraft] = useState<TicketDraft | null>(null);
+  const [showPreventStaffRemoval, setShowPreventStaffRemoval] = useState(false);
+  const [preventStaffRemovalMessage, setPreventStaffRemovalMessage] = useState("");
+  
+  // Keyboard shortcuts overlay
+  const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -93,6 +168,10 @@ export default function TicketPanel({
       email: newClient.email,
     };
     setSelectedClient(client);
+    toast({
+      title: "Client Added",
+      description: `${client.firstName} ${client.lastName} added to ticket`,
+    });
   };
 
   const handleAddServices = (selectedServices: Service[], staffId?: string, staffName?: string) => {
@@ -118,6 +197,11 @@ export default function TicketPanel({
     
     setPreSelectedStaff(null);
     setShowServicesOnMobile(false);
+    
+    toast({
+      title: `${selectedServices.length} Service${selectedServices.length > 1 ? 's' : ''} Added`,
+      description: targetStaffName ? `Assigned to ${targetStaffName}` : "Service added to ticket",
+    });
     console.log(`Added ${selectedServices.length} service(s)`, { staffId: targetStaffId, staffName: targetStaffName });
   };
 
@@ -126,6 +210,10 @@ export default function TicketPanel({
     setAssignedStaffIds(prev => new Set(prev).add(staffId));
     // Set as active staff
     setActiveStaffId(staffId);
+    toast({
+      title: "Staff Added",
+      description: `${staffName} added to ticket`,
+    });
     console.log("Staff added to ticket:", { staffId, staffName });
   };
 
@@ -180,10 +268,73 @@ export default function TicketPanel({
   };
 
   const handleRemoveService = (serviceId: string) => {
+    const serviceToRemove = services.find(s => s.id === serviceId);
+    if (!serviceToRemove) return;
+    
+    const previousServices = [...services];
     setServices((prev) => prev.filter((s) => s.id !== serviceId));
+    
+    // Clear any existing undo timeout
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    
+    // Show toast with undo action
+    toast({
+      title: "Service Removed",
+      description: `${serviceToRemove.serviceName} removed from ticket`,
+      action: {
+        altText: "Undo",
+        label: "Undo",
+        onClick: () => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          setServices(previousServices);
+          toast({
+            title: "Service Restored",
+            description: `${serviceToRemove.serviceName} restored to ticket`,
+          });
+        },
+      },
+    });
+    
+    // Set timeout to clear undo option after 5 seconds
+    undoTimeoutRef.current = setTimeout(() => {
+      undoTimeoutRef.current = null;
+    }, 5000);
+  };
+
+  const handleRemoveClient = (client: Client | null) => {
+    // If removing client and there are services, show confirmation
+    if (client === null && selectedClient && services.length > 0) {
+      setShowRemoveClientConfirm(true);
+    } else {
+      setSelectedClient(client);
+    }
+  };
+  
+  const confirmRemoveClient = () => {
+    setSelectedClient(null);
+    setShowRemoveClientConfirm(false);
   };
 
   const handleRemoveStaff = (staffId: string) => {
+    const staffMember = staffMembers.find(s => s.id === staffId);
+    const staffName = staffMember?.name || "Staff";
+    const servicesCount = services.filter(s => s.staffId === staffId).length;
+    
+    // Prevent removing last staff member if they have services
+    if (assignedStaffIds.size === 1 && servicesCount > 0) {
+      setPreventStaffRemovalMessage(`Cannot remove ${staffName}. They are the last staff member with ${servicesCount} service(s). Please reassign their services first.`);
+      setShowPreventStaffRemoval(true);
+      return;
+    }
+    
+    const previousServices = [...services];
+    const previousAssignedStaffIds = new Set(assignedStaffIds);
+    const previousActiveStaffId = activeStaffId;
+    
     // Remove staff from assigned list
     setAssignedStaffIds(prev => {
       const newSet = new Set(prev);
@@ -196,6 +347,36 @@ export default function TicketPanel({
     if (activeStaffId === staffId) {
       setActiveStaffId(null);
     }
+    
+    // Clear any existing undo timeout
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    
+    toast({
+      title: "Staff Removed",
+      description: `${staffName} and ${servicesCount} service${servicesCount !== 1 ? 's' : ''} removed`,
+      action: {
+        altText: "Undo",
+        label: "Undo",
+        onClick: () => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          setServices(previousServices);
+          setAssignedStaffIds(previousAssignedStaffIds);
+          setActiveStaffId(previousActiveStaffId);
+          toast({
+            title: "Staff Restored",
+            description: `${staffName} and services restored to ticket`,
+          });
+        },
+      },
+    });
+    
+    undoTimeoutRef.current = setTimeout(() => {
+      undoTimeoutRef.current = null;
+    }, 5000);
   };
 
   const subtotal = services.reduce((sum, s) => sum + s.price, 0);
@@ -212,6 +393,11 @@ export default function TicketPanel({
       data.type === "percentage" ? (subtotal * data.amount) / 100 : data.amount;
     setDiscount(discountValue);
     setHasDiscount(true);
+    
+    toast({
+      title: "Discount Applied",
+      description: `${data.type === "percentage" ? `${data.amount}%` : `$${data.amount.toFixed(2)}`} discount applied${data.reason ? ` - ${data.reason}` : ''}`,
+    });
   };
 
   const handleRemoveDiscount = () => {
@@ -219,7 +405,53 @@ export default function TicketPanel({
     setHasDiscount(false);
   };
 
+  const handleDuplicateServices = (serviceIds: string[]) => {
+    const servicesToDuplicate = services.filter((s) => serviceIds.includes(s.id));
+    const duplicatedServices: TicketService[] = servicesToDuplicate.map((service) => ({
+      ...service,
+      id: Math.random().toString(),
+    }));
+    setServices([...services, ...duplicatedServices]);
+  };
+
+  const getIncompleteServices = () => {
+    return services.filter((s) => s.status !== "completed");
+  };
+
+  const handleCheckout = () => {
+    const incompleteServices = getIncompleteServices();
+    
+    if (incompleteServices.length > 0) {
+      setShowIncompleteWarning(true);
+    } else {
+      setShowPaymentModal(true);
+    }
+  };
+
+  const handleProceedWithIncomplete = () => {
+    setShowIncompleteWarning(false);
+    setShowPaymentModal(true);
+  };
+
+  const handleCompleteAllAndCheckout = () => {
+    services.forEach((s) => {
+      if (s.status !== "completed") {
+        handleUpdateService(s.id, { status: "completed" });
+      }
+    });
+    setShowIncompleteWarning(false);
+    setShowPaymentModal(true);
+  };
+
   const handleCompletePayment = (payment: any) => {
+    if (autoCompleteOnCheckout) {
+      services.forEach((s) => {
+        if (s.status !== "completed") {
+          handleUpdateService(s.id, { status: "completed" });
+        }
+      });
+    }
+    
     console.log("Payment completed:", { selectedClient, services, payment });
     setShowPaymentModal(false);
     alert("Checkout completed!");
@@ -227,6 +459,15 @@ export default function TicketPanel({
   };
 
   const handleReset = () => {
+    // Check if there's any data to confirm
+    if (selectedClient || services.length > 0) {
+      setShowDiscardTicketConfirm(true);
+    } else {
+      performReset();
+    }
+  };
+  
+  const performReset = () => {
     setSelectedClient(null);
     setServices([]);
     setDiscount(0);
@@ -235,6 +476,44 @@ export default function TicketPanel({
     setHasDiscount(false);
     setActiveStaffId(null);
     setAssignedStaffIds(new Set());
+    clearDraft();
+    setShowDiscardTicketConfirm(false);
+  };
+  
+  const handleSaveDraft = () => {
+    const draft: TicketDraft = {
+      selectedClient,
+      services,
+      discount,
+      hasDiscount,
+      assignedStaffIds: Array.from(assignedStaffIds),
+      activeStaffId,
+      timestamp: Date.now(),
+    };
+    saveDraft(draft);
+    toast({
+      title: "Draft Saved",
+      description: "Your ticket has been saved as a draft",
+    });
+  };
+  
+  const handleLoadDraft = (draft: TicketDraft) => {
+    setSelectedClient(draft.selectedClient);
+    setServices(draft.services);
+    setDiscount(draft.discount);
+    setHasDiscount(draft.hasDiscount);
+    setAssignedStaffIds(new Set(draft.assignedStaffIds));
+    setActiveStaffId(draft.activeStaffId);
+    setShowDraftRecovery(false);
+    toast({
+      title: "Draft Loaded",
+      description: "Your previous ticket has been restored",
+    });
+  };
+  
+  const handleDiscardDraft = () => {
+    clearDraft();
+    setShowDraftRecovery(false);
   };
 
   const handleBulkUpdate = (updates: Partial<TicketService>) => {
@@ -336,6 +615,130 @@ export default function TicketPanel({
     }
   }, [lastScrollY]);
 
+  // Draft recovery on mount
+  useEffect(() => {
+    const draft = loadDraft();
+    if (draft && (draft.selectedClient || draft.services.length > 0)) {
+      setRecoveredDraft(draft);
+      setShowDraftRecovery(true);
+    }
+  }, []);
+
+  // Auto-save every 5 seconds
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    // Clear existing timer
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+    
+    // Only auto-save if there's data
+    if (selectedClient || services.length > 0) {
+      autoSaveTimerRef.current = setTimeout(() => {
+        const draft: TicketDraft = {
+          selectedClient,
+          services,
+          discount,
+          hasDiscount,
+          assignedStaffIds: Array.from(assignedStaffIds),
+          activeStaffId,
+          timestamp: Date.now(),
+        };
+        saveDraft(draft);
+      }, 5000);
+    }
+    
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, [isOpen, selectedClient, services, discount, hasDiscount, assignedStaffIds, activeStaffId]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const modifier = isMac ? e.metaKey : e.ctrlKey;
+      
+      // ? - Show keyboard shortcuts
+      if (e.key === '?' && !e.shiftKey) {
+        e.preventDefault();
+        setShowKeyboardShortcuts(true);
+        return;
+      }
+      
+      // Esc - Close modals/panels
+      if (e.key === 'Escape') {
+        if (showKeyboardShortcuts) {
+          setShowKeyboardShortcuts(false);
+        } else if (showPaymentModal) {
+          setShowPaymentModal(false);
+        } else if (showIncompleteWarning) {
+          setShowIncompleteWarning(false);
+        } else {
+          // Close the panel itself
+          onClose();
+        }
+        return;
+      }
+      
+      // Don't trigger shortcuts if user is typing in an input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      
+      // Cmd/Ctrl + K - Quick service search
+      if (modifier && e.key === 'k') {
+        e.preventDefault();
+        setFullPageTab('services');
+        // Focus the service search input
+        setTimeout(() => {
+          const searchInput = document.querySelector('[data-testid="input-search-service-full"]') as HTMLInputElement;
+          if (searchInput) {
+            searchInput.focus();
+          }
+        }, 100);
+        return;
+      }
+      
+      // Cmd/Ctrl + F - Focus client search
+      if (modifier && e.key === 'f') {
+        e.preventDefault();
+        // Focus the client search input
+        setTimeout(() => {
+          const searchInput = document.querySelector('[data-testid="input-search-client"]') as HTMLInputElement;
+          if (searchInput) {
+            searchInput.focus();
+          }
+        }, 100);
+        return;
+      }
+      
+      // Cmd/Ctrl + Enter - Proceed to checkout
+      if (modifier && e.key === 'Enter') {
+        e.preventDefault();
+        if (canCheckout) {
+          handleCheckout();
+        }
+        return;
+      }
+      
+      // Cmd/Ctrl + S - Save draft
+      if (modifier && e.key === 's') {
+        e.preventDefault();
+        handleSaveDraft();
+        return;
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, showKeyboardShortcuts, showPaymentModal, showIncompleteWarning, canCheckout, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -363,7 +766,8 @@ export default function TicketPanel({
               size="icon"
               onClick={onClose}
               data-testid="button-close-panel"
-              className="h-9 w-9 hover:bg-destructive/10 hover:text-destructive shrink-0"
+              className="h-9 w-9 hover:bg-destructive/10 hover:text-destructive shrink-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              aria-label="Close checkout panel"
             >
               <X className="h-5 w-5" />
             </Button>
@@ -375,6 +779,49 @@ export default function TicketPanel({
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleSaveDraft}
+                  data-testid="button-save-draft"
+                  className="h-7 w-7 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  disabled={!selectedClient && services.length === 0}
+                  aria-label="Save draft ticket"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">
+                  Save as Draft
+                  <br />
+                  <span className="text-muted-foreground">Cmd/Ctrl + S</span>
+                </p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowKeyboardShortcuts(true)}
+                  data-testid="button-shortcuts"
+                  className="h-7 w-7 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  aria-label="Show keyboard shortcuts"
+                >
+                  <Keyboard className="h-3.5 w-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">
+                  Keyboard Shortcuts
+                  <br />
+                  <span className="text-muted-foreground">Press ?</span>
+                </p>
+              </TooltipContent>
+            </Tooltip>
             <Button
               variant="ghost"
               size="sm"
@@ -391,7 +838,8 @@ export default function TicketPanel({
                   size="icon"
                   onClick={() => setMode(mode === "dock" ? "full" : "dock")}
                   data-testid="button-toggle-mode"
-                  className="hidden md:inline-flex h-7 w-7"
+                  className="hidden md:inline-flex h-7 w-7 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  aria-label={mode === "dock" ? "Expand to full screen" : "Switch to docked view"}
                 >
                   {mode === "dock" ? (
                     <Maximize2 className="h-3.5 w-3.5" />
@@ -411,7 +859,12 @@ export default function TicketPanel({
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden" data-scroll-container>
+        <div 
+          className="flex-1 overflow-hidden" 
+          data-scroll-container
+          role="main"
+          aria-label="Checkout panel content"
+        >
           {mode === "full" && (
             <div className="h-full px-4 lg:px-6">
               <div className={`h-full grid gap-0 lg:gap-0 ${
@@ -494,8 +947,8 @@ export default function TicketPanel({
                     subtotal={subtotal}
                     tax={tax}
                     total={total}
-                    onCheckout={() => setShowPaymentModal(true)}
-                    onSelectClient={setSelectedClient}
+                    onCheckout={handleCheckout}
+                    onSelectClient={handleRemoveClient}
                     onCreateClient={handleCreateClient}
                     onUpdateService={handleUpdateService}
                     onRemoveService={handleRemoveService}
@@ -503,6 +956,7 @@ export default function TicketPanel({
                     onReassignStaff={handleReassignStaff}
                     onAddServiceToStaff={handleAddServiceToStaff}
                     onAddStaff={handleAddStaff}
+                    onDuplicateServices={handleDuplicateServices}
                     onRequestAddStaff={() => setFullPageTab("staff")}
                     activeStaffId={activeStaffId}
                     onSetActiveStaff={setActiveStaffId}
@@ -560,7 +1014,7 @@ export default function TicketPanel({
                   <section>
                     <ClientSelector
                       selectedClient={selectedClient}
-                      onSelectClient={setSelectedClient}
+                      onSelectClient={handleRemoveClient}
                       onCreateClient={handleCreateClient}
                     />
                   </section>
@@ -594,6 +1048,8 @@ export default function TicketPanel({
                           onRemoveStaff={handleRemoveStaff}
                           onAddServiceToStaff={handleAddServiceToStaff}
                           onAddStaff={handleAddStaff}
+                          onDuplicateServices={handleDuplicateServices}
+                          onReassignStaff={handleReassignStaff}
                           activeStaffId={activeStaffId}
                           onSetActiveStaff={setActiveStaffId}
                           assignedStaffIds={assignedStaffIds}
@@ -643,7 +1099,7 @@ export default function TicketPanel({
               <Button
                 className="w-full h-12 text-base font-medium"
                 disabled={!canCheckout}
-                onClick={() => setShowPaymentModal(true)}
+                onClick={handleCheckout}
                 data-testid="button-checkout-footer"
               >
                 {canCheckout
@@ -654,6 +1110,42 @@ export default function TicketPanel({
           </div>
         )}
       </div>
+
+      <AlertDialog open={showIncompleteWarning} onOpenChange={setShowIncompleteWarning}>
+        <AlertDialogContent data-testid="dialog-incomplete-services">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              Incomplete Services
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You have {getIncompleteServices().length} service(s) that are not completed.
+              Would you like to complete all services before checkout?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel 
+              onClick={() => setShowIncompleteWarning(false)}
+              data-testid="button-cancel-checkout"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={handleProceedWithIncomplete}
+              data-testid="button-proceed-incomplete"
+            >
+              Proceed Anyway
+            </Button>
+            <AlertDialogAction
+              onClick={handleCompleteAllAndCheckout}
+              data-testid="button-complete-all-checkout"
+            >
+              Complete All & Checkout
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <PaymentModal
         open={showPaymentModal}
@@ -749,6 +1241,195 @@ export default function TicketPanel({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Discard Ticket Confirmation */}
+      <AlertDialog open={showDiscardTicketConfirm} onOpenChange={setShowDiscardTicketConfirm}>
+        <AlertDialogContent data-testid="dialog-discard-ticket">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              Discard Ticket?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to discard this ticket? {selectedClient && `Client: ${selectedClient.firstName} ${selectedClient.lastName}.`} {services.length > 0 && `${services.length} service(s) will be lost.`} This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-discard">
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={() => {
+                handleSaveDraft();
+                setShowDiscardTicketConfirm(false);
+              }}
+              data-testid="button-save-and-discard"
+            >
+              <Save className="mr-2 h-4 w-4" />
+              Save Draft
+            </Button>
+            <AlertDialogAction
+              onClick={performReset}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-discard"
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Draft Recovery Dialog */}
+      <AlertDialog open={showDraftRecovery} onOpenChange={setShowDraftRecovery}>
+        <AlertDialogContent data-testid="dialog-draft-recovery">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              Draft Found
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              We found a saved draft from {recoveredDraft && new Date(recoveredDraft.timestamp).toLocaleString()}.
+              {recoveredDraft?.selectedClient && ` Client: ${recoveredDraft.selectedClient.firstName} ${recoveredDraft.selectedClient.lastName}.`}
+              {recoveredDraft && recoveredDraft.services.length > 0 && ` ${recoveredDraft.services.length} service(s).`}
+              <br /><br />
+              Would you like to restore it?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              onClick={handleDiscardDraft}
+              data-testid="button-discard-draft"
+            >
+              Discard Draft
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => recoveredDraft && handleLoadDraft(recoveredDraft)}
+              data-testid="button-load-draft"
+            >
+              Restore Draft
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Keyboard Shortcuts Overlay */}
+      <Dialog open={showKeyboardShortcuts} onOpenChange={setShowKeyboardShortcuts}>
+        <DialogContent className="max-w-2xl" data-testid="dialog-keyboard-shortcuts">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Keyboard className="h-5 w-5" />
+              Keyboard Shortcuts
+            </DialogTitle>
+            <DialogDescription>
+              Use these shortcuts to navigate faster
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            {/* General Shortcuts */}
+            <div>
+              <h3 className="text-sm font-semibold mb-3">General</h3>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Show keyboard shortcuts</span>
+                  <Badge variant="outline" className="font-mono">?</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Close modal/panel</span>
+                  <Badge variant="outline" className="font-mono">Esc</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Save as draft</span>
+                  <Badge variant="outline" className="font-mono">⌘ S / Ctrl S</Badge>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Navigation Shortcuts */}
+            <div>
+              <h3 className="text-sm font-semibold mb-3">Navigation</h3>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Quick service search</span>
+                  <Badge variant="outline" className="font-mono">⌘ K / Ctrl K</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Focus client search</span>
+                  <Badge variant="outline" className="font-mono">⌘ F / Ctrl F</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Navigate between elements</span>
+                  <Badge variant="outline" className="font-mono">Tab</Badge>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Actions Shortcuts */}
+            <div>
+              <h3 className="text-sm font-semibold mb-3">Actions</h3>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Proceed to checkout</span>
+                  <Badge variant="outline" className="font-mono">⌘ Enter / Ctrl Enter</Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Remove Client Confirmation */}
+      <AlertDialog open={showRemoveClientConfirm} onOpenChange={setShowRemoveClientConfirm}>
+        <AlertDialogContent data-testid="dialog-remove-client">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              Remove Client?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This ticket has {services.length} service(s). Are you sure you want to remove the client? The services will remain but will be unassigned from the client.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-remove-client">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRemoveClient}
+              data-testid="button-confirm-remove-client"
+            >
+              Remove Client
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Prevent Staff Removal Alert */}
+      <AlertDialog open={showPreventStaffRemoval} onOpenChange={setShowPreventStaffRemoval}>
+        <AlertDialogContent data-testid="dialog-prevent-staff-removal">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              Cannot Remove Staff
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {preventStaffRemovalMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction 
+              onClick={() => setShowPreventStaffRemoval(false)}
+              data-testid="button-ok-prevent-staff-removal"
+            >
+              OK
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

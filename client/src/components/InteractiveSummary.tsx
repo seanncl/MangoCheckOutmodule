@@ -8,13 +8,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { UserPlus, MoreVertical, Percent, DollarSign, Plus } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { UserPlus, MoreVertical, Percent, DollarSign, Plus, Scissors, ShoppingBag, Users, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { TicketService, ServiceStatus } from "./ServiceList";
 import { AnimatePresence, motion } from "framer-motion";
 import ClientSelector, { Client } from "./ClientSelector";
 import { StaffMember } from "./ServiceGrid";
 import StaffGroup from "./StaffGroup";
 import { BulkActionsPopup } from "./BulkActionsPopup";
+import { useToast } from "@/hooks/use-toast";
 
 interface InteractiveSummaryProps {
   selectedClient: Client | null;
@@ -32,6 +43,7 @@ interface InteractiveSummaryProps {
   onReassignStaff?: (serviceIdOrIds: string | string[]) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
   onAddStaff?: (staffId: string, staffName: string) => void;
+  onDuplicateServices?: (serviceIds: string[]) => void;
   onRequestAddStaff?: () => void;
   activeStaffId?: string | null;
   onSetActiveStaff?: (staffId: string | null) => void;
@@ -55,18 +67,27 @@ export default function InteractiveSummary({
   onReassignStaff,
   onAddServiceToStaff,
   onAddStaff,
+  onDuplicateServices,
   onRequestAddStaff,
   activeStaffId,
   onSetActiveStaff,
   assignedStaffIds = new Set(),
   currentTab = "services",
 }: InteractiveSummaryProps) {
+  const { toast } = useToast();
   const [showClientSelector, setShowClientSelector] = useState(false);
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set());
   const servicesContainerRef = useRef<HTMLDivElement>(null);
   const previousServiceCountRef = useRef(-1); // Initialize to -1 to catch first addition
   const previousActiveStaffRef = useRef(activeStaffId);
   const previousActiveStaffServiceCountRef = useRef(0);
+  
+  // Confirmation dialogs
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+  const [pendingBulkDeleteIds, setPendingBulkDeleteIds] = useState<string[]>([]);
+  
+  // Mobile totals collapse state
+  const [isTotalsCollapsed, setIsTotalsCollapsed] = useState(true);
 
   // Auto-scroll when new services are added or active staff changes
   useEffect(() => {
@@ -263,15 +284,9 @@ export default function InteractiveSummary({
   };
 
   const handleDuplicateServices = (serviceIds: string[]) => {
-    console.log(`Duplicating ${serviceIds.length} service(s):`, serviceIds);
-    // TODO: Find each service and create a copy
-    // serviceIds.forEach(id => {
-    //   const service = services.find(s => s.id === id);
-    //   if (service) {
-    //     const duplicate = { ...service, id: generateId() };
-    //     addService(duplicate);
-    //   }
-    // });
+    if (onDuplicateServices) {
+      onDuplicateServices(serviceIds);
+    }
   };
 
   const handleReassignServices = (serviceIdOrIds: string | string[]) => {
@@ -319,8 +334,15 @@ export default function InteractiveSummary({
         }
         break;
       case "remove":
-        selectedServiceIds.forEach(id => onRemoveService(id));
-        handleClearSelection();
+        // Show confirmation for bulk delete
+        if (selectedServiceIds.length > 1) {
+          setPendingBulkDeleteIds(selectedServiceIds);
+          setShowBulkDeleteConfirm(true);
+        } else if (selectedServiceIds.length === 1) {
+          // Single delete, no confirmation needed
+          onRemoveService(selectedServiceIds[0]);
+          handleClearSelection();
+        }
         break;
       case "change_status":
         if (statusValue) {
@@ -332,6 +354,26 @@ export default function InteractiveSummary({
         console.log(`Unknown bulk action ${action} for ${selectedServiceIds.length} services`);
         handleClearSelection();
     }
+  };
+  
+  const handleConfirmBulkDelete = () => {
+    pendingBulkDeleteIds.forEach(id => onRemoveService(id));
+    handleClearSelection();
+    setShowBulkDeleteConfirm(false);
+    setPendingBulkDeleteIds([]);
+  };
+  
+  const handleCheckoutClick = () => {
+    // Validation: prevent checkout if total = $0
+    if (total <= 0) {
+      toast({
+        title: "Cannot Proceed",
+        description: "Total must be greater than $0 to proceed to checkout",
+        variant: "destructive",
+      });
+      return;
+    }
+    onCheckout();
   };
 
   return (
@@ -376,21 +418,31 @@ export default function InteractiveSummary({
         className="flex-1 overflow-y-auto space-y-3 min-h-0"
       >
         {services.length === 0 && assignedStaffIds.size === 0 ? (
-          <Card className="p-8 text-center">
+          <Card className="p-12 text-center">
             {currentTab === "staff" ? (
-              <>
-                <p className="text-sm text-muted-foreground">Select a staff member</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Click on any staff to add them to the ticket
-                </p>
-              </>
+              <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
+                <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Users className="h-8 w-8 text-primary" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-semibold text-lg">Select a Staff Member</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Choose a team member to assign services and start building this ticket
+                  </p>
+                </div>
+              </div>
             ) : (
-              <>
-                <p className="text-sm text-muted-foreground">No services added yet</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Click services to add them to the ticket
-                </p>
-              </>
+              <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
+                <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <ShoppingBag className="h-8 w-8 text-primary" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-semibold text-lg">No Services Yet</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Browse and select services to add them to this ticket
+                  </p>
+                </div>
+              </div>
             )}
           </Card>
         ) : (
@@ -405,11 +457,13 @@ export default function InteractiveSummary({
                 // Check if this staff group has selected services
                 const hasSelectedServices = staffServices.some(s => selectedServices.has(s.id));
                 
+                const isActiveStaff = staffId === activeStaffId;
+                
                 return (
                   <motion.div
                     key={staffId || "unassigned"}
                     data-staff-id={staffId || "unassigned"}
-                    className="relative"
+                    className={`relative ${isActiveStaff ? 'staff-pulse' : ''}`}
                     layout
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -476,10 +530,33 @@ export default function InteractiveSummary({
         )}
       </div>
 
-      {/* Totals Section - Redesigned - Sticky at bottom - Compact */}
+      {/* Totals Section - Redesigned - Sticky at bottom - Compact - Collapsible on Mobile */}
       <div className="flex-shrink-0 border-t pt-3 pb-3 space-y-2 bg-background">
-        {/* Breakdown - Compact */}
-        <div className="space-y-1.5 px-1">
+        {/* Mobile Collapse Toggle - Only visible on mobile */}
+        <button
+          className="md:hidden flex items-center justify-between w-full px-1 py-2 touch-feedback focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
+          onClick={() => setIsTotalsCollapsed(!isTotalsCollapsed)}
+          data-testid="button-toggle-totals"
+          aria-label={isTotalsCollapsed ? "Expand totals breakdown" : "Collapse totals breakdown"}
+          aria-expanded={!isTotalsCollapsed}
+        >
+          <span className="font-semibold text-sm">Total</span>
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-2xl" data-testid="text-to-pay-mobile">
+              ${total.toFixed(2)}
+            </span>
+            {isTotalsCollapsed ? (
+              <ChevronUp className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            )}
+          </div>
+        </button>
+
+        {/* Breakdown - Compact - Collapsible on mobile */}
+        <div className={`space-y-1.5 px-1 ${
+          isTotalsCollapsed ? 'hidden md:block' : 'block'
+        }`}>
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Service Charge</span>
             <span className="text-muted-foreground" data-testid="text-service-charge">
@@ -500,11 +577,11 @@ export default function InteractiveSummary({
           </div>
         </div>
 
-        <Separator />
+        <Separator className={isTotalsCollapsed ? 'hidden md:block' : 'block'} />
 
-        {/* To Pay Section - Compact */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center px-1">
+        {/* To Pay Section - Compact - Always visible on desktop */}
+        <div className={`space-y-2 ${isTotalsCollapsed ? 'hidden md:block' : 'block'}`}>
+          <div className="hidden md:flex justify-between items-center px-1">
             <span className="font-semibold text-sm">Total</span>
             <span className="font-bold text-2xl" data-testid="text-to-pay">
               ${total.toFixed(2)}
@@ -538,8 +615,8 @@ export default function InteractiveSummary({
 
             <Button
               className="flex-1 h-12 text-base font-semibold rounded-xl"
-              onClick={onCheckout}
-              disabled={services.length === 0}
+              onClick={handleCheckoutClick}
+              disabled={services.length === 0 || total <= 0}
               data-testid="button-checkout"
             >
               Continue to Payment
@@ -547,6 +624,39 @@ export default function InteractiveSummary({
           </div>
         </div>
       </div>
+
+      {/* Bulk Delete Confirmation */}
+      <AlertDialog open={showBulkDeleteConfirm} onOpenChange={setShowBulkDeleteConfirm}>
+        <AlertDialogContent data-testid="dialog-bulk-delete">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              Delete Multiple Services?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {pendingBulkDeleteIds.length} service(s)? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              onClick={() => {
+                setShowBulkDeleteConfirm(false);
+                setPendingBulkDeleteIds([]);
+              }}
+              data-testid="button-cancel-bulk-delete"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmBulkDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-bulk-delete"
+            >
+              Delete {pendingBulkDeleteIds.length} Services
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

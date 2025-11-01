@@ -149,8 +149,18 @@ export default function ServiceGrid({ onAddServices, staffMembers = [] }: Servic
       {/* Scrollable Service List */}
       <div className="flex-1 overflow-y-auto min-h-0">
         {filteredServices.length === 0 ? (
-          <Card className="p-6 text-center">
-            <p className="text-sm text-muted-foreground">No services found</p>
+          <Card className="p-12 text-center">
+            <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
+              <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+                <Search className="h-8 w-8 text-primary" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-semibold text-lg">No Services Found</h3>
+                <p className="text-sm text-muted-foreground">
+                  {searchQuery ? `No results for "${searchQuery}"` : "Try selecting a different category"}
+                </p>
+              </div>
+            </div>
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2 pb-4">

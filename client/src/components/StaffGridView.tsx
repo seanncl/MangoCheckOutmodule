@@ -56,8 +56,18 @@ export default function StaffGridView({
       )}
       <div className="flex-1 overflow-y-auto">
         {staffMembers.length === 0 ? (
-          <Card className="p-8 text-center">
-            <p className="text-sm text-muted-foreground">No staff members available</p>
+          <Card className="p-12 text-center">
+            <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
+              <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+                <User className="h-8 w-8 text-primary" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-semibold text-lg">No Staff Available</h3>
+                <p className="text-sm text-muted-foreground">
+                  Add team members to assign services and manage appointments efficiently.
+                </p>
+              </div>
+            </div>
           </Card>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pb-4">

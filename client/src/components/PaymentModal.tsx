@@ -43,7 +43,7 @@ interface PaymentModalProps {
     tip: number;
     tipDistribution?: TipDistribution[];
   }) => void;
-  staffMembers?: { id: string; name: string }[];
+  staffMembers?: { id: string; name: string; serviceTotal?: number }[];
 }
 
 const TIP_PERCENTAGES = [15, 18, 20, 25];
@@ -61,6 +61,10 @@ export default function PaymentModal({
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [currentMethod, setCurrentMethod] = useState<"card" | "cash" | "gift_card" | "custom">("card");
   const [cashTendered, setCashTendered] = useState("");
+  const [customPaymentName, setCustomPaymentName] = useState("");
+  const [showTipDistribution, setShowTipDistribution] = useState(false);
+  const [tipDistribution, setTipDistribution] = useState<TipDistribution[]>([]);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const tipAmount = tipPercentage
     ? (total * tipPercentage) / 100
@@ -105,30 +109,47 @@ export default function PaymentModal({
         newPayment.tendered = tenderedAmount;
       }
       
+      // For custom, store the custom name
+      if (currentMethod === "custom" && customPaymentName.trim()) {
+        newPayment.customName = customPaymentName.trim();
+      }
+      
       setPaymentMethods([...paymentMethods, newPayment]);
       setCashTendered("");
-      console.log("Payment method added:", { type: currentMethod, amount: paymentAmount, tendered: tenderedAmount });
+      setCustomPaymentName("");
+      console.log("Payment method added:", { type: currentMethod, amount: paymentAmount, tendered: tenderedAmount, customName: newPayment.customName });
     }
   };
 
   const handleComplete = () => {
     if (remaining <= 0.01) {
-      onComplete({
-        methods: paymentMethods,
-        tip: tipAmount,
-      });
-      // Reset state for next use
-      setStep("method");
-      setPaymentMethods([]);
-      setCashTendered("");
-      setTipPercentage(20);
-      setCustomTip("");
-      console.log("Payment completed:", { 
-        methods: paymentMethods, 
-        tip: tipAmount,
-        totalCashTendered,
-        changeToReturn: totalChangeToReturn 
-      });
+      // Show success animation
+      setShowSuccess(true);
+      
+      // Wait for animation to complete before calling onComplete
+      setTimeout(() => {
+        onComplete({
+          methods: paymentMethods,
+          tip: tipAmount,
+          tipDistribution: showTipDistribution && tipDistribution.length > 0 ? tipDistribution : undefined,
+        });
+        // Reset state for next use
+        setStep("method");
+        setPaymentMethods([]);
+        setCashTendered("");
+        setTipPercentage(20);
+        setCustomTip("");
+        setShowTipDistribution(false);
+        setTipDistribution([]);
+        setShowSuccess(false);
+        console.log("Payment completed:", { 
+          methods: paymentMethods, 
+          tip: tipAmount,
+          tipDistribution: showTipDistribution ? tipDistribution : undefined,
+          totalCashTendered,
+          changeToReturn: totalChangeToReturn 
+        });
+      }, 800);
     }
   };
 
@@ -142,6 +163,43 @@ export default function PaymentModal({
     setCustomTip(value);
     setTipPercentage(null);
     console.log("Custom tip entered:", value);
+  };
+
+  // Auto-distribute tip based on service revenue per staff
+  const handleAutoDistributeTip = () => {
+    if (tipAmount <= 0 || staffMembers.length === 0) return;
+    
+    const totalServiceRevenue = staffMembers.reduce((sum, s) => sum + (s.serviceTotal || 0), 0);
+    
+    if (totalServiceRevenue === 0) {
+      // Equal split if no service totals
+      handleEqualSplitTip();
+      return;
+    }
+    
+    const distribution = staffMembers.map(staff => ({
+      staffId: staff.id,
+      staffName: staff.name,
+      amount: (tipAmount * (staff.serviceTotal || 0)) / totalServiceRevenue
+    }));
+    
+    setTipDistribution(distribution);
+    setShowTipDistribution(true);
+  };
+
+  // Equal split tip among all staff
+  const handleEqualSplitTip = () => {
+    if (tipAmount <= 0 || staffMembers.length === 0) return;
+    
+    const amountPerStaff = tipAmount / staffMembers.length;
+    const distribution = staffMembers.map(staff => ({
+      staffId: staff.id,
+      staffName: staff.name,
+      amount: amountPerStaff
+    }));
+    
+    setTipDistribution(distribution);
+    setShowTipDistribution(true);
   };
 
   const PAYMENT_METHODS = [
@@ -165,12 +223,27 @@ export default function PaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto relative">
         <DialogHeader>
           <DialogTitle className="text-xl">
             {step === "method" ? "Select payment" : "Payment details"}
           </DialogTitle>
         </DialogHeader>
+
+        {/* Success Animation Overlay */}
+        {showSuccess && (
+          <div className="absolute inset-0 bg-background/95 flex items-center justify-center z-50 rounded-lg">
+            <div className="flex flex-col items-center gap-4">
+              <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center checkmark-animate">
+                <Check className="h-10 w-10 text-primary checkmark-icon" />
+              </div>
+              <div className="text-center">
+                <h3 className="text-lg font-semibold mb-1">Payment Complete!</h3>
+                <p className="text-sm text-muted-foreground">Processing your payment...</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-6">
           {step === "method" ? (
@@ -278,18 +351,96 @@ export default function PaymentModal({
                   className="mt-2"
                   data-testid="input-custom-tip"
                 />
+                
+                {/* Tip Distribution for Multiple Staff */}
+                {staffMembers.length > 1 && tipAmount > 0 && (
+                  <div className="mt-3 space-y-2">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleAutoDistributeTip}
+                        className="flex-1"
+                        data-testid="button-auto-distribute-tip"
+                      >
+                        Auto-Distribute
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleEqualSplitTip}
+                        className="flex-1"
+                        data-testid="button-equal-split-tip"
+                      >
+                        Split Equally
+                      </Button>
+                    </div>
+                    
+                    {showTipDistribution && tipDistribution.length > 0 && (
+                      <Card className="p-3 bg-green-500/5 border-green-500/20">
+                        <div className="text-xs font-medium text-muted-foreground mb-2">Tip Distribution</div>
+                        <div className="space-y-1">
+                          {tipDistribution.map((dist, idx) => (
+                            <div key={idx} className="flex justify-between text-sm">
+                              <span>{dist.staffName}</span>
+                              <span className="font-semibold text-green-600 dark:text-green-500">
+                                ${dist.amount.toFixed(2)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </Card>
+                    )}
+                  </div>
+                )}
               </div>
 
               <Separator />
 
-              {/* Remaining Balance */}
+              {/* Payment Progress Bar */}
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Payment Progress</span>
+                  <span className="font-medium">
+                    ${amountPaid.toFixed(2)} / ${totalWithTip.toFixed(2)}
+                  </span>
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-primary transition-all duration-300"
+                    style={{ width: `${Math.min((amountPaid / totalWithTip) * 100, 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Remaining Balance - Prominent */}
               {remaining > 0.01 && (
-                <Card className="p-4 bg-primary/5 border-primary/20">
+                <Card className="p-6 bg-primary/10 border-primary/30">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium">Remaining</span>
-                    <span className="text-2xl font-bold text-primary" data-testid="text-remaining">
-                      ${remaining.toFixed(2)}
-                    </span>
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-1">Remaining Balance</p>
+                      <p className="text-3xl font-bold text-primary" data-testid="text-remaining">
+                        ${remaining.toFixed(2)}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="text-base px-3 py-1">
+                      {((remaining / totalWithTip) * 100).toFixed(0)}% left
+                    </Badge>
+                  </div>
+                </Card>
+              )}
+
+              {/* Paid in Full - Success Message */}
+              {remaining <= 0.01 && amountPaid > 0 && (
+                <Card className="p-6 bg-green-500/10 border-green-500/30">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                      <Check className="h-6 w-6 text-green-600 dark:text-green-500" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-green-600 dark:text-green-500">Payment Complete</p>
+                      <p className="text-sm text-muted-foreground">Ready to finalize transaction</p>
+                    </div>
                   </div>
                 </Card>
               )}
@@ -374,36 +525,58 @@ export default function PaymentModal({
               )}
 
               {currentMethod === "custom" && (
-                <Button
-                  className="w-full h-12 text-base"
-                  onClick={() => handleAddPayment(remaining)}
-                  disabled={remaining <= 0}
-                  data-testid="button-add-custom"
-                >
-                  <DollarSign className="h-4 w-4 mr-2" />
-                  Charge ${remaining.toFixed(2)}
-                </Button>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Payment Method Name</label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., Venmo, Check, PayPal"
+                      value={customPaymentName}
+                      onChange={(e) => setCustomPaymentName(e.target.value)}
+                      className="text-base h-12"
+                      data-testid="input-custom-payment-name"
+                    />
+                  </div>
+                  <Button
+                    className="w-full h-12 text-base"
+                    onClick={() => handleAddPayment(remaining)}
+                    disabled={remaining <= 0 || !customPaymentName.trim()}
+                    data-testid="button-add-custom"
+                  >
+                    <DollarSign className="h-4 w-4 mr-2" />
+                    Add {customPaymentName.trim() || "Custom"} Payment - ${remaining.toFixed(2)}
+                  </Button>
+                </div>
               )}
 
               {/* Payment Summary */}
               {paymentMethods.length > 0 && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Payments Applied</label>
+                  <div className="flex justify-between items-center">
+                    <label className="text-sm font-medium">Payments Applied</label>
+                    <span className="text-sm text-muted-foreground">{paymentMethods.length} method{paymentMethods.length > 1 ? 's' : ''}</span>
+                  </div>
                   {paymentMethods.map((method, index) => (
-                    <Card key={index} className="p-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    <Card key={index} className="p-3 flex items-center justify-between hover-elevate">
+                      <div className="flex items-center gap-3">
                         <Badge variant="secondary" className="capitalize">
-                          {method.type.replace('_', ' ')}
+                          {method.customName || method.type.replace('_', ' ')}
                         </Badge>
-                        <span className="font-medium">${method.amount.toFixed(2)}</span>
+                        <span className="font-semibold text-base">${method.amount.toFixed(2)}</span>
+                        {method.type === "cash" && method.tendered && (
+                          <span className="text-xs text-muted-foreground">
+                            (Tendered: ${method.tendered.toFixed(2)})
+                          </span>
+                        )}
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                         onClick={() =>
                           setPaymentMethods(paymentMethods.filter((_, i) => i !== index))
                         }
+                        aria-label={`Remove ${method.customName || method.type.replace('_', ' ')} payment`}
                         data-testid={`button-remove-payment-${index}`}
                       >
                         <X className="h-4 w-4" />

@@ -47,8 +47,10 @@ interface ServiceListGroupedProps {
   onUpdateService: (serviceId: string, updates: Partial<TicketService>) => void;
   onRemoveService: (serviceId: string) => void;
   onRemoveStaff?: (staffId: string) => void;
+  onReassignStaff?: (serviceIdOrIds: string | string[]) => void;
   onAddServiceToStaff?: (staffId: string, staffName: string) => void;
   onAddStaff?: (staffId: string, staffName: string) => void;
+  onDuplicateServices?: (serviceIds: string[]) => void;
   activeStaffId?: string | null;
   onSetActiveStaff?: (staffId: string | null) => void;
   assignedStaffIds?: Set<string>;
@@ -83,8 +85,10 @@ export default function ServiceListGrouped({
   onUpdateService,
   onRemoveService,
   onRemoveStaff,
+  onReassignStaff,
   onAddServiceToStaff,
   onAddStaff,
+  onDuplicateServices,
   activeStaffId,
   onSetActiveStaff,
   assignedStaffIds = new Set(),

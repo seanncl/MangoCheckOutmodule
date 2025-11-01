@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import {
   DialogTitle,
   DialogClose,
 } from "@/components/ui/dialog";
-import { Search, User, Plus, AlertTriangle, ChevronDown, UserCircle, Trash2, RefreshCw, X } from "lucide-react";
+import { Search, User, Plus, AlertTriangle, ChevronDown, UserCircle, Trash2, RefreshCw, X, Edit2, Save } from "lucide-react";
 
 export interface Client {
   id: string;
@@ -56,6 +56,32 @@ const MOCK_CLIENTS: Client[] = [
   },
 ];
 
+// LocalStorage utilities for recent clients
+const RECENT_CLIENTS_KEY = "mango_pos_recent_clients";
+const MAX_RECENT_CLIENTS = 10;
+
+const getRecentClients = (): Client[] => {
+  try {
+    const stored = localStorage.getItem(RECENT_CLIENTS_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveRecentClient = (client: Client) => {
+  try {
+    const recent = getRecentClients();
+    // Remove if already exists
+    const filtered = recent.filter((c) => c.id !== client.id);
+    // Add to front
+    const updated = [client, ...filtered].slice(0, MAX_RECENT_CLIENTS);
+    localStorage.setItem(RECENT_CLIENTS_KEY, JSON.stringify(updated));
+  } catch (error) {
+    console.error("Failed to save recent client:", error);
+  }
+};
+
 export default function ClientSelector({
   selectedClient,
   onSelectClient,
@@ -63,14 +89,33 @@ export default function ClientSelector({
   inDialog = false,
 }: ClientSelectorProps) {
   const [searchValue, setSearchValue] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showNewClientForm, setShowNewClientForm] = useState(false);
   const [showClientProfile, setShowClientProfile] = useState(false);
   const [showClientSelector, setShowClientSelector] = useState(false);
+  const [recentClients, setRecentClients] = useState<Client[]>([]);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [editedClient, setEditedClient] = useState<Partial<Client>>({});
+  const clientListRef = useRef<HTMLDivElement>(null);
   const [newClient, setNewClient] = useState({
     firstName: "",
     lastName: "",
     phone: "",
   });
+
+  // Load recent clients on mount
+  useEffect(() => {
+    setRecentClients(getRecentClients());
+  }, []);
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchValue);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchValue]);
 
   const handleCreateClient = () => {
     if (newClient.firstName && newClient.lastName && newClient.phone) {
@@ -80,13 +125,84 @@ export default function ClientSelector({
     }
   };
 
+  const handleSelectClient = (client: Client | null) => {
+    if (client && client.id) {
+      saveRecentClient(client);
+      setRecentClients(getRecentClients());
+    }
+    onSelectClient(client);
+    setSelectedIndex(-1);
+  };
+
+  const handleWalkInClient = () => {
+    const walkInClient: Client = {
+      id: "walk-in-" + Date.now(),
+      firstName: "Walk-in",
+      lastName: "Customer",
+      phone: "",
+    };
+    handleSelectClient(walkInClient);
+  };
+
+  const handleSaveEdit = () => {
+    if (selectedClient && editedClient.firstName && editedClient.lastName && editedClient.phone) {
+      const updatedClient = { ...selectedClient, ...editedClient };
+      handleSelectClient(updatedClient);
+      setIsEditMode(false);
+      setEditedClient({});
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+    setEditedClient({});
+  };
+
   const filteredClients = MOCK_CLIENTS.filter((client) => {
-    const searchLower = searchValue.toLowerCase();
+    const searchLower = debouncedSearch.toLowerCase();
     const fullName = `${client.firstName} ${client.lastName}`.toLowerCase();
     const phone = client.phone.toLowerCase();
     const email = client.email?.toLowerCase() || "";
     return fullName.includes(searchLower) || phone.includes(searchLower) || email.includes(searchLower);
   });
+
+  // Combine filtered clients with recent clients for display
+  const getDisplayClients = () => {
+    if (debouncedSearch) {
+      return filteredClients;
+    }
+    
+    // Show recent clients when not searching
+    const recentIds = recentClients.map(c => c.id);
+    const otherClients = MOCK_CLIENTS.filter(c => !recentIds.includes(c.id));
+    return { recent: recentClients.slice(0, 5), other: otherClients };
+  };
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!showClientSelector || showNewClientForm) return;
+
+      const allClients = debouncedSearch ? filteredClients : [...(getDisplayClients().recent || []), ...(getDisplayClients().other || [])];
+      
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelectedIndex((prev) => (prev < allClients.length - 1 ? prev + 1 : prev));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
+      } else if (e.key === "Enter" && selectedIndex >= 0) {
+        e.preventDefault();
+        handleSelectClient(allClients[selectedIndex]);
+        setShowClientSelector(false);
+      }
+    };
+
+    if (showClientSelector) {
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [showClientSelector, showNewClientForm, selectedIndex, filteredClients, debouncedSearch]);
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -110,56 +226,147 @@ export default function ClientSelector({
     return (
       <>
         <Card className="p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <h2 className="text-2xl font-semibold mb-1" data-testid="text-client-name">
-                {selectedClient.firstName} {selectedClient.lastName}
-              </h2>
-              <p className="text-base text-muted-foreground mb-4" data-testid="text-client-email">
-                {selectedClient.email || selectedClient.phone}
-              </p>
-              
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  className="rounded-full" 
-                  onClick={() => setShowClientProfile(true)}
-                  data-testid="button-view-profile"
+          {isEditMode ? (
+            // Edit Mode
+            <div className="space-y-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">Edit Client</h3>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">First Name</label>
+                  <Input
+                    value={editedClient.firstName ?? selectedClient.firstName}
+                    onChange={(e) => setEditedClient({ ...editedClient, firstName: e.target.value })}
+                    placeholder="First name"
+                    data-testid="input-edit-first-name"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Last Name</label>
+                  <Input
+                    value={editedClient.lastName ?? selectedClient.lastName}
+                    onChange={(e) => setEditedClient({ ...editedClient, lastName: e.target.value })}
+                    placeholder="Last name"
+                    data-testid="input-edit-last-name"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Phone</label>
+                  <Input
+                    value={editedClient.phone ?? selectedClient.phone}
+                    onChange={(e) => setEditedClient({ ...editedClient, phone: e.target.value })}
+                    placeholder="Phone number"
+                    data-testid="input-edit-phone"
+                  />
+                </div>
+                {selectedClient.email !== undefined && (
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Email</label>
+                    <Input
+                      value={editedClient.email ?? selectedClient.email ?? ""}
+                      onChange={(e) => setEditedClient({ ...editedClient, email: e.target.value })}
+                      placeholder="Email address"
+                      data-testid="input-edit-email"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Button
+                  onClick={handleSaveEdit}
+                  className="flex-1"
+                  disabled={
+                    !editedClient.firstName && !selectedClient.firstName ||
+                    !editedClient.lastName && !selectedClient.lastName ||
+                    !editedClient.phone && !selectedClient.phone
+                  }
+                  data-testid="button-save-edit"
                 >
-                  <UserCircle className="mr-2 h-4 w-4" />
-                  View Profile
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Changes
                 </Button>
-                
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="rounded-full" data-testid="button-client-actions">
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Change Client
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Remove
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <Button
+                  variant="outline"
+                  onClick={handleCancelEdit}
+                  data-testid="button-cancel-edit"
+                >
+                  Cancel
+                </Button>
               </div>
             </div>
-            
-            <Avatar 
-              className="h-20 w-20 flex-shrink-0 cursor-pointer hover-elevate active-elevate-2" 
-              onClick={() => setShowClientProfile(true)}
-            >
-              <AvatarImage src="" />
-              <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
-                {getInitials(selectedClient.firstName, selectedClient.lastName)}
-              </AvatarFallback>
-            </Avatar>
-          </div>
+          ) : (
+            // View Mode
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1 min-w-0">
+                <h2 className="text-2xl font-semibold mb-1" data-testid="text-client-name">
+                  {selectedClient.firstName} {selectedClient.lastName}
+                </h2>
+                <p className="text-base text-muted-foreground mb-4" data-testid="text-client-email">
+                  {selectedClient.email || selectedClient.phone}
+                </p>
+                
+                <div className="flex gap-2 flex-wrap">
+                  <Button 
+                    variant="outline" 
+                    className="rounded-full" 
+                    onClick={() => setShowClientProfile(true)}
+                    data-testid="button-view-profile"
+                  >
+                    <UserCircle className="mr-2 h-4 w-4" />
+                    View Profile
+                  </Button>
+
+                  <Button 
+                    variant="outline" 
+                    className="rounded-full" 
+                    onClick={() => {
+                      setIsEditMode(true);
+                      setEditedClient({
+                        firstName: selectedClient.firstName,
+                        lastName: selectedClient.lastName,
+                        phone: selectedClient.phone,
+                        email: selectedClient.email,
+                      });
+                    }}
+                    data-testid="button-quick-edit"
+                  >
+                    <Edit2 className="mr-2 h-4 w-4" />
+                    Quick Edit
+                  </Button>
+                  
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon" className="rounded-full" data-testid="button-client-actions">
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onClick={() => onSelectClient(null)} data-testid="action-change-client">
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Change Client
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onSelectClient(null)} className="text-destructive" data-testid="action-remove-client">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Remove
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+              
+              <Avatar 
+                className="h-20 w-20 flex-shrink-0 cursor-pointer hover-elevate active-elevate-2" 
+                onClick={() => setShowClientProfile(true)}
+                data-testid="avatar-client"
+              >
+                <AvatarImage src="" />
+                <AvatarFallback className="bg-primary/10 text-primary text-2xl font-medium">
+                  {getInitials(selectedClient.firstName, selectedClient.lastName)}
+                </AvatarFallback>
+              </Avatar>
+            </div>
+          )}
 
           {selectedClient.allergies && selectedClient.allergies.length > 0 && (
             <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md flex items-start gap-2">
@@ -414,8 +621,32 @@ export default function ClientSelector({
       );
     }
 
+    const displayClients = getDisplayClients();
+    const hasRecentClients = !debouncedSearch && Array.isArray(displayClients.recent) && displayClients.recent.length > 0;
+
     return (
       <div className="space-y-4">
+        {/* Walk-in Button - Prominent at top */}
+        <Button
+          variant="default"
+          size="lg"
+          className="w-full h-14"
+          onClick={() => handleSelectClient(null)}
+          data-testid="button-walk-in-primary"
+        >
+          <User className="mr-2 h-5 w-5" />
+          Walk-in Client
+        </Button>
+
+        <Separator />
+
+        {/* Empty State / Helper Text */}
+        {!debouncedSearch && (
+          <p className="text-sm text-muted-foreground text-center" data-testid="text-empty-state">
+            No client? Continue as walk-in
+          </p>
+        )}
+
         {/* Search Input */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -428,74 +659,136 @@ export default function ClientSelector({
           />
         </div>
 
-        {/* Action Cards */}
-        <div className="space-y-2">
-          <Card
-            className="p-4 hover-elevate active-elevate-2 cursor-pointer"
-            onClick={() => setShowNewClientForm(true)}
-            data-testid="option-new-client"
-          >
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Plus className="h-5 w-5 text-primary" />
-              </div>
-              <span className="font-medium">Add new client</span>
-            </div>
-          </Card>
-
-          <Card
-            className="p-4 hover-elevate active-elevate-2 cursor-pointer"
-            onClick={() => onSelectClient(null)}
-            data-testid="option-walk-in"
-          >
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <User className="h-5 w-5 text-primary" />
-              </div>
-              <span className="font-medium">Walk-In</span>
-            </div>
-          </Card>
-        </div>
-
-        {/* Client List */}
-        {filteredClients.length > 0 && (
+        {/* Recent Clients Section */}
+        {hasRecentClients && (
           <>
-            <Separator />
-            <div className="space-y-1">
-              {filteredClients.map((client) => (
-                <Card
-                  key={client.id}
-                  className="p-4 hover-elevate active-elevate-2 cursor-pointer"
-                  onClick={() => onSelectClient(client)}
-                  data-testid={`client-option-${client.id}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-12 w-12 flex-shrink-0">
-                      <AvatarImage src="" />
-                      <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                        {getInitials(client.firstName, client.lastName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium text-base">
-                        {client.firstName} {client.lastName}
-                      </h3>
-                      <div className="flex flex-col gap-0.5 mt-0.5">
-                        <p className="text-sm text-muted-foreground">{client.phone}</p>
-                        {client.email && (
-                          <p className="text-sm text-muted-foreground">{client.email}</p>
-                        )}
+            <div>
+              <h3 className="text-sm font-medium mb-2" data-testid="heading-recent-clients">Recent Clients</h3>
+              <div className="space-y-1" ref={clientListRef}>
+                {displayClients.recent.map((client, index) => (
+                  <Card
+                    key={client.id}
+                    className={`p-4 hover-elevate active-elevate-2 cursor-pointer ${selectedIndex === index ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => handleSelectClient(client)}
+                    data-testid={`client-recent-${client.id}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-12 w-12 flex-shrink-0">
+                        <AvatarImage src="" />
+                        <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                          {getInitials(client.firstName, client.lastName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-base">
+                          {client.firstName} {client.lastName}
+                        </h3>
+                        <div className="flex flex-col gap-0.5 mt-0.5">
+                          <p className="text-sm text-muted-foreground">{client.phone}</p>
+                          {client.email && (
+                            <p className="text-sm text-muted-foreground">{client.email}</p>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Action Card - Add New Client */}
+        <Card
+          className="p-4 hover-elevate active-elevate-2 cursor-pointer border-dashed"
+          onClick={() => setShowNewClientForm(true)}
+          data-testid="option-new-client"
+        >
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Plus className="h-5 w-5 text-primary" />
+            </div>
+            <span className="font-medium">Add new client</span>
+          </div>
+        </Card>
+
+        {/* Empty State when search returns no results */}
+        {debouncedSearch && filteredClients.length === 0 && (
+          <>
+            <Separator />
+            <Card className="p-8 text-center">
+              <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
+                <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <UserCircle className="h-8 w-8 text-primary" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-semibold text-lg">No Clients Found</h3>
+                  <p className="text-sm text-muted-foreground">
+                    No clients match "{debouncedSearch}". Try a different search or add them as a new client.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          </>
+        )}
+
+        {/* All Clients List (when searching or if no recent) */}
+        {(debouncedSearch ? filteredClients.length > 0 : displayClients.other && displayClients.other.length > 0) && (
+          <>
+            <Separator />
+            <div>
+              {debouncedSearch && (
+                <h3 className="text-sm font-medium mb-2" data-testid="heading-search-results">
+                  Search Results
+                </h3>
+              )}
+              {!debouncedSearch && displayClients.other && displayClients.other.length > 0 && (
+                <h3 className="text-sm font-medium mb-2" data-testid="heading-all-clients">
+                  All Clients
+                </h3>
+              )}
+              <div className="space-y-1">
+                {(debouncedSearch ? filteredClients : displayClients.other || []).map((client, index) => {
+                  const adjustedIndex = hasRecentClients ? index + displayClients.recent!.length : index;
+                  return (
+                    <Card
+                      key={client.id}
+                      className={`p-4 hover-elevate active-elevate-2 cursor-pointer ${selectedIndex === adjustedIndex ? 'ring-2 ring-primary' : ''}`}
+                      onClick={() => handleSelectClient(client)}
+                      data-testid={`client-option-${client.id}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-12 w-12 flex-shrink-0">
+                          <AvatarImage src="" />
+                          <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                            {getInitials(client.firstName, client.lastName)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-medium text-base">
+                            {client.firstName} {client.lastName}
+                          </h3>
+                          <div className="flex flex-col gap-0.5 mt-0.5">
+                            <p className="text-sm text-muted-foreground">{client.phone}</p>
+                            {client.email && (
+                              <p className="text-sm text-muted-foreground">{client.email}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
             </div>
           </>
         )}
       </div>
     );
   }
+
+  const displayClientsForDialog = getDisplayClients();
+  const hasRecentClientsInDialog = !debouncedSearch && Array.isArray(displayClientsForDialog.recent) && displayClientsForDialog.recent.length > 0;
 
   return (
     <>
@@ -518,6 +811,7 @@ export default function ClientSelector({
           setShowNewClientForm(false);
           setNewClient({ firstName: "", lastName: "", phone: "" });
           setSearchValue("");
+          setSelectedIndex(-1);
         }
       }}>
         <DialogContent className="max-w-full sm:max-w-md max-h-[85vh] overflow-y-auto">
@@ -529,8 +823,8 @@ export default function ClientSelector({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
-                aria-label="Close"
+                className="h-8 w-8 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                aria-label="Close client selector"
                 data-testid="button-close-client-dialog"
               >
                 <X className="h-4 w-4" />
@@ -616,6 +910,30 @@ export default function ClientSelector({
               </div>
             ) : (
               <div className="space-y-4">
+                {/* Walk-in Button - Prominent at top */}
+                <Button
+                  variant="default"
+                  size="lg"
+                  className="w-full h-14"
+                  onClick={() => {
+                    handleWalkInClient();
+                    setShowClientSelector(false);
+                  }}
+                  data-testid="button-walk-in-primary"
+                >
+                  <User className="mr-2 h-5 w-5" />
+                  Walk-in Client
+                </Button>
+
+                <Separator />
+
+                {/* Empty State / Helper Text */}
+                {!debouncedSearch && (
+                  <p className="text-sm text-muted-foreground text-center" data-testid="text-empty-state">
+                    No client? Continue as walk-in
+                  </p>
+                )}
+
                 {/* Search Input */}
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -628,75 +946,115 @@ export default function ClientSelector({
                   />
                 </div>
 
-                {/* Action Cards */}
-                <div className="space-y-2">
-                  <Card
-                    className="p-4 hover-elevate active-elevate-2 cursor-pointer"
-                    onClick={() => setShowNewClientForm(true)}
-                    data-testid="option-new-client"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <Plus className="h-5 w-5 text-primary" />
-                      </div>
-                      <span className="font-medium">Add new client</span>
-                    </div>
-                  </Card>
-
-                  <Card
-                    className="p-4 hover-elevate active-elevate-2 cursor-pointer"
-                    onClick={() => {
-                      onSelectClient(null);
-                      setShowClientSelector(false);
-                    }}
-                    data-testid="option-walk-in"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <User className="h-5 w-5 text-primary" />
-                      </div>
-                      <span className="font-medium">Walk-In</span>
-                    </div>
-                  </Card>
-                </div>
-
-                {/* Client List */}
-                {filteredClients.length > 0 && (
+                {/* Recent Clients Section */}
+                {hasRecentClientsInDialog && (
                   <>
-                    <Separator />
-                    <div className="space-y-1">
-                      {filteredClients.map((client) => (
-                        <Card
-                          key={client.id}
-                          className="p-4 hover-elevate active-elevate-2 cursor-pointer"
-                          onClick={() => {
-                            onSelectClient(client);
-                            setShowClientSelector(false);
-                            setSearchValue("");
-                          }}
-                          data-testid={`client-option-${client.id}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-12 w-12 flex-shrink-0">
-                              <AvatarImage src="" />
-                              <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                                {getInitials(client.firstName, client.lastName)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="font-medium text-base">
-                                {client.firstName} {client.lastName}
-                              </h3>
-                              <div className="flex flex-col gap-0.5 mt-0.5">
-                                <p className="text-sm text-muted-foreground">{client.phone}</p>
-                                {client.email && (
-                                  <p className="text-sm text-muted-foreground">{client.email}</p>
-                                )}
+                    <div>
+                      <h3 className="text-sm font-medium mb-2" data-testid="heading-recent-clients">Recent Clients</h3>
+                      <div className="space-y-1">
+                        {displayClientsForDialog.recent.map((client, index) => (
+                          <Card
+                            key={client.id}
+                            className={`p-4 hover-elevate active-elevate-2 cursor-pointer ${selectedIndex === index ? 'ring-2 ring-primary' : ''}`}
+                            onClick={() => {
+                              handleSelectClient(client);
+                              setShowClientSelector(false);
+                              setSearchValue("");
+                            }}
+                            data-testid={`client-recent-${client.id}`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-12 w-12 flex-shrink-0">
+                                <AvatarImage src="" />
+                                <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                                  {getInitials(client.firstName, client.lastName)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 min-w-0">
+                                <h3 className="font-medium text-base">
+                                  {client.firstName} {client.lastName}
+                                </h3>
+                                <div className="flex flex-col gap-0.5 mt-0.5">
+                                  <p className="text-sm text-muted-foreground">{client.phone}</p>
+                                  {client.email && (
+                                    <p className="text-sm text-muted-foreground">{client.email}</p>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </Card>
-                      ))}
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Action Card - Add New Client */}
+                <Card
+                  className="p-4 hover-elevate active-elevate-2 cursor-pointer border-dashed"
+                  onClick={() => setShowNewClientForm(true)}
+                  data-testid="option-new-client"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Plus className="h-5 w-5 text-primary" />
+                    </div>
+                    <span className="font-medium">Add new client</span>
+                  </div>
+                </Card>
+
+                {/* All Clients List (when searching or if no recent) */}
+                {(debouncedSearch ? filteredClients.length > 0 : displayClientsForDialog.other && displayClientsForDialog.other.length > 0) && (
+                  <>
+                    <Separator />
+                    <div>
+                      {debouncedSearch && (
+                        <h3 className="text-sm font-medium mb-2" data-testid="heading-search-results">
+                          Search Results
+                        </h3>
+                      )}
+                      {!debouncedSearch && displayClientsForDialog.other && displayClientsForDialog.other.length > 0 && (
+                        <h3 className="text-sm font-medium mb-2" data-testid="heading-all-clients">
+                          All Clients
+                        </h3>
+                      )}
+                      <div className="space-y-1">
+                        {(debouncedSearch ? filteredClients : displayClientsForDialog.other || []).map((client, index) => {
+                          const adjustedIndex = hasRecentClientsInDialog ? index + displayClientsForDialog.recent!.length : index;
+                          return (
+                            <Card
+                              key={client.id}
+                              className={`p-4 hover-elevate active-elevate-2 cursor-pointer ${selectedIndex === adjustedIndex ? 'ring-2 ring-primary' : ''}`}
+                              onClick={() => {
+                                handleSelectClient(client);
+                                setShowClientSelector(false);
+                                setSearchValue("");
+                              }}
+                              data-testid={`client-option-${client.id}`}
+                            >
+                              <div className="flex items-center gap-3">
+                                <Avatar className="h-12 w-12 flex-shrink-0">
+                                  <AvatarImage src="" />
+                                  <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                                    {getInitials(client.firstName, client.lastName)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0">
+                                  <h3 className="font-medium text-base">
+                                    {client.firstName} {client.lastName}
+                                  </h3>
+                                  <div className="flex flex-col gap-0.5 mt-0.5">
+                                    <p className="text-sm text-muted-foreground">{client.phone}</p>
+                                    {client.email && (
+                                      <p className="text-sm text-muted-foreground">{client.email}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </Card>
+                          );
+                        })}
+                      </div>
                     </div>
                   </>
                 )}

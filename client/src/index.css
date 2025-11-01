@@ -325,4 +325,260 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Pulse animation for active staff highlighting */
+  @keyframes staff-pulse {
+    0%, 100% {
+      background-color: transparent;
+    }
+    50% {
+      background-color: hsl(var(--primary) / 0.08);
+    }
+  }
+
+  .staff-pulse {
+    animation: staff-pulse 1.5s ease-in-out 2;
+  }
+
+  /* Success checkmark animation */
+  @keyframes checkmark-scale {
+    0% {
+      transform: scale(0) rotate(-45deg);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1.1) rotate(-45deg);
+    }
+    100% {
+      transform: scale(1) rotate(-45deg);
+      opacity: 1;
+    }
+  }
+
+  @keyframes checkmark-circle {
+    0% {
+      transform: scale(0);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1.05);
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .checkmark-animate {
+    animation: checkmark-circle 0.3s ease-out;
+  }
+
+  .checkmark-animate .checkmark-icon {
+    animation: checkmark-scale 0.3s ease-out 0.1s both;
+  }
+
+  /* Skeleton loader pulse */
+  @keyframes skeleton-pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  .skeleton-pulse {
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Mobile Touch Optimizations */
+  
+  /* Minimum touch target size (44px) for mobile devices */
+  @media (max-width: 768px) {
+    .mobile-touch-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    /* Ensure button elements meet minimum touch target size */
+    button:not(.no-mobile-touch) {
+      min-height: 44px;
+    }
+
+    /* Minimum spacing between touch targets */
+    .mobile-touch-spacing > * + * {
+      margin-top: 8px;
+    }
+
+    .mobile-touch-spacing-x > * + * {
+      margin-left: 8px;
+    }
+  }
+
+  /* Enhanced active states for better touch feedback */
+  .touch-feedback {
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .touch-feedback:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+
+  /* Haptic feedback visual cue - subtle scale and brightness change */
+  @media (hover: none) and (pointer: coarse) {
+    /* Only apply on touch devices */
+    button:active,
+    [role="button"]:active,
+    .haptic-feedback:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+      transition: transform 0.05s ease, filter 0.05s ease;
+    }
+  }
+
+  /* Swipe indicator for swipeable items */
+  @keyframes swipe-hint {
+    0%, 100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(-8px);
+    }
+  }
+
+  .swipe-hint {
+    animation: swipe-hint 1.5s ease-in-out 2;
+  }
+
+  /* Delete action reveal on swipe */
+  .swipe-delete-action {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: hsl(var(--destructive));
+    color: hsl(var(--destructive-foreground));
+    width: 80px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .swipe-delete-action.visible {
+    opacity: 1;
+  }
+
+  /* Collapsible section animations */
+  @keyframes slide-down {
+    from {
+      max-height: 0;
+      opacity: 0;
+    }
+    to {
+      max-height: 500px;
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      max-height: 500px;
+      opacity: 1;
+    }
+    to {
+      max-height: 0;
+      opacity: 0;
+    }
+  }
+
+  .collapsible-enter {
+    animation: slide-down 0.3s ease-out forwards;
+  }
+
+  .collapsible-exit {
+    animation: slide-up 0.3s ease-out forwards;
+  }
+
+  /* Screen Reader Only Text */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /* High Contrast Mode Support */
+  @media (prefers-contrast: high) {
+    :root, .dark {
+      /* Increase border visibility */
+      --border: 220 20% 60%;
+      --card-border: 220 20% 65%;
+      --input: 220 20% 60%;
+      
+      /* Increase text contrast */
+      --foreground: 220 20% 5%;
+      --muted-foreground: 220 15% 25%;
+    }
+
+    .dark {
+      --foreground: 0 0% 100%;
+      --muted-foreground: 220 10% 80%;
+      --border: 220 15% 40%;
+      --card-border: 220 15% 45%;
+    }
+
+    /* Ensure all interactive elements have visible borders in high contrast */
+    button, a, input, textarea, select {
+      border: 2px solid hsl(var(--border)) !important;
+    }
+
+    /* Increase focus ring visibility */
+    *:focus-visible {
+      outline: 3px solid hsl(var(--ring)) !important;
+      outline-offset: 3px !important;
+    }
+  }
+
+  /* Enhanced Focus Indicators for Keyboard Navigation */
+  *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
+
+  /* Skip to content link for screen readers */
+  .skip-to-content {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    padding: 8px 16px;
+    text-decoration: none;
+    z-index: 9999;
+  }
+
+  .skip-to-content:focus {
+    top: 0;
+  }
+
+  /* Ensure reduced motion is respected */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
