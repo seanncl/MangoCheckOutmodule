@@ -185,7 +185,7 @@ function ServiceItem({
         onPanEnd={handlePanEnd}
         animate={{ x: swipeOffset }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`px-4 py-3 flex flex-col gap-2 transition-colors bg-card ${
+        className={`px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2 transition-colors bg-card ${
           isInactive 
             ? 'cursor-default' 
             : 'cursor-pointer hover-elevate'
@@ -564,7 +564,7 @@ export default function StaffGroup({
       )}
       
       {/* Staff Header */}
-      <div className={`px-4 py-2.5 border-b flex items-center justify-between ${
+      <div className={`px-3 py-2 sm:px-4 sm:py-2.5 border-b flex items-center justify-between ${
         isActive && staffId ? 'bg-primary/5' : 'bg-muted/30'
       }`}>
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -732,7 +732,7 @@ export default function StaffGroup({
       {/* Services List with Drag & Drop */}
       <div>
         {services.length === 0 && staffId ? (
-          <div className="px-4 py-3">
+          <div className="px-3 py-2.5 sm:px-4 sm:py-3">
             <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
               <ArrowLeft className="h-4 w-4" />
               <span>Click a service to add to {staffName}</span>
@@ -774,7 +774,7 @@ export default function StaffGroup({
 
         {/* Add Service to this Staff - Hidden on desktop, disabled when inactive */}
         {!isInactive && (
-          <div className="px-4 py-3 lg:hidden">
+          <div className="px-3 py-2.5 sm:px-4 sm:py-3 lg:hidden">
             <Button
               variant="ghost"
               size="sm"

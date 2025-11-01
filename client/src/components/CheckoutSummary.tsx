@@ -94,8 +94,8 @@ export default function CheckoutSummary({
   const preview = calculatePreview();
 
   return (
-    <Card className="p-6 sticky top-4">
-      <h3 className="font-semibold text-lg mb-4">Summary</h3>
+    <Card className="p-4 sm:p-6 sticky top-4">
+      <h3 className="font-semibold text-lg mb-3 sm:mb-4">Summary</h3>
       
       <div className="space-y-3">
         <div className="flex justify-between text-sm">

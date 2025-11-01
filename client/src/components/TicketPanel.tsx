@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import {
   Dialog,
   DialogContent,
@@ -283,10 +284,8 @@ export default function TicketPanel({
     toast({
       title: "Service Removed",
       description: `${serviceToRemove.serviceName} removed from ticket`,
-      action: {
-        altText: "Undo",
-        label: "Undo",
-        onClick: () => {
+      action: (
+        <ToastAction altText="Undo" onClick={() => {
           if (undoTimeoutRef.current) {
             clearTimeout(undoTimeoutRef.current);
           }
@@ -295,8 +294,10 @@ export default function TicketPanel({
             title: "Service Restored",
             description: `${serviceToRemove.serviceName} restored to ticket`,
           });
-        },
-      },
+        }}>
+          Undo
+        </ToastAction>
+      ),
     });
     
     // Set timeout to clear undo option after 5 seconds
@@ -356,10 +357,8 @@ export default function TicketPanel({
     toast({
       title: "Staff Removed",
       description: `${staffName} and ${servicesCount} service${servicesCount !== 1 ? 's' : ''} removed`,
-      action: {
-        altText: "Undo",
-        label: "Undo",
-        onClick: () => {
+      action: (
+        <ToastAction altText="Undo" onClick={() => {
           if (undoTimeoutRef.current) {
             clearTimeout(undoTimeoutRef.current);
           }
@@ -370,8 +369,10 @@ export default function TicketPanel({
             title: "Staff Restored",
             description: `${staffName} and services restored to ticket`,
           });
-        },
-      },
+        }}>
+          Undo
+        </ToastAction>
+      ),
     });
     
     undoTimeoutRef.current = setTimeout(() => {
@@ -866,7 +867,7 @@ export default function TicketPanel({
           aria-label="Checkout panel content"
         >
           {mode === "full" && (
-            <div className="h-full px-4 lg:px-6">
+            <div className="h-full px-3 sm:px-4 lg:px-6">
               <div className={`h-full grid gap-0 lg:gap-0 ${
                 fullPageTab === "services"
                   ? "grid-cols-1 lg:grid-cols-[180px_1fr_506px]"
@@ -971,7 +972,7 @@ export default function TicketPanel({
           <div
             className={`${
               mode === "dock"
-                ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 lg:gap-6 p-4 lg:p-6"
+                ? "grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-3 lg:gap-6 p-3 sm:p-4 lg:p-6"
                 : ""
             }`}
           >
@@ -1020,7 +1021,7 @@ export default function TicketPanel({
                   </section>
 
                   {/* Services Section */}
-                  <section className="mt-4">
+                  <section className="mt-3 sm:mt-4">
                     {services.length > 0 && (
                       <div className="flex items-center justify-between mb-3 px-1">
                         <div className="flex items-center gap-2">
