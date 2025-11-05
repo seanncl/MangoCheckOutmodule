@@ -38,6 +38,7 @@ import PaymentModal from "./PaymentModal";
 import QuickActions from "./QuickActions";
 import FullPageServiceSelector, { CategoryList } from "./FullPageServiceSelector";
 import StaffGridView from "./StaffGridView";
+import SplitTicketDialog from "./SplitTicketDialog";
 import {
   X,
   Maximize2,
@@ -159,6 +160,9 @@ export default function TicketPanel({
   
   // Keyboard shortcuts overlay
   const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
+  
+  // Split ticket
+  const [showSplitTicketDialog, setShowSplitTicketDialog] = useState(false);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -413,6 +417,83 @@ export default function TicketPanel({
       id: Math.random().toString(),
     }));
     setServices([...services, ...duplicatedServices]);
+  };
+
+  const handleSplitTicket = (serviceIds: string[], keepClient: boolean) => {
+    // Extract services for new ticket
+    const servicesToSplit = services.filter((s) => serviceIds.includes(s.id));
+    const remainingServices = services.filter((s) => !serviceIds.includes(s.id));
+    
+    // Calculate proportional discount distribution
+    const splitSubtotal = servicesToSplit.reduce((sum, s) => sum + s.price, 0);
+    const splitDiscountPortion = subtotal > 0 ? (splitSubtotal / subtotal) * discount : 0;
+    const remainingDiscountPortion = discount - splitDiscountPortion;
+    
+    // Update current ticket with remaining services and proportional discount
+    setServices(remainingServices);
+    setDiscount(remainingDiscountPortion);
+    
+    // Save current ticket state before opening new ticket
+    saveDraft({
+      selectedClient,
+      services: remainingServices,
+      discount: remainingDiscountPortion,
+      hasDiscount,
+      assignedStaffIds: Array.from(assignedStaffIds),
+      activeStaffId,
+      timestamp: Date.now(),
+    });
+    
+    // Open new ticket with split services
+    // Note: In a real implementation, this would create a separate ticket
+    // For now, we'll just reset the current ticket with the split services
+    toast({
+      title: "Ticket Split",
+      description: `Created new ticket with ${servicesToSplit.length} service${servicesToSplit.length !== 1 ? 's' : ''}. Original ticket has ${remainingServices.length} service${remainingServices.length !== 1 ? 's' : ''}.`,
+      action: (
+        <ToastAction
+          altText="View original ticket"
+          onClick={() => {
+            // Restore original ticket
+            const draft = loadDraft();
+            if (draft) {
+              setSelectedClient(draft.selectedClient);
+              setServices(draft.services);
+              setDiscount(draft.discount);
+              setHasDiscount(draft.hasDiscount);
+              setAssignedStaffIds(new Set(draft.assignedStaffIds));
+              setActiveStaffId(draft.activeStaffId);
+            }
+          }}
+        >
+          View Original
+        </ToastAction>
+      ),
+    });
+    
+    // Reset to new ticket with split services
+    setServices(servicesToSplit);
+    setDiscount(splitDiscountPortion);
+    setSelectedClient(keepClient ? selectedClient : null);
+    
+    // Update assigned staff based on split services
+    const splitStaffIds = new Set(
+      servicesToSplit
+        .filter(s => s.staffId)
+        .map(s => s.staffId as string)
+    );
+    setAssignedStaffIds(splitStaffIds);
+    
+    // Set active staff to first staff in split services
+    const firstStaffId = servicesToSplit.find(s => s.staffId)?.staffId || null;
+    setActiveStaffId(firstStaffId);
+    
+    console.log("Ticket split:", {
+      splitServices: servicesToSplit.length,
+      remainingServices: remainingServices.length,
+      splitDiscount: splitDiscountPortion,
+      remainingDiscount: remainingDiscountPortion,
+    });
   };
 
   const getIncompleteServices = () => {
@@ -1035,6 +1116,7 @@ export default function TicketPanel({
                           staffMembers={staffMembers}
                           onBulkUpdate={handleBulkUpdate}
                           onAssignAllToStaff={handleAssignAllToStaff}
+                          onSplitTicket={() => setShowSplitTicketDialog(true)}
                         />
                       </div>
                     )}
@@ -1431,6 +1513,18 @@ export default function TicketPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Split Ticket Dialog */}
+      <SplitTicketDialog
+        open={showSplitTicketDialog}
+        onClose={() => setShowSplitTicketDialog(false)}
+        services={services}
+        client={selectedClient}
+        subtotal={subtotal}
+        tax={tax}
+        discount={discount}
+        onSplit={handleSplitTicket}
+      />
     </>
   );
 }

@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Zap, Play, CheckCircle2, Users, Copy } from "lucide-react";
+import { Zap, Play, CheckCircle2, Users, Copy, Scissors } from "lucide-react";
 import { TicketService, StaffMember } from "./ServiceList";
 
 interface QuickActionsProps {
@@ -14,6 +14,7 @@ interface QuickActionsProps {
   staffMembers: StaffMember[];
   onBulkUpdate: (updates: Partial<TicketService>) => void;
   onAssignAllToStaff: (staffId: string) => void;
+  onSplitTicket?: () => void;
 }
 
 export default function QuickActions({
@@ -21,11 +22,13 @@ export default function QuickActions({
   staffMembers,
   onBulkUpdate,
   onAssignAllToStaff,
+  onSplitTicket,
 }: QuickActionsProps) {
   if (services.length === 0) return null;
 
   const unassignedCount = services.filter((s) => !s.staffId).length;
   const notStartedCount = services.filter((s) => s.status === "not_started").length;
+  const canSplit = services.length >= 2;
 
   return (
     <DropdownMenu>
@@ -62,6 +65,23 @@ export default function QuickActions({
           <CheckCircle2 className="h-4 w-4 mr-2" />
           Mark All Complete
         </DropdownMenuItem>
+
+        {onSplitTicket && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => {
+                onSplitTicket();
+                console.log("Split ticket action triggered");
+              }}
+              disabled={!canSplit}
+              data-testid="action-split-ticket"
+            >
+              <Scissors className="h-4 w-4 mr-2" />
+              Split Ticket
+            </DropdownMenuItem>
+          </>
+        )}
 
         {unassignedCount > 0 && staffMembers.length > 0 && (
           <>
