@@ -71,13 +71,14 @@ export default function SplitTicketDialog({
   const selectedDiscountPortion = subtotal > 0 ? (selectedSubtotal / subtotal) * discount : 0;
   const remainingDiscountPortion = discount - selectedDiscountPortion;
 
-  // Proportional tax distribution (based on subtotal after discount)
+  // Proportional tax distribution (based on discounted taxable base)
   const selectedAfterDiscount = selectedSubtotal - selectedDiscountPortion;
   const remainingAfterDiscount = remainingSubtotal - remainingDiscountPortion;
   
-  const taxRate = subtotal > 0 ? tax / subtotal : 0;
-  const selectedTax = selectedAfterDiscount * taxRate;
-  const remainingTax = remainingAfterDiscount * taxRate;
+  // Tax was calculated on the discounted subtotal, so we must apportion from that base
+  const taxable = subtotal - discount;
+  const selectedTax = taxable > 0 ? tax * (selectedAfterDiscount / taxable) : 0;
+  const remainingTax = taxable > 0 ? tax * (remainingAfterDiscount / taxable) : 0;
 
   const selectedTotal = selectedAfterDiscount + selectedTax;
   const remainingTotal = remainingAfterDiscount + remainingTax;
