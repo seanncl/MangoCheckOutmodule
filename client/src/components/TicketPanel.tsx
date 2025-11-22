@@ -536,8 +536,16 @@ export default function TicketPanel({
     
     console.log("Payment completed:", { selectedClient, services, payment });
     setShowPaymentModal(false);
-    alert("Checkout completed!");
-    onClose();
+    
+    toast({
+      title: "Payment Complete!",
+      description: `Successfully processed payment of $${total.toFixed(2)}`,
+    });
+    
+    // Close the ticket panel after a brief delay
+    setTimeout(() => {
+      onClose();
+    }, 500);
   };
 
   const handleReset = () => {
