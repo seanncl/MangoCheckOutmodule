@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
 import ClientSelector, { Client } from "@/components/ClientSelector";
 import ServiceGrid, { Service } from "@/components/ServiceGrid";
 import ServiceList, { TicketService, StaffMember } from "@/components/ServiceList";
@@ -23,6 +24,7 @@ const MOCK_STAFF: StaffMember[] = [
 ];
 
 export default function Checkout() {
+  const { toast } = useToast();
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [services, setServices] = useState<TicketService[]>([]);
   const [showServiceGrid, setShowServiceGrid] = useState(false);
@@ -43,18 +45,20 @@ export default function Checkout() {
     console.log("Client created:", client);
   };
 
-  const handleAddService = (service: Service) => {
-    const ticketService: TicketService = {
+  const handleAddServices = (newServices: Service[], staffId?: string, staffName?: string) => {
+    const ticketServices: TicketService[] = newServices.map(service => ({
       id: Math.random().toString(),
       serviceId: service.id,
       serviceName: service.name,
       price: service.price,
       duration: service.duration,
       status: "not_started",
-    };
-    setServices([...services, ticketService]);
+      staffId: staffId,
+      staffName: staffName,
+    }));
+    setServices([...services, ...ticketServices]);
     setShowServiceGrid(false);
-    console.log("Service added to ticket:", ticketService);
+    console.log("Services added to ticket:", ticketServices);
   };
 
   const handleUpdateService = (
@@ -112,13 +116,21 @@ export default function Checkout() {
       payment,
     });
     setShowPaymentModal(false);
-    alert("Checkout completed successfully!");
     
-    setSelectedClient(null);
-    setServices([]);
-    setDiscount(0);
-    setHasDiscount(false);
-    setDiscountData(null);
+    toast({
+      title: "Checkout Complete!",
+      description: `Successfully processed payment of $${total.toFixed(2)}`,
+      duration: 3000,
+    });
+    
+    // Reset form after brief delay to let user see the toast
+    setTimeout(() => {
+      setSelectedClient(null);
+      setServices([]);
+      setDiscount(0);
+      setHasDiscount(false);
+      setDiscountData(null);
+    }, 1500);
   };
 
   return (
@@ -220,7 +232,7 @@ export default function Checkout() {
           <DialogHeader>
             <DialogTitle>Add Service</DialogTitle>
           </DialogHeader>
-          <ServiceGrid onAddService={handleAddService} />
+          <ServiceGrid onAddServices={handleAddServices} />
         </DialogContent>
       </Dialog>
 
