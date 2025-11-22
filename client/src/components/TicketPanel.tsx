@@ -539,13 +539,20 @@ export default function TicketPanel({
     
     toast({
       title: "Payment Complete!",
-      description: `Successfully processed payment of $${total.toFixed(2)}`,
+      description: `Successfully processed payment of $${total.toFixed(2)}. Ticket will close shortly.`,
+      duration: 3000,
     });
     
-    // Close the ticket panel after a brief delay
-    setTimeout(() => {
+    // Close the ticket panel after user has time to read the toast
+    const closeTimeout = setTimeout(() => {
       onClose();
-    }, 500);
+    }, 2000);
+    
+    // Store timeout ref for cleanup
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    undoTimeoutRef.current = closeTimeout;
   };
 
   const handleReset = () => {
