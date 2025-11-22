@@ -50,7 +50,6 @@ import {
   CheckCircle2,
   Plus,
   Search,
-  Save,
   Keyboard,
 } from "lucide-react";
 
@@ -68,50 +67,6 @@ const getDefaultMode = (): PanelMode => {
   return (saved === "full" || saved === "dock") ? saved : "dock";
 };
 
-// Draft localStorage utilities
-const DRAFT_KEY = "ticket_draft_current";
-const DRAFT_TIMESTAMP_KEY = "ticket_draft_timestamp";
-
-interface TicketDraft {
-  selectedClient: Client | null;
-  services: TicketService[];
-  discount: number;
-  hasDiscount: boolean;
-  assignedStaffIds: string[];
-  activeStaffId: string | null;
-  timestamp: number;
-}
-
-const saveDraft = (draft: TicketDraft) => {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    localStorage.setItem(DRAFT_TIMESTAMP_KEY, Date.now().toString());
-  } catch (error) {
-    console.error("Failed to save draft:", error);
-  }
-};
-
-const loadDraft = (): TicketDraft | null => {
-  try {
-    const draft = localStorage.getItem(DRAFT_KEY);
-    if (draft) {
-      return JSON.parse(draft);
-    }
-  } catch (error) {
-    console.error("Failed to load draft:", error);
-  }
-  return null;
-};
-
-const clearDraft = () => {
-  try {
-    localStorage.removeItem(DRAFT_KEY);
-    localStorage.removeItem(DRAFT_TIMESTAMP_KEY);
-  } catch (error) {
-    console.error("Failed to clear draft:", error);
-  }
-};
-
 export default function TicketPanel({
   isOpen,
   onClose,
@@ -119,7 +74,7 @@ export default function TicketPanel({
 }: TicketPanelProps) {
   const { toast } = useToast();
   const undoTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const checkoutCloseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const [mode, setMode] = useState<PanelMode>(getDefaultMode());
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
@@ -153,8 +108,6 @@ export default function TicketPanel({
   // Confirmation dialogs
   const [showRemoveClientConfirm, setShowRemoveClientConfirm] = useState(false);
   const [showDiscardTicketConfirm, setShowDiscardTicketConfirm] = useState(false);
-  const [showDraftRecovery, setShowDraftRecovery] = useState(false);
-  const [recoveredDraft, setRecoveredDraft] = useState<TicketDraft | null>(null);
   const [showPreventStaffRemoval, setShowPreventStaffRemoval] = useState(false);
   const [preventStaffRemovalMessage, setPreventStaffRemovalMessage] = useState("");
   
@@ -433,42 +386,12 @@ export default function TicketPanel({
     setServices(remainingServices);
     setDiscount(remainingDiscountPortion);
     
-    // Save current ticket state before opening new ticket
-    saveDraft({
-      selectedClient,
-      services: remainingServices,
-      discount: remainingDiscountPortion,
-      hasDiscount,
-      assignedStaffIds: Array.from(assignedStaffIds),
-      activeStaffId,
-      timestamp: Date.now(),
-    });
-    
     // Open new ticket with split services
     // Note: In a real implementation, this would create a separate ticket
     // For now, we'll just reset the current ticket with the split services
     toast({
       title: "Ticket Split",
       description: `Created new ticket with ${servicesToSplit.length} service${servicesToSplit.length !== 1 ? 's' : ''}. Original ticket has ${remainingServices.length} service${remainingServices.length !== 1 ? 's' : ''}.`,
-      action: (
-        <ToastAction
-          altText="View original ticket"
-          onClick={() => {
-            // Restore original ticket
-            const draft = loadDraft();
-            if (draft) {
-              setSelectedClient(draft.selectedClient);
-              setServices(draft.services);
-              setDiscount(draft.discount);
-              setHasDiscount(draft.hasDiscount);
-              setAssignedStaffIds(new Set(draft.assignedStaffIds));
-              setActiveStaffId(draft.activeStaffId);
-            }
-          }}
-        >
-          View Original
-        </ToastAction>
-      ),
     });
     
     // Reset to new ticket with split services
@@ -548,11 +471,11 @@ export default function TicketPanel({
       onClose();
     }, 2000);
     
-    // Store timeout ref for cleanup
-    if (undoTimeoutRef.current) {
-      clearTimeout(undoTimeoutRef.current);
+    // Store timeout ref for cleanup (using dedicated ref for checkout close)
+    if (checkoutCloseTimeoutRef.current) {
+      clearTimeout(checkoutCloseTimeoutRef.current);
     }
-    undoTimeoutRef.current = closeTimeout;
+    checkoutCloseTimeoutRef.current = closeTimeout;
   };
 
   const handleReset = () => {
@@ -573,44 +496,7 @@ export default function TicketPanel({
     setHasDiscount(false);
     setActiveStaffId(null);
     setAssignedStaffIds(new Set());
-    clearDraft();
     setShowDiscardTicketConfirm(false);
-  };
-  
-  const handleSaveDraft = () => {
-    const draft: TicketDraft = {
-      selectedClient,
-      services,
-      discount,
-      hasDiscount,
-      assignedStaffIds: Array.from(assignedStaffIds),
-      activeStaffId,
-      timestamp: Date.now(),
-    };
-    saveDraft(draft);
-    toast({
-      title: "Draft Saved",
-      description: "Your ticket has been saved as a draft",
-    });
-  };
-  
-  const handleLoadDraft = (draft: TicketDraft) => {
-    setSelectedClient(draft.selectedClient);
-    setServices(draft.services);
-    setDiscount(draft.discount);
-    setHasDiscount(draft.hasDiscount);
-    setAssignedStaffIds(new Set(draft.assignedStaffIds));
-    setActiveStaffId(draft.activeStaffId);
-    setShowDraftRecovery(false);
-    toast({
-      title: "Draft Loaded",
-      description: "Your previous ticket has been restored",
-    });
-  };
-  
-  const handleDiscardDraft = () => {
-    clearDraft();
-    setShowDraftRecovery(false);
   };
 
   const handleBulkUpdate = (updates: Partial<TicketService>) => {
@@ -668,6 +554,22 @@ export default function TicketPanel({
     localStorage.setItem("checkout-default-mode", mode);
   }, [mode]);
 
+  // Cleanup checkout close timeout when panel closes or unmounts
+  useEffect(() => {
+    if (!isOpen && checkoutCloseTimeoutRef.current) {
+      clearTimeout(checkoutCloseTimeoutRef.current);
+      checkoutCloseTimeoutRef.current = null;
+    }
+    
+    // Cleanup on unmount to prevent stale timeouts
+    return () => {
+      if (checkoutCloseTimeoutRef.current) {
+        clearTimeout(checkoutCloseTimeoutRef.current);
+        checkoutCloseTimeoutRef.current = null;
+      }
+    };
+  }, [isOpen]);
+
   // Auto-activate staff logic: First staff or only staff is always active
   useEffect(() => {
     const staffArray = Array.from(assignedStaffIds);
@@ -711,47 +613,6 @@ export default function TicketPanel({
       return () => scrollContainer.removeEventListener('scroll', handleScroll);
     }
   }, [lastScrollY]);
-
-  // Draft recovery on mount
-  useEffect(() => {
-    const draft = loadDraft();
-    if (draft && (draft.selectedClient || draft.services.length > 0)) {
-      setRecoveredDraft(draft);
-      setShowDraftRecovery(true);
-    }
-  }, []);
-
-  // Auto-save every 5 seconds
-  useEffect(() => {
-    if (!isOpen) return;
-    
-    // Clear existing timer
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-    }
-    
-    // Only auto-save if there's data
-    if (selectedClient || services.length > 0) {
-      autoSaveTimerRef.current = setTimeout(() => {
-        const draft: TicketDraft = {
-          selectedClient,
-          services,
-          discount,
-          hasDiscount,
-          assignedStaffIds: Array.from(assignedStaffIds),
-          activeStaffId,
-          timestamp: Date.now(),
-        };
-        saveDraft(draft);
-      }, 5000);
-    }
-    
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-      }
-    };
-  }, [isOpen, selectedClient, services, discount, hasDiscount, assignedStaffIds, activeStaffId]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -823,13 +684,6 @@ export default function TicketPanel({
         }
         return;
       }
-      
-      // Cmd/Ctrl + S - Save draft
-      if (modifier && e.key === 's') {
-        e.preventDefault();
-        handleSaveDraft();
-        return;
-      }
     };
     
     window.addEventListener('keydown', handleKeyDown);
@@ -876,28 +730,6 @@ export default function TicketPanel({
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleSaveDraft}
-                  data-testid="button-save-draft"
-                  className="h-7 w-7 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  disabled={!selectedClient && services.length === 0}
-                  aria-label="Save draft ticket"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="text-xs">
-                  Save as Draft
-                  <br />
-                  <span className="text-muted-foreground">Cmd/Ctrl + S</span>
-                </p>
-              </TooltipContent>
-            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -1356,56 +1188,12 @@ export default function TicketPanel({
             <AlertDialogCancel data-testid="button-cancel-discard">
               Cancel
             </AlertDialogCancel>
-            <Button
-              variant="outline"
-              onClick={() => {
-                handleSaveDraft();
-                setShowDiscardTicketConfirm(false);
-              }}
-              data-testid="button-save-and-discard"
-            >
-              <Save className="mr-2 h-4 w-4" />
-              Save Draft
-            </Button>
             <AlertDialogAction
               onClick={performReset}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-discard"
             >
               Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Draft Recovery Dialog */}
-      <AlertDialog open={showDraftRecovery} onOpenChange={setShowDraftRecovery}>
-        <AlertDialogContent data-testid="dialog-draft-recovery">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-primary" />
-              Draft Found
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              We found a saved draft from {recoveredDraft && new Date(recoveredDraft.timestamp).toLocaleString()}.
-              {recoveredDraft?.selectedClient && ` Client: ${recoveredDraft.selectedClient.firstName} ${recoveredDraft.selectedClient.lastName}.`}
-              {recoveredDraft && recoveredDraft.services.length > 0 && ` ${recoveredDraft.services.length} service(s).`}
-              <br /><br />
-              Would you like to restore it?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel 
-              onClick={handleDiscardDraft}
-              data-testid="button-discard-draft"
-            >
-              Discard Draft
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => recoveredDraft && handleLoadDraft(recoveredDraft)}
-              data-testid="button-load-draft"
-            >
-              Restore Draft
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1435,10 +1223,6 @@ export default function TicketPanel({
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Close modal/panel</span>
                   <Badge variant="outline" className="font-mono">Esc</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm">Save as draft</span>
-                  <Badge variant="outline" className="font-mono">⌘ S / Ctrl S</Badge>
                 </div>
               </div>
             </div>
