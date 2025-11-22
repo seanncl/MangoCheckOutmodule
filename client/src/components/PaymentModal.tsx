@@ -223,9 +223,9 @@ export default function PaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto relative">
-        <DialogHeader>
-          <DialogTitle className="text-xl">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto relative p-4 sm:p-6">
+        <DialogHeader className="pb-3">
+          <DialogTitle className="text-lg sm:text-xl">
             {step === "method" ? "Select payment" : "Payment details"}
           </DialogTitle>
         </DialogHeader>
@@ -251,20 +251,20 @@ export default function PaymentModal({
               {/* Payment Method Selection Grid */}
               <div>
                 <h3 className="text-sm font-semibold mb-3">Payment methods</h3>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {PAYMENT_METHODS.map((method) => {
                     const Icon = method.icon;
                     return (
                       <Card
                         key={method.id}
-                        className="p-6 cursor-pointer hover-elevate active-elevate-2 flex flex-col items-center justify-center gap-3"
+                        className="p-4 sm:p-6 cursor-pointer hover-elevate active-elevate-2 flex flex-col items-center justify-center gap-2 sm:gap-3"
                         onClick={() => handleSelectMethod(method.id as any)}
                         data-testid={`card-payment-method-${method.id}`}
                       >
-                        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Icon className="h-6 w-6 text-primary" />
+                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                         </div>
-                        <span className="text-sm font-medium">{method.label}</span>
+                        <span className="text-xs sm:text-sm font-medium text-center">{method.label}</span>
                       </Card>
                     );
                   })}
@@ -318,14 +318,14 @@ export default function PaymentModal({
 
               {/* Tip Selection */}
               <div>
-                <label className="text-sm font-medium mb-2 block">Add Tip</label>
-                <div className="grid grid-cols-5 gap-2">
+                <label className="text-sm font-medium mb-3 block">Add Tip</label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {TIP_PERCENTAGES.map((percentage) => (
                     <Button
                       key={percentage}
                       variant={tipPercentage === percentage ? "default" : "outline"}
                       onClick={() => handleSelectTipPercentage(percentage)}
-                      className="h-10"
+                      className="h-11 sm:h-10 text-sm sm:text-base"
                       data-testid={`button-tip-${percentage}`}
                     >
                       {percentage}%
@@ -337,7 +337,7 @@ export default function PaymentModal({
                       setTipPercentage(0);
                       setCustomTip("0");
                     }}
-                    className="h-10"
+                    className="h-11 sm:h-10 text-sm sm:text-base"
                     data-testid="button-no-tip"
                   >
                     No Tip
@@ -460,12 +460,12 @@ export default function PaymentModal({
 
               {currentMethod === "cash" && (
                 <div className="space-y-3">
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {quickCashAmounts.slice(0, 4).map((amount) => (
                       <Button
                         key={amount}
                         variant="outline"
-                        className="h-12"
+                        className="h-11 sm:h-12"
                         onClick={() => handleQuickCash(amount)}
                         data-testid={`button-quick-cash-${amount}`}
                       >
