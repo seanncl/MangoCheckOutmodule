@@ -80,8 +80,6 @@ export default function TicketPanel({
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [services, setServices] = useState<TicketService[]>([]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [showIncompleteWarning, setShowIncompleteWarning] = useState(false);
-  const [autoCompleteOnCheckout, setAutoCompleteOnCheckout] = useState(false);
   const [discount, setDiscount] = useState(0);
   const [hasDiscount, setHasDiscount] = useState(false);
   const [preSelectedStaff, setPreSelectedStaff] = useState<{
@@ -419,43 +417,17 @@ export default function TicketPanel({
     });
   };
 
-  const getIncompleteServices = () => {
-    return services.filter((s) => s.status !== "completed");
-  };
-
   const handleCheckout = () => {
-    const incompleteServices = getIncompleteServices();
-    
-    if (incompleteServices.length > 0) {
-      setShowIncompleteWarning(true);
-    } else {
-      setShowPaymentModal(true);
-    }
-  };
-
-  const handleProceedWithIncomplete = () => {
-    setShowIncompleteWarning(false);
     setShowPaymentModal(true);
   };
 
-  const handleCompleteAllAndCheckout = () => {
+  const handleCompletePayment = (payment: any) => {
+    // Auto-complete all services on payment
     services.forEach((s) => {
       if (s.status !== "completed") {
         handleUpdateService(s.id, { status: "completed" });
       }
     });
-    setShowIncompleteWarning(false);
-    setShowPaymentModal(true);
-  };
-
-  const handleCompletePayment = (payment: any) => {
-    if (autoCompleteOnCheckout) {
-      services.forEach((s) => {
-        if (s.status !== "completed") {
-          handleUpdateService(s.id, { status: "completed" });
-        }
-      });
-    }
     
     console.log("Payment completed:", { selectedClient, services, payment });
     setShowPaymentModal(false);
@@ -635,8 +607,6 @@ export default function TicketPanel({
           setShowKeyboardShortcuts(false);
         } else if (showPaymentModal) {
           setShowPaymentModal(false);
-        } else if (showIncompleteWarning) {
-          setShowIncompleteWarning(false);
         } else {
           // Close the panel itself
           onClose();
@@ -688,7 +658,7 @@ export default function TicketPanel({
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, showKeyboardShortcuts, showPaymentModal, showIncompleteWarning, canCheckout, onClose]);
+  }, [isOpen, showKeyboardShortcuts, showPaymentModal, canCheckout, onClose]);
 
   if (!isOpen) return null;
 
@@ -1040,42 +1010,6 @@ export default function TicketPanel({
           </div>
         )}
       </div>
-
-      <AlertDialog open={showIncompleteWarning} onOpenChange={setShowIncompleteWarning}>
-        <AlertDialogContent data-testid="dialog-incomplete-services">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-600" />
-              Incomplete Services
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              You have {getIncompleteServices().length} service(s) that are not completed.
-              Would you like to complete all services before checkout?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel 
-              onClick={() => setShowIncompleteWarning(false)}
-              data-testid="button-cancel-checkout"
-            >
-              Cancel
-            </AlertDialogCancel>
-            <Button
-              variant="outline"
-              onClick={handleProceedWithIncomplete}
-              data-testid="button-proceed-incomplete"
-            >
-              Proceed Anyway
-            </Button>
-            <AlertDialogAction
-              onClick={handleCompleteAllAndCheckout}
-              data-testid="button-complete-all-checkout"
-            >
-              Complete All & Checkout
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <PaymentModal
         open={showPaymentModal}
