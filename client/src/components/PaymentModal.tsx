@@ -223,8 +223,8 @@ export default function PaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="h-[100dvh] max-h-none sm:max-h-[90vh] w-full max-w-full sm:max-w-3xl top-0 sm:top-[50%] translate-y-0 sm:translate-y-[-50%] overflow-y-auto relative p-4 sm:p-6 rounded-none sm:rounded-lg">
-        <DialogHeader className="pb-3">
+      <DialogContent className="max-h-[95vh] sm:max-h-[90vh] w-full max-w-full sm:max-w-3xl flex flex-col p-0">
+        <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-3 flex-shrink-0">
           <DialogTitle className="text-lg sm:text-xl">
             {step === "method" ? "Select payment" : "Payment details"}
           </DialogTitle>
@@ -245,7 +245,8 @@ export default function PaymentModal({
           </div>
         )}
 
-        <div className="space-y-6">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-4 sm:pb-6">
+          <div className="space-y-6">
           {step === "method" ? (
             <>
               {/* Payment Method Selection Grid */}
@@ -604,6 +605,7 @@ export default function PaymentModal({
               </Button>
             </>
           )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
