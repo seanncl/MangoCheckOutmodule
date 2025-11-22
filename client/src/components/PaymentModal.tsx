@@ -223,7 +223,7 @@ export default function PaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto relative p-4 sm:p-6">
+      <DialogContent className="h-[100dvh] max-h-none sm:max-h-[90vh] w-full max-w-full sm:max-w-3xl top-0 sm:top-[50%] translate-y-0 sm:translate-y-[-50%] overflow-y-auto relative p-4 sm:p-6 rounded-none sm:rounded-lg">
         <DialogHeader className="pb-3">
           <DialogTitle className="text-lg sm:text-xl">
             {step === "method" ? "Select payment" : "Payment details"}
