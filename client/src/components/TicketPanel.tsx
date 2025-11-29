@@ -53,6 +53,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   X,
   Maximize2,
@@ -148,6 +149,7 @@ interface UIState {
   mode: PanelMode;
   selectedCategory: string;
   fullPageTab: "services" | "staff";
+  addItemTab: "services" | "products" | "packages" | "giftcards";
   reassigningServiceIds: string[];
   headerVisible: boolean;
   lastScrollY: number;
@@ -197,6 +199,7 @@ type TicketAction =
   | { type: "SET_MODE"; payload: PanelMode }
   | { type: "SET_CATEGORY"; payload: string }
   | { type: "SET_FULL_PAGE_TAB"; payload: "services" | "staff" }
+  | { type: "SET_ADD_ITEM_TAB"; payload: "services" | "products" | "packages" | "giftcards" }
   | { type: "SET_REASSIGNING_SERVICE_IDS"; payload: string[] }
   | { type: "SET_HEADER_VISIBLE"; payload: boolean }
   | { type: "SET_LAST_SCROLL_Y"; payload: number }
@@ -261,6 +264,7 @@ const createInitialState = (): TicketState => ({
     mode: getDefaultMode(),
     selectedCategory: "all",
     fullPageTab: "services",
+    addItemTab: "services",
     reassigningServiceIds: [],
     headerVisible: true,
     lastScrollY: 0,
@@ -553,6 +557,15 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
         ui: {
           ...state.ui,
           fullPageTab: action.payload,
+        },
+      };
+
+    case "SET_ADD_ITEM_TAB":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          addItemTab: action.payload,
         },
       };
 
@@ -861,6 +874,11 @@ export const ticketActions = {
 
   setFullPageTab: (tab: "services" | "staff"): TicketAction => ({
     type: "SET_FULL_PAGE_TAB",
+    payload: tab,
+  }),
+
+  setAddItemTab: (tab: "services" | "products" | "packages" | "giftcards"): TicketAction => ({
+    type: "SET_ADD_ITEM_TAB",
     payload: tab,
   }),
 
@@ -1346,6 +1364,7 @@ export default function TicketPanel({
     mode,
     selectedCategory,
     fullPageTab,
+    addItemTab,
     reassigningServiceIds,
     headerVisible,
     lastScrollY,
@@ -2052,6 +2071,7 @@ export default function TicketPanel({
   const setMode = (newMode: PanelMode) => dispatch(ticketActions.setMode(newMode));
   const setSelectedCategory = (category: string) => dispatch(ticketActions.setCategory(category));
   const setFullPageTab = (tab: "services" | "staff") => dispatch(ticketActions.setFullPageTab(tab));
+  const setAddItemTab = (tab: "services" | "products" | "packages" | "giftcards") => dispatch(ticketActions.setAddItemTab(tab));
   const setActiveStaffId = (id: string | null) => dispatch(ticketActions.setActiveStaff(id));
   const setShowPaymentModal = (value: boolean) => dispatch(ticketActions.toggleDialog("showPaymentModal", value));
   const setShowServicesOnMobile = (value: boolean) => dispatch(ticketActions.toggleDialog("showServicesOnMobile", value));
@@ -2329,48 +2349,24 @@ export default function TicketPanel({
 
                   <section className="mt-3 sm:mt-4">
                     {services.length > 0 && (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 px-1">
+                      <div className="flex items-center justify-between gap-2 mb-3 px-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-sm">Services</h3>
                           <Badge variant="secondary" className="text-xs h-5">
                             {services.length}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-1 sm:gap-1.5 h-9 sm:h-8 text-xs sm:text-sm flex-1 sm:flex-none"
-                            onClick={() => setShowProductSales(true)}
-                            data-testid="button-add-products"
-                          >
-                            <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                            <span className="hidden xs:inline">Products</span>
-                            <span className="xs:hidden">Prod</span>
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-1 sm:gap-1.5 h-9 sm:h-8 text-xs sm:text-sm flex-1 sm:flex-none"
-                            onClick={() => setShowServicePackages(true)}
-                            data-testid="button-add-packages"
-                          >
-                            <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                            <span className="hidden xs:inline">Packages</span>
-                            <span className="xs:hidden">Pkg</span>
-                          </Button>
-                          <QuickActions
-                            services={services}
-                            staffMembers={staffMembers}
-                            onBulkUpdate={handleBulkUpdate}
-                            onAssignAllToStaff={handleAssignAllToStaff}
-                            onSplitTicket={() => setShowSplitTicketDialog(true)}
-                            onMergeTickets={() => setShowMergeTicketsDialog(true)}
-                            onOpenReceipt={() => setShowReceiptPreview(true)}
-                            onOpenRefundVoid={() => setShowRefundVoid(true)}
-                            onOpenKeyboardShortcuts={() => setShowKeyboardShortcuts(true)}
-                          />
-                        </div>
+                        <QuickActions
+                          services={services}
+                          staffMembers={staffMembers}
+                          onBulkUpdate={handleBulkUpdate}
+                          onAssignAllToStaff={handleAssignAllToStaff}
+                          onSplitTicket={() => setShowSplitTicketDialog(true)}
+                          onMergeTickets={() => setShowMergeTicketsDialog(true)}
+                          onOpenReceipt={() => setShowReceiptPreview(true)}
+                          onOpenRefundVoid={() => setShowRefundVoid(true)}
+                          onOpenKeyboardShortcuts={() => setShowKeyboardShortcuts(true)}
+                        />
                       </div>
                     )}
 
@@ -2393,16 +2389,16 @@ export default function TicketPanel({
                       </div>
                     ) : null}
 
-                    {/* Add Service/Staff Buttons */}
+                    {/* Add Item/Staff Buttons */}
                     <div className="flex items-center gap-2 mt-3">
                       <Button
                         variant="outline"
                         className="flex-1 h-11 justify-center gap-2"
                         onClick={() => setShowServicesOnMobile(true)}
-                        data-testid="button-add-service"
+                        data-testid="button-add-item"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Add Service</span>
+                        <span>Add Item</span>
                       </Button>
                       <span className="text-sm text-muted-foreground">or</span>
                       <Button
@@ -2457,7 +2453,10 @@ export default function TicketPanel({
 
       <Dialog open={showServicesOnMobile} onOpenChange={(open) => {
         setShowServicesOnMobile(open);
-        if (!open) setPreSelectedStaff(null);
+        if (!open) {
+          setPreSelectedStaff(null);
+          setAddItemTab("services");
+        }
       }}>
         <DialogContent className="max-w-full h-full w-full p-0 gap-0 flex flex-col lg:hidden">
           <DialogHeader className="flex-shrink-0 px-4 py-3 border-b">
@@ -2466,21 +2465,231 @@ export default function TicketPanel({
                 ? `Add to ${preSelectedStaff.name}`
                 : activeStaffId && staffMembers.find(s => s.id === activeStaffId)
                   ? `Adding to ${staffMembers.find(s => s.id === activeStaffId)?.name}`
-                  : "All Services"}
+                  : "Add Item"}
             </DialogTitle>
             {preSelectedStaff ? (
-              <p className="text-sm text-muted-foreground mt-1">
+              <DialogDescription className="text-sm text-muted-foreground mt-1">
                 Services will be auto-assigned to {preSelectedStaff.name}
-              </p>
+              </DialogDescription>
             ) : activeStaffId && staffMembers.find(s => s.id === activeStaffId) ? (
-              <p className="text-sm text-muted-foreground mt-1">
-                Services will be added to {staffMembers.find(s => s.id === activeStaffId)?.name}
-              </p>
-            ) : null}
+              <DialogDescription className="text-sm text-muted-foreground mt-1">
+                Items will be added to {staffMembers.find(s => s.id === activeStaffId)?.name}
+              </DialogDescription>
+            ) : (
+              <DialogDescription className="text-sm text-muted-foreground mt-1">
+                Choose services, products, packages, or gift cards
+              </DialogDescription>
+            )}
           </DialogHeader>
-          <div className="flex-1 overflow-hidden p-4 min-h-0">
-            <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
-          </div>
+          <Tabs value={addItemTab} onValueChange={(v) => setAddItemTab(v as typeof addItemTab)} className="flex-1 flex flex-col overflow-hidden">
+            <TabsList className="mx-4 mt-3 grid grid-cols-4 h-10">
+              <TabsTrigger value="services" className="text-xs sm:text-sm" data-testid="tab-services">
+                <Scissors className="h-4 w-4 mr-1.5 hidden sm:block" />
+                Services
+              </TabsTrigger>
+              <TabsTrigger value="products" className="text-xs sm:text-sm" data-testid="tab-products">
+                <ShoppingBag className="h-4 w-4 mr-1.5 hidden sm:block" />
+                Products
+              </TabsTrigger>
+              <TabsTrigger value="packages" className="text-xs sm:text-sm" data-testid="tab-packages">
+                <Package className="h-4 w-4 mr-1.5 hidden sm:block" />
+                Packages
+              </TabsTrigger>
+              <TabsTrigger value="giftcards" className="text-xs sm:text-sm" data-testid="tab-giftcards">
+                <Gift className="h-4 w-4 mr-1.5 hidden sm:block" />
+                Gift Cards
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="services" className="flex-1 overflow-hidden p-4 mt-0 min-h-0">
+              <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
+            </TabsContent>
+            <TabsContent value="products" className="flex-1 overflow-auto p-4 mt-0">
+              <div className="space-y-3">
+                {[
+                  { id: "prod-1", name: "Professional Shampoo 16oz", price: 28.00, category: "Hair Care" },
+                  { id: "prod-2", name: "Deep Conditioner 12oz", price: 32.00, category: "Hair Care" },
+                  { id: "prod-3", name: "Styling Gel 8oz", price: 18.00, category: "Styling" },
+                  { id: "prod-4", name: "Heat Protectant Spray", price: 24.00, category: "Styling" },
+                  { id: "prod-5", name: "Hair Oil Treatment", price: 45.00, category: "Treatments" },
+                  { id: "prod-6", name: "Leave-In Conditioner", price: 26.00, category: "Hair Care" },
+                ].map((product) => (
+                  <Card
+                    key={product.id}
+                    className="p-3 hover-elevate active-elevate-2 cursor-pointer"
+                    onClick={() => {
+                      handleAddProducts([{
+                        productId: product.id,
+                        name: product.name,
+                        price: product.price,
+                        quantity: 1,
+                      }]);
+                      setShowServicesOnMobile(false);
+                    }}
+                    data-testid={`card-product-${product.id}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-sm truncate">{product.name}</h4>
+                        <p className="text-xs text-muted-foreground">{product.category}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">${product.price.toFixed(2)}</span>
+                        <Plus className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+            <TabsContent value="packages" className="flex-1 overflow-auto p-4 mt-0">
+              <div className="space-y-3">
+                {[
+                  { id: "pkg-1", name: "Luxury Spa Day", description: "Full body massage, facial, and manicure", price: 180, discount: 20, services: [{ serviceId: "massage", serviceName: "Full Body Massage", originalPrice: 80, duration: 60 }, { serviceId: "facial", serviceName: "Facial", originalPrice: 60, duration: 45 }, { serviceId: "manicure", serviceName: "Manicure", originalPrice: 40, duration: 30 }] },
+                  { id: "pkg-2", name: "Bridal Package", description: "Hair, makeup, and nails for your special day", price: 350, discount: 50, services: [{ serviceId: "bridal-hair", serviceName: "Bridal Hair", originalPrice: 150, duration: 90 }, { serviceId: "bridal-makeup", serviceName: "Bridal Makeup", originalPrice: 120, duration: 60 }, { serviceId: "bridal-nails", serviceName: "Bridal Nails", originalPrice: 80, duration: 45 }] },
+                  { id: "pkg-3", name: "Men's Grooming", description: "Haircut, beard trim, and facial", price: 75, discount: 10, services: [{ serviceId: "mens-haircut", serviceName: "Men's Haircut", originalPrice: 35, duration: 30 }, { serviceId: "beard-trim", serviceName: "Beard Trim", originalPrice: 20, duration: 15 }, { serviceId: "mens-facial", serviceName: "Men's Facial", originalPrice: 30, duration: 30 }] },
+                  { id: "pkg-4", name: "Color & Style", description: "Full color treatment with cut and style", price: 200, discount: 25, services: [{ serviceId: "color-full", serviceName: "Full Color", originalPrice: 120, duration: 90 }, { serviceId: "haircut", serviceName: "Haircut", originalPrice: 45, duration: 30 }, { serviceId: "blowout", serviceName: "Blowout Style", originalPrice: 60, duration: 30 }] },
+                ].map((pkg) => (
+                  <Card
+                    key={pkg.id}
+                    className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+                    onClick={() => {
+                      const packageData = {
+                        id: pkg.id,
+                        name: pkg.name,
+                        description: pkg.description,
+                        services: pkg.services,
+                        packagePrice: pkg.price - pkg.discount,
+                        validDays: 30,
+                        category: "Packages",
+                      };
+                      const targetStaffId = activeStaffId || (staffMembers.length > 0 ? staffMembers[0].id : "unassigned");
+                      handleAddPackage(packageData, targetStaffId);
+                      setShowServicesOnMobile(false);
+                    }}
+                    data-testid={`card-package-${pkg.id}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium">{pkg.name}</h4>
+                        <p className="text-xs text-muted-foreground mt-0.5">{pkg.description}</p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <div className="font-semibold">${(pkg.price - pkg.discount).toFixed(2)}</div>
+                        {pkg.discount > 0 && (
+                          <div className="text-xs text-muted-foreground line-through">${pkg.price.toFixed(2)}</div>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+            <TabsContent value="giftcards" className="flex-1 overflow-auto p-4 mt-0">
+              <div className="space-y-4">
+                <Card className="p-6 text-center">
+                  <Gift className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <h3 className="font-semibold text-lg mb-2">Sell Gift Cards</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Add gift cards to sell to the customer
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const giftCardService: TicketService = {
+                        id: Math.random().toString(),
+                        serviceId: "gift-card",
+                        serviceName: "Gift Card",
+                        price: 50,
+                        duration: 0,
+                        status: "completed",
+                      };
+                      dispatch(ticketActions.addService([giftCardService]));
+                      toast({
+                        title: "Gift Card Added",
+                        description: "$50 gift card added to ticket",
+                      });
+                      setShowServicesOnMobile(false);
+                    }}
+                    data-testid="button-add-gift-card-50"
+                  >
+                    <Gift className="h-4 w-4 mr-2" />
+                    Add $50 Gift Card
+                  </Button>
+                  <div className="flex gap-2 justify-center mt-3">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const giftCardService: TicketService = {
+                          id: Math.random().toString(),
+                          serviceId: "gift-card",
+                          serviceName: "Gift Card",
+                          price: 25,
+                          duration: 0,
+                          status: "completed",
+                        };
+                        dispatch(ticketActions.addService([giftCardService]));
+                        toast({
+                          title: "Gift Card Added",
+                          description: "$25 gift card added to ticket",
+                        });
+                        setShowServicesOnMobile(false);
+                      }}
+                      data-testid="button-add-gift-card-25"
+                    >
+                      $25
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const giftCardService: TicketService = {
+                          id: Math.random().toString(),
+                          serviceId: "gift-card",
+                          serviceName: "Gift Card",
+                          price: 100,
+                          duration: 0,
+                          status: "completed",
+                        };
+                        dispatch(ticketActions.addService([giftCardService]));
+                        toast({
+                          title: "Gift Card Added",
+                          description: "$100 gift card added to ticket",
+                        });
+                        setShowServicesOnMobile(false);
+                      }}
+                      data-testid="button-add-gift-card-100"
+                    >
+                      $100
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const giftCardService: TicketService = {
+                          id: Math.random().toString(),
+                          serviceId: "gift-card",
+                          serviceName: "Gift Card",
+                          price: 200,
+                          duration: 0,
+                          status: "completed",
+                        };
+                        dispatch(ticketActions.addService([giftCardService]));
+                        toast({
+                          title: "Gift Card Added",
+                          description: "$200 gift card added to ticket",
+                        });
+                        setShowServicesOnMobile(false);
+                      }}
+                      data-testid="button-add-gift-card-200"
+                    >
+                      $200
+                    </Button>
+                  </div>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
 
