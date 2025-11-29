@@ -49,10 +49,17 @@ import PurchaseHistory from "./PurchaseHistory";
 import ReceiptPreview from "./ReceiptPreview";
 import RefundVoidDialog from "./RefundVoidDialog";
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
   X,
   Maximize2,
   Minimize2,
   ChevronLeft,
+  ChevronDown,
+  ChevronUp,
   User,
   Scissors,
   AlertCircle,
@@ -61,6 +68,11 @@ import {
   Search,
   Keyboard,
   Merge,
+  ShoppingBag,
+  Package,
+  Tag,
+  Award,
+  Gift,
 } from "lucide-react";
 
 // ============================================================================
@@ -321,15 +333,26 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
         ? addToUndoStack(state, createUndoSnapshot(state, "Add Package"))
         : state.undoStack;
       
-      const newStaffIds = action.payload.services
+      // Normalize services - spread incoming service to preserve price and other fields
+      // Handlers construct complete TicketService objects with valid prices
+      const normalizedServices: TicketService[] = action.payload.services.map(s => ({
+        ...s, // Preserve all incoming fields including price
+        id: s.id || `pkg-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        serviceId: s.serviceId || s.id || "",
+        serviceName: s.serviceName || "Unknown Service",
+        duration: s.duration ?? 30,
+        status: s.status || ("not_started" as const),
+      }));
+      
+      const newStaffIds = normalizedServices
         .filter(s => s.staffId)
         .map(s => s.staffId as string);
       const updatedAssignedStaffIds = [...new Set([...state.staff.assignedStaffIds, ...newStaffIds])];
-      const firstStaffId = action.payload.services.find(s => s.staffId)?.staffId || null;
+      const firstStaffId = normalizedServices.find(s => s.staffId)?.staffId || null;
       
       return {
         ...state,
-        services: [...state.services, ...action.payload.services],
+        services: [...state.services, ...normalizedServices],
         discounts: {
           ...state.discounts,
           discount: state.discounts.discount + action.payload.discount,
@@ -349,9 +372,23 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
         ? addToUndoStack(state, createUndoSnapshot(state, "Add Products"))
         : state.undoStack;
       
+      // Normalize product services - spread incoming service to preserve price
+      // Handlers construct complete TicketService objects with valid prices
+      // Products have duration 0, no staff, and status "completed"
+      const normalizedProducts: TicketService[] = action.payload.services.map(s => ({
+        ...s, // Preserve all incoming fields including price
+        id: s.id || `product-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        serviceId: s.serviceId || s.id || "",
+        serviceName: s.serviceName || "Unknown Product",
+        duration: 0, // Products always have 0 duration
+        staffId: undefined, // Products don't have staff assigned
+        staffName: undefined,
+        status: "completed" as const, // Products are always completed
+      }));
+      
       return {
         ...state,
-        services: [...state.services, ...action.payload.services],
+        services: [...state.services, ...normalizedProducts],
         undoStack,
       };
     }
@@ -963,6 +1000,280 @@ const MOCK_OPEN_TICKETS: OpenTicket[] = [
 ];
 
 // ============================================================================
+// CHECKOUT FOOTER COMPONENT
+// ============================================================================
+
+interface CheckoutFooterProps {
+  services: TicketService[];
+  selectedClient: Client | null;
+  subtotal: number;
+  total: number;
+  discount: number;
+  appliedPointsDiscount: number;
+  appliedCoupon: CouponData | null;
+  couponDiscount: number;
+  appliedGiftCards: GiftCardData[];
+  giftCardTotal: number;
+  canCheckout: boolean;
+  onApplyPointsRedemption: (points: number, discountValue: number) => void;
+  onRemovePointsRedemption: () => void;
+  onApplyCoupon: (coupon: CouponData) => void;
+  onRemoveCoupon: () => void;
+  onApplyGiftCard: (giftCard: GiftCardData) => void;
+  onRemoveGiftCard: (code: string) => void;
+  onCheckout: () => void;
+}
+
+const KEYBOARD_HINTS_DISMISSED_KEY = "mango-pos-keyboard-hints-dismissed";
+
+function KeyboardShortcutsHint({
+  onDismiss,
+  onShowShortcuts,
+}: {
+  onDismiss: () => void;
+  onShowShortcuts: () => void;
+}) {
+  return (
+    <div
+      className="flex items-center justify-between gap-2 px-3 py-2 bg-muted/50 border-b text-xs"
+      data-testid="banner-keyboard-hints"
+    >
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Keyboard className="h-3.5 w-3.5" />
+        <span>
+          Press{" "}
+          <button
+            onClick={onShowShortcuts}
+            className="font-mono text-foreground hover:underline focus:outline-none focus:underline"
+            data-testid="button-show-shortcuts-hint"
+          >
+            ?
+          </button>{" "}
+          for keyboard shortcuts
+        </span>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-5 w-5 hover:bg-transparent"
+        onClick={onDismiss}
+        data-testid="button-dismiss-keyboard-hints"
+        aria-label="Dismiss keyboard shortcuts hint"
+      >
+        <X className="h-3.5 w-3.5" />
+      </Button>
+    </div>
+  );
+}
+
+function CheckoutFooter({
+  services,
+  selectedClient,
+  subtotal,
+  total,
+  discount,
+  appliedPointsDiscount,
+  appliedCoupon,
+  couponDiscount,
+  appliedGiftCards,
+  giftCardTotal,
+  canCheckout,
+  onApplyPointsRedemption,
+  onRemovePointsRedemption,
+  onApplyCoupon,
+  onRemoveCoupon,
+  onApplyGiftCard,
+  onRemoveGiftCard,
+  onCheckout,
+}: CheckoutFooterProps) {
+  const [discountsExpanded, setDiscountsExpanded] = useState(false);
+  
+  const hasPointsDiscount = appliedPointsDiscount > 0;
+  const hasCoupon = appliedCoupon !== null;
+  const hasGiftCards = appliedGiftCards.length > 0;
+  
+  const discountCount = (hasPointsDiscount ? 1 : 0) + (hasCoupon ? 1 : 0) + appliedGiftCards.length;
+  const totalDiscountAmount = appliedPointsDiscount + couponDiscount + giftCardTotal;
+  
+  // Note: Discount collapsed/expanded state is controlled by user interaction only
+  // Discount chips will naturally show when collapsed and discounts exist
+  
+  const showRewardsSection = selectedClient && (selectedClient.rewardPoints || 0) >= 100;
+  const hasAnyDiscountOptions = services.length > 0;
+
+  return (
+    <div className="border-t bg-card flex flex-col">
+      {hasAnyDiscountOptions && (
+        <div className="px-4 pt-3">
+          <Collapsible open={discountsExpanded} onOpenChange={setDiscountsExpanded}>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                className="w-full justify-between h-9 px-2 text-muted-foreground hover:text-foreground"
+                data-testid="button-toggle-discounts"
+              >
+                <span className="flex items-center gap-2 text-sm">
+                  <Tag className="h-4 w-4" />
+                  {discountCount > 0 ? (
+                    <span>
+                      {discountCount} discount{discountCount !== 1 ? "s" : ""} applied
+                      <span className="ml-1 text-green-600 dark:text-green-400">
+                        (-${totalDiscountAmount.toFixed(2)})
+                      </span>
+                    </span>
+                  ) : (
+                    "Add discounts"
+                  )}
+                </span>
+                {discountsExpanded ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-3 space-y-3">
+              {showRewardsSection && (
+                <RewardPointsRedemption
+                  client={selectedClient}
+                  subtotal={subtotal}
+                  currentDiscount={discount}
+                  onApplyPoints={onApplyPointsRedemption}
+                  onRemovePointsRedemption={onRemovePointsRedemption}
+                  appliedPointsDiscount={appliedPointsDiscount}
+                />
+              )}
+              
+              <CouponEntry
+                subtotal={subtotal}
+                onApplyCoupon={onApplyCoupon}
+                onRemoveCoupon={onRemoveCoupon}
+                appliedCoupon={appliedCoupon}
+                disabled={services.length === 0}
+              />
+              
+              <GiftCardEntry
+                remainingTotal={total}
+                onApplyGiftCard={onApplyGiftCard}
+                onRemoveGiftCard={onRemoveGiftCard}
+                appliedGiftCards={appliedGiftCards}
+                disabled={services.length === 0}
+              />
+            </CollapsibleContent>
+          </Collapsible>
+        </div>
+      )}
+      
+      <div className="sticky bottom-0 z-50 bg-card border-t shadow-[0_-2px_10px_rgba(0,0,0,0.05)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
+        <div className="p-4 space-y-3">
+          {discountCount > 0 && !discountsExpanded && (
+            <div className="flex flex-wrap gap-2" data-testid="container-discount-chips">
+              {hasPointsDiscount && (
+                <Badge 
+                  variant="outline" 
+                  className="gap-1 pr-1 text-green-600 dark:text-green-400 border-green-500/20"
+                  data-testid="chip-points-discount"
+                >
+                  <Award className="h-4 w-4" />
+                  Points: -${appliedPointsDiscount.toFixed(2)}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-4 w-4 ml-1 hover:bg-transparent"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemovePointsRedemption();
+                    }}
+                    data-testid="button-remove-points-chip"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </Badge>
+              )}
+              
+              {hasCoupon && (
+                <Badge 
+                  variant="outline" 
+                  className="gap-1 pr-1 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                  data-testid="chip-coupon-discount"
+                >
+                  <Tag className="h-4 w-4" />
+                  {appliedCoupon.code}: {appliedCoupon.discountType === "percentage" 
+                    ? `-${appliedCoupon.discount}%` 
+                    : `-$${appliedCoupon.discount}`}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-4 w-4 ml-1 hover:bg-transparent"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemoveCoupon();
+                    }}
+                    data-testid="button-remove-coupon-chip"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </Badge>
+              )}
+              
+              {appliedGiftCards.map((gc) => (
+                <Badge 
+                  key={gc.code}
+                  variant="outline" 
+                  className="gap-1 pr-1 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                  data-testid={`chip-gift-card-${gc.code}`}
+                >
+                  <Gift className="h-4 w-4" />
+                  Gift: ${gc.amountUsed.toFixed(2)}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-4 w-4 ml-1 hover:bg-transparent"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemoveGiftCard(gc.code);
+                    }}
+                    data-testid={`button-remove-gift-card-chip-${gc.code}`}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </Badge>
+              ))}
+            </div>
+          )}
+          
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Total</span>
+            <div className="text-right">
+              {giftCardTotal > 0 && (
+                <div className="text-xs text-muted-foreground line-through">
+                  ${total.toFixed(2)}
+                </div>
+              )}
+              <span className="font-bold text-2xl" data-testid="text-footer-total">
+                ${Math.max(0, total - giftCardTotal).toFixed(2)}
+              </span>
+            </div>
+          </div>
+          <Button
+            className="w-full h-12 text-base font-medium"
+            disabled={!canCheckout}
+            onClick={onCheckout}
+            data-testid="button-checkout-footer"
+          >
+            {canCheckout
+              ? giftCardTotal > 0
+                ? `Complete - $${Math.max(0, total - giftCardTotal).toFixed(2)} remaining`
+                : `Complete - $${total.toFixed(2)}`
+              : "Add services to continue"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
 // COMPONENT
 // ============================================================================
 
@@ -982,6 +1293,16 @@ export default function TicketPanel({
   const checkoutCloseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [state, dispatch] = useReducer(ticketReducer, undefined, createInitialState);
+  
+  const [keyboardHintsDismissed, setKeyboardHintsDismissed] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem(KEYBOARD_HINTS_DISMISSED_KEY) === "true";
+  });
+
+  const handleDismissKeyboardHints = () => {
+    setKeyboardHintsDismissed(true);
+    localStorage.setItem(KEYBOARD_HINTS_DISMISSED_KEY, "true");
+  };
 
   const {
     services,
@@ -1230,10 +1551,28 @@ export default function TicketPanel({
     
     dispatch(ticketActions.applyCoupon(coupon, discountValue, true));
     
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    
     toast({
       title: "Coupon Applied",
       description: `${coupon.code}: ${coupon.description} (-$${discountValue.toFixed(2)})`,
+      action: (
+        <ToastAction altText="Undo" onClick={() => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          dispatch(ticketActions.undoLastAction());
+        }}>
+          Undo
+        </ToastAction>
+      ),
     });
+    
+    undoTimeoutRef.current = setTimeout(() => {
+      undoTimeoutRef.current = null;
+    }, 5000);
   };
 
   const handleRemoveCoupon = () => {
@@ -1291,10 +1630,28 @@ export default function TicketPanel({
 
     dispatch(ticketActions.addPackage(packageServices, packageDiscount, true));
 
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    
     toast({
       title: "Package Added",
       description: `${packageData.name} added to ${staffMember.name} (saved $${packageDiscount.toFixed(2)})`,
+      action: (
+        <ToastAction altText="Undo" onClick={() => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          dispatch(ticketActions.undoLastAction());
+        }}>
+          Undo
+        </ToastAction>
+      ),
     });
+    
+    undoTimeoutRef.current = setTimeout(() => {
+      undoTimeoutRef.current = null;
+    }, 5000);
   };
 
   const handleAddProducts = (
@@ -1321,10 +1678,28 @@ export default function TicketPanel({
     const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
     const totalValue = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
+    if (undoTimeoutRef.current) {
+      clearTimeout(undoTimeoutRef.current);
+    }
+    
     toast({
       title: "Products Added",
       description: `${totalItems} product${totalItems !== 1 ? "s" : ""} added ($${totalValue.toFixed(2)})`,
+      action: (
+        <ToastAction altText="Undo" onClick={() => {
+          if (undoTimeoutRef.current) {
+            clearTimeout(undoTimeoutRef.current);
+          }
+          dispatch(ticketActions.undoLastAction());
+        }}>
+          Undo
+        </ToastAction>
+      ),
     });
+    
+    undoTimeoutRef.current = setTimeout(() => {
+      undoTimeoutRef.current = null;
+    }, 5000);
   };
 
   const handleRepeatPurchase = (
@@ -1794,6 +2169,13 @@ export default function TicketPanel({
           </div>
         </div>
 
+        {mode === "dock" && !keyboardHintsDismissed && (
+          <KeyboardShortcutsHint
+            onDismiss={handleDismissKeyboardHints}
+            onShowShortcuts={() => setShowKeyboardShortcuts(true)}
+          />
+        )}
+
         <div 
           className="flex-1 overflow-hidden" 
           data-scroll-container
@@ -1949,25 +2331,48 @@ export default function TicketPanel({
 
                   <section className="mt-3 sm:mt-4">
                     {services.length > 0 && (
-                      <div className="flex items-center justify-between mb-3 px-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 px-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-sm">Services</h3>
                           <Badge variant="secondary" className="text-xs h-5">
                             {services.length}
                           </Badge>
                         </div>
-                        <QuickActions
-                          services={services}
-                          staffMembers={staffMembers}
-                          onBulkUpdate={handleBulkUpdate}
-                          onAssignAllToStaff={handleAssignAllToStaff}
-                          onSplitTicket={() => setShowSplitTicketDialog(true)}
-                          onMergeTickets={() => setShowMergeTicketsDialog(true)}
-                          onOpenPackages={() => setShowServicePackages(true)}
-                          onOpenProducts={() => setShowProductSales(true)}
-                          onOpenReceipt={() => setShowReceiptPreview(true)}
-                          onOpenRefundVoid={() => setShowRefundVoid(true)}
-                        />
+                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1 sm:gap-1.5 h-9 sm:h-8 text-xs sm:text-sm flex-1 sm:flex-none"
+                            onClick={() => setShowProductSales(true)}
+                            data-testid="button-add-products"
+                          >
+                            <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <span className="hidden xs:inline">Products</span>
+                            <span className="xs:hidden">Prod</span>
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1 sm:gap-1.5 h-9 sm:h-8 text-xs sm:text-sm flex-1 sm:flex-none"
+                            onClick={() => setShowServicePackages(true)}
+                            data-testid="button-add-packages"
+                          >
+                            <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <span className="hidden xs:inline">Packages</span>
+                            <span className="xs:hidden">Pkg</span>
+                          </Button>
+                          <QuickActions
+                            services={services}
+                            staffMembers={staffMembers}
+                            onBulkUpdate={handleBulkUpdate}
+                            onAssignAllToStaff={handleAssignAllToStaff}
+                            onSplitTicket={() => setShowSplitTicketDialog(true)}
+                            onMergeTickets={() => setShowMergeTicketsDialog(true)}
+                            onOpenReceipt={() => setShowReceiptPreview(true)}
+                            onOpenRefundVoid={() => setShowRefundVoid(true)}
+                            onOpenKeyboardShortcuts={() => setShowKeyboardShortcuts(true)}
+                          />
+                        </div>
                       </div>
                     )}
 
@@ -1990,25 +2395,25 @@ export default function TicketPanel({
                       </div>
                     ) : null}
 
-                    <div className="flex items-center gap-2 mt-3">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-3">
                       <Button
                         variant="outline"
-                        className="flex-1 h-11 justify-center gap-2"
+                        className="flex-1 h-12 sm:h-11 justify-center gap-2 min-h-[48px] sm:min-h-0"
                         onClick={() => setShowServicesOnMobile(true)}
                         data-testid="button-add-service"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Service</span>
+                        <span>Add Service</span>
                       </Button>
-                      <span className="text-sm text-muted-foreground">or</span>
+                      <span className="text-sm text-muted-foreground text-center sm:text-left hidden sm:inline">or</span>
                       <Button
                         variant="outline"
-                        className="flex-1 h-11 justify-center gap-2"
+                        className="flex-1 h-12 sm:h-11 justify-center gap-2 min-h-[48px] sm:min-h-0"
                         onClick={() => setShowStaffOnMobile(true)}
                         data-testid="button-add-staff"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Staff</span>
+                        <span>Add Staff</span>
                       </Button>
                     </div>
                   </section>
@@ -2020,66 +2425,26 @@ export default function TicketPanel({
         </div>
 
         {mode === "dock" && (
-          <div className="border-t bg-card">
-            <div className="p-4 space-y-3">
-              {selectedClient && (selectedClient.rewardPoints || 0) >= 100 && services.length > 0 && (
-                <RewardPointsRedemption
-                  client={selectedClient}
-                  subtotal={subtotal}
-                  currentDiscount={discount}
-                  onApplyPoints={handleApplyPointsRedemption}
-                  onRemovePointsRedemption={handleRemovePointsRedemption}
-                  appliedPointsDiscount={appliedPointsDiscount}
-                />
-              )}
-              
-              {services.length > 0 && (
-                <CouponEntry
-                  subtotal={subtotal}
-                  onApplyCoupon={handleApplyCoupon}
-                  onRemoveCoupon={handleRemoveCoupon}
-                  appliedCoupon={appliedCoupon}
-                  disabled={services.length === 0}
-                />
-              )}
-              
-              {services.length > 0 && (
-                <GiftCardEntry
-                  remainingTotal={total}
-                  onApplyGiftCard={handleApplyGiftCard}
-                  onRemoveGiftCard={handleRemoveGiftCard}
-                  appliedGiftCards={appliedGiftCards}
-                  disabled={services.length === 0}
-                />
-              )}
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Total</span>
-                <div className="text-right">
-                  {giftCardTotal > 0 && (
-                    <div className="text-xs text-muted-foreground line-through">
-                      ${total.toFixed(2)}
-                    </div>
-                  )}
-                  <span className="font-bold text-2xl" data-testid="text-footer-total">
-                    ${Math.max(0, total - giftCardTotal).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-              <Button
-                className="w-full h-12 text-base font-medium"
-                disabled={!canCheckout}
-                onClick={handleCheckout}
-                data-testid="button-checkout-footer"
-              >
-                {canCheckout
-                  ? giftCardTotal > 0
-                    ? `Complete - $${Math.max(0, total - giftCardTotal).toFixed(2)} remaining`
-                    : `Complete - $${total.toFixed(2)}`
-                  : "Add services to continue"}
-              </Button>
-            </div>
-          </div>
+          <CheckoutFooter
+            services={services}
+            selectedClient={selectedClient}
+            subtotal={subtotal}
+            total={total}
+            discount={discount}
+            appliedPointsDiscount={appliedPointsDiscount}
+            appliedCoupon={appliedCoupon}
+            couponDiscount={couponDiscount}
+            appliedGiftCards={appliedGiftCards}
+            giftCardTotal={giftCardTotal}
+            canCheckout={canCheckout}
+            onApplyPointsRedemption={handleApplyPointsRedemption}
+            onRemovePointsRedemption={handleRemovePointsRedemption}
+            onApplyCoupon={handleApplyCoupon}
+            onRemoveCoupon={handleRemoveCoupon}
+            onApplyGiftCard={handleApplyGiftCard}
+            onRemoveGiftCard={handleRemoveGiftCard}
+            onCheckout={handleCheckout}
+          />
         )}
       </div>
 

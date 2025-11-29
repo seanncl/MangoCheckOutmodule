@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -14,18 +14,18 @@ import {
   CreditCard,
   Banknote,
   Gift,
-  Smartphone,
   X,
   Check,
-  QrCode,
   DollarSign,
+  Printer,
+  CircleDot,
 } from "lucide-react";
 
 export interface PaymentMethod {
   type: "card" | "cash" | "gift_card" | "custom";
   amount: number;
   customName?: string;
-  tendered?: number; // For cash: actual amount given by customer
+  tendered?: number;
 }
 
 export interface TipDistribution {
@@ -48,6 +48,65 @@ interface PaymentModalProps {
 
 const TIP_PERCENTAGES = [15, 18, 20, 25];
 
+const STEPS = [
+  { id: 1, label: "Add Tip", sublabel: "optional" },
+  { id: 2, label: "Payment", sublabel: "required" },
+  { id: 3, label: "Complete", sublabel: "final" },
+];
+
+function StepIndicator({ currentStep, isFullyPaid }: { currentStep: number; isFullyPaid: boolean }) {
+  return (
+    <div className="flex items-center justify-center gap-2 sm:gap-4 py-4" data-testid="stepper-indicator">
+      {STEPS.map((step, index) => {
+        const isActive = step.id === currentStep;
+        const isCompleted = step.id < currentStep || (step.id === 3 && isFullyPaid);
+        const isLast = index === STEPS.length - 1;
+
+        return (
+          <div key={step.id} className="flex items-center gap-2 sm:gap-4">
+            <div className="flex flex-col items-center gap-1">
+              <div
+                className={`
+                  h-8 w-8 sm:h-10 sm:w-10 rounded-full flex items-center justify-center
+                  transition-all duration-200 text-sm font-semibold
+                  ${isCompleted 
+                    ? "bg-primary text-primary-foreground" 
+                    : isActive 
+                      ? "bg-primary text-primary-foreground ring-4 ring-primary/20" 
+                      : "bg-muted text-muted-foreground"
+                  }
+                `}
+                data-testid={`step-circle-${step.id}`}
+              >
+                {isCompleted ? (
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5" />
+                ) : (
+                  step.id
+                )}
+              </div>
+              <div className="text-center">
+                <p className={`text-xs sm:text-sm font-medium ${isActive || isCompleted ? "text-foreground" : "text-muted-foreground"}`}>
+                  {step.label}
+                </p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground hidden sm:block">
+                  {step.sublabel}
+                </p>
+              </div>
+            </div>
+            {!isLast && (
+              <div 
+                className={`h-0.5 w-6 sm:w-12 mt-[-20px] sm:mt-[-24px] ${
+                  step.id < currentStep ? "bg-primary" : "bg-muted"
+                }`}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function PaymentModal({
   open,
   onClose,
@@ -55,11 +114,11 @@ export default function PaymentModal({
   onComplete,
   staffMembers = [],
 }: PaymentModalProps) {
-  const [step, setStep] = useState<"method" | "details">("method");
+  const [currentStep, setCurrentStep] = useState(1);
   const [tipPercentage, setTipPercentage] = useState<number | null>(20);
   const [customTip, setCustomTip] = useState("");
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [currentMethod, setCurrentMethod] = useState<"card" | "cash" | "gift_card" | "custom">("card");
+  const [currentMethod, setCurrentMethod] = useState<"card" | "cash" | "gift_card" | "custom" | null>(null);
   const [cashTendered, setCashTendered] = useState("");
   const [customPaymentName, setCustomPaymentName] = useState("");
   const [showTipDistribution, setShowTipDistribution] = useState(false);
@@ -73,8 +132,8 @@ export default function PaymentModal({
   const totalWithTip = total + tipAmount;
   const amountPaid = paymentMethods.reduce((sum, m) => sum + m.amount, 0);
   const remaining = totalWithTip - amountPaid;
-  
-  // Calculate total cash tendered and change
+  const isFullyPaid = remaining <= 0.01 && amountPaid > 0;
+
   const totalCashTendered = paymentMethods
     .filter(m => m.type === "cash")
     .reduce((sum, m) => sum + (m.tendered || m.amount), 0);
@@ -83,11 +142,20 @@ export default function PaymentModal({
     .reduce((sum, m) => sum + m.amount, 0);
   const totalChangeToReturn = Math.max(0, totalCashTendered - totalCashApplied);
 
+  // Auto-advance to step 3 when fully paid
+  useEffect(() => {
+    if (isFullyPaid && currentStep === 2) {
+      setCurrentStep(3);
+    }
+  }, [isFullyPaid, currentStep]);
+
   const handleQuickCash = (amount: number) => {
     setCashTendered(amount.toString());
   };
 
   const handleAddPayment = (amount?: number) => {
+    if (!currentMethod) return;
+    
     let paymentAmount = amount;
     let tenderedAmount = amount;
     
@@ -104,12 +172,10 @@ export default function PaymentModal({
         amount: Math.min(paymentAmount, remaining),
       };
       
-      // For cash, store the tendered amount for change calculation
       if (currentMethod === "cash" && tenderedAmount) {
         newPayment.tendered = tenderedAmount;
       }
       
-      // For custom, store the custom name
       if (currentMethod === "custom" && customPaymentName.trim()) {
         newPayment.customName = customPaymentName.trim();
       }
@@ -117,24 +183,21 @@ export default function PaymentModal({
       setPaymentMethods([...paymentMethods, newPayment]);
       setCashTendered("");
       setCustomPaymentName("");
-      console.log("Payment method added:", { type: currentMethod, amount: paymentAmount, tendered: tenderedAmount, customName: newPayment.customName });
+      setCurrentMethod(null);
     }
   };
 
   const handleComplete = () => {
-    if (remaining <= 0.01) {
-      // Show success animation
+    if (isFullyPaid) {
       setShowSuccess(true);
       
-      // Wait for animation to complete before calling onComplete
       setTimeout(() => {
         onComplete({
           methods: paymentMethods,
           tip: tipAmount,
           tipDistribution: showTipDistribution && tipDistribution.length > 0 ? tipDistribution : undefined,
         });
-        // Reset state for next use
-        setStep("method");
+        setCurrentStep(1);
         setPaymentMethods([]);
         setCashTendered("");
         setTipPercentage(20);
@@ -142,13 +205,7 @@ export default function PaymentModal({
         setShowTipDistribution(false);
         setTipDistribution([]);
         setShowSuccess(false);
-        console.log("Payment completed:", { 
-          methods: paymentMethods, 
-          tip: tipAmount,
-          tipDistribution: showTipDistribution ? tipDistribution : undefined,
-          totalCashTendered,
-          changeToReturn: totalChangeToReturn 
-        });
+        setCurrentMethod(null);
       }, 800);
     }
   };
@@ -156,23 +213,19 @@ export default function PaymentModal({
   const handleSelectTipPercentage = (percentage: number) => {
     setTipPercentage(percentage);
     setCustomTip("");
-    console.log("Tip percentage selected:", percentage);
   };
 
   const handleCustomTipChange = (value: string) => {
     setCustomTip(value);
     setTipPercentage(null);
-    console.log("Custom tip entered:", value);
   };
 
-  // Auto-distribute tip based on service revenue per staff
   const handleAutoDistributeTip = () => {
     if (tipAmount <= 0 || staffMembers.length === 0) return;
     
     const totalServiceRevenue = staffMembers.reduce((sum, s) => sum + (s.serviceTotal || 0), 0);
     
     if (totalServiceRevenue === 0) {
-      // Equal split if no service totals
       handleEqualSplitTip();
       return;
     }
@@ -187,7 +240,6 @@ export default function PaymentModal({
     setShowTipDistribution(true);
   };
 
-  // Equal split tip among all staff
   const handleEqualSplitTip = () => {
     if (tipAmount <= 0 || staffMembers.length === 0) return;
     
@@ -205,13 +257,14 @@ export default function PaymentModal({
   const PAYMENT_METHODS = [
     { id: "card", label: "Credit Card", icon: CreditCard },
     { id: "cash", label: "Cash", icon: Banknote },
-    { id: "gift_card", label: "Gift card", icon: Gift },
+    { id: "gift_card", label: "Gift Card", icon: Gift },
     { id: "custom", label: "Other", icon: DollarSign },
   ];
 
   const handleSelectMethod = (methodId: "card" | "cash" | "gift_card" | "custom") => {
     setCurrentMethod(methodId);
-    setStep("details");
+    // Ensure we're on step 2 when selecting a payment method
+    setCurrentStep(2);
   };
 
   const quickCashAmounts = [
@@ -221,16 +274,30 @@ export default function PaymentModal({
     100,
   ].filter((amount, index, arr) => arr.indexOf(amount) === index && amount >= remaining);
 
+  const goToNextStep = () => {
+    if (currentStep < 3) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const goToPrevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+      setCurrentMethod(null);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-h-[95vh] sm:max-h-[90vh] w-full max-w-full sm:max-w-3xl flex flex-col p-0">
-        <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-3 flex-shrink-0">
-          <DialogTitle className="text-lg sm:text-xl">
-            {step === "method" ? "Select payment" : "Payment details"}
+        <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-0 flex-shrink-0">
+          <DialogTitle className="text-lg sm:text-xl text-center">
+            Checkout
           </DialogTitle>
         </DialogHeader>
 
-        {/* Success Animation Overlay */}
+        <StepIndicator currentStep={currentStep} isFullyPaid={isFullyPaid} />
+
         {showSuccess && (
           <div className="absolute inset-0 bg-background/95 flex items-center justify-center z-50 rounded-lg">
             <div className="flex flex-col items-center gap-4">
@@ -238,373 +305,385 @@ export default function PaymentModal({
                 <Check className="h-10 w-10 text-primary checkmark-icon" />
               </div>
               <div className="text-center">
-                <h3 className="text-lg font-semibold mb-1">Payment Complete!</h3>
-                <p className="text-sm text-muted-foreground">Processing your payment...</p>
+                <h3 className="text-lg font-semibold mb-1">All paid!</h3>
+                <p className="text-sm text-muted-foreground">Preparing your receipt...</p>
               </div>
             </div>
           </div>
         )}
 
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-4 sm:pb-6">
-          <div className="space-y-6">
-          {step === "method" ? (
-            <>
-              {/* Payment Method Selection Grid */}
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Payment methods</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {PAYMENT_METHODS.map((method) => {
-                    const Icon = method.icon;
-                    return (
-                      <Card
-                        key={method.id}
-                        className="p-4 sm:p-6 cursor-pointer hover-elevate active-elevate-2 flex flex-col items-center justify-center gap-2 sm:gap-3"
-                        onClick={() => handleSelectMethod(method.id as any)}
-                        data-testid={`card-payment-method-${method.id}`}
-                      >
-                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                        </div>
-                        <span className="text-xs sm:text-sm font-medium text-center">{method.label}</span>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Total Summary on Method Selection */}
-              <Card className="p-4 bg-muted/30">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">To pay</span>
-                  <span className="text-2xl font-bold">${total.toFixed(2)}</span>
-                </div>
-              </Card>
-            </>
-          ) : (
-            <>
-              {/* Back Button */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setStep("method");
-                  setCashTendered("");
-                }}
-                className="gap-2"
-                data-testid="button-back-to-methods"
-              >
-                ← Back to payment methods
-              </Button>
-
-              {/* Total with Tip */}
-              <Card className="p-4 bg-muted/30">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="font-medium">${total.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Tip</span>
-                    <span className="font-medium text-green-600 dark:text-green-500">
-                      ${tipAmount.toFixed(2)}
-                    </span>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Total</span>
-                    <span className="text-xl font-bold">${totalWithTip.toFixed(2)}</span>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Tip Selection */}
-              <div>
-                <label className="text-sm font-medium mb-3 block">Add Tip</label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {TIP_PERCENTAGES.map((percentage) => (
-                    <Button
-                      key={percentage}
-                      variant={tipPercentage === percentage ? "default" : "outline"}
-                      onClick={() => handleSelectTipPercentage(percentage)}
-                      className="h-11 sm:h-10 text-sm sm:text-base"
-                      data-testid={`button-tip-${percentage}`}
-                    >
-                      {percentage}%
-                    </Button>
-                  ))}
-                  <Button
-                    variant={tipPercentage === 0 || (tipPercentage === null && customTip === "0") ? "default" : "outline"}
-                    onClick={() => {
-                      setTipPercentage(0);
-                      setCustomTip("0");
-                    }}
-                    className="h-11 sm:h-10 text-sm sm:text-base"
-                    data-testid="button-no-tip"
-                  >
-                    No Tip
-                  </Button>
-                </div>
-                <Input
-                  type="number"
-                  placeholder="Custom tip amount"
-                  value={customTip}
-                  onChange={(e) => handleCustomTipChange(e.target.value)}
-                  className="mt-2"
-                  data-testid="input-custom-tip"
-                />
-                
-                {/* Tip Distribution for Multiple Staff */}
-                {staffMembers.length > 1 && tipAmount > 0 && (
-                  <div className="mt-3 space-y-2">
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleAutoDistributeTip}
-                        className="flex-1"
-                        data-testid="button-auto-distribute-tip"
-                      >
-                        Auto-Distribute
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleEqualSplitTip}
-                        className="flex-1"
-                        data-testid="button-equal-split-tip"
-                      >
-                        Split Equally
-                      </Button>
-                    </div>
-                    
-                    {showTipDistribution && tipDistribution.length > 0 && (
-                      <Card className="p-3 bg-green-500/5 border-green-500/20">
-                        <div className="text-xs font-medium text-muted-foreground mb-2">Tip Distribution</div>
-                        <div className="space-y-1">
-                          {tipDistribution.map((dist, idx) => (
-                            <div key={idx} className="flex justify-between text-sm">
-                              <span>{dist.staffName}</span>
-                              <span className="font-semibold text-green-600 dark:text-green-500">
-                                ${dist.amount.toFixed(2)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </Card>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <Separator />
-
-              {/* Payment Progress Bar */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Payment Progress</span>
-                  <span className="font-medium">
-                    ${amountPaid.toFixed(2)} / ${totalWithTip.toFixed(2)}
-                  </span>
-                </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-primary transition-all duration-300"
-                    style={{ width: `${Math.min((amountPaid / totalWithTip) * 100, 100)}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Remaining Balance - Prominent */}
-              {remaining > 0.01 && (
-                <Card className="p-6 bg-primary/10 border-primary/30">
+          <div className="space-y-4">
+            {currentStep === 1 && (
+              <>
+                <Card className="p-4 bg-muted/30">
                   <div className="flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-muted-foreground mb-1">Remaining Balance</p>
-                      <p className="text-3xl font-bold text-primary" data-testid="text-remaining">
-                        ${remaining.toFixed(2)}
-                      </p>
-                    </div>
-                    <Badge variant="outline" className="text-base px-3 py-1">
-                      {((remaining / totalWithTip) * 100).toFixed(0)}% left
-                    </Badge>
+                    <span className="text-sm text-muted-foreground">Service total</span>
+                    <span className="text-xl font-bold">${total.toFixed(2)}</span>
                   </div>
                 </Card>
-              )}
 
-              {/* Paid in Full - Success Message */}
-              {remaining <= 0.01 && amountPaid > 0 && (
-                <Card className="p-6 bg-green-500/10 border-green-500/30">
-                  <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-full bg-green-500/20 flex items-center justify-center">
-                      <Check className="h-6 w-6 text-green-600 dark:text-green-500" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-green-600 dark:text-green-500">Payment Complete</p>
-                      <p className="text-sm text-muted-foreground">Ready to finalize transaction</p>
-                    </div>
-                  </div>
-                </Card>
-              )}
+                <Separator />
 
-              {/* Payment Method Details */}
-              {currentMethod === "card" && (
-                <Button
-                  className="w-full h-12 text-base"
-                  onClick={() => handleAddPayment(remaining)}
-                  disabled={remaining <= 0}
-                  data-testid="button-charge-card"
-                >
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Charge ${remaining.toFixed(2)}
-                </Button>
-              )}
-
-              {currentMethod === "cash" && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {quickCashAmounts.slice(0, 4).map((amount) => (
+                <div>
+                  <label className="text-sm font-medium mb-3 block">Add a tip (optional)</label>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {TIP_PERCENTAGES.map((percentage) => (
                       <Button
-                        key={amount}
-                        variant="outline"
-                        className="h-11 sm:h-12"
-                        onClick={() => handleQuickCash(amount)}
-                        data-testid={`button-quick-cash-${amount}`}
+                        key={percentage}
+                        variant={tipPercentage === percentage ? "default" : "outline"}
+                        onClick={() => handleSelectTipPercentage(percentage)}
+                        className="h-12 sm:h-11 text-sm sm:text-base"
+                        data-testid={`button-tip-${percentage}`}
                       >
-                        ${amount}
+                        <div className="flex flex-col items-center">
+                          <span>{percentage}%</span>
+                          <span className="text-xs opacity-70">${((total * percentage) / 100).toFixed(2)}</span>
+                        </div>
                       </Button>
                     ))}
+                    <Button
+                      variant={tipPercentage === 0 ? "default" : "outline"}
+                      onClick={() => {
+                        setTipPercentage(0);
+                        setCustomTip("0");
+                      }}
+                      className="h-12 sm:h-11 text-sm sm:text-base"
+                      data-testid="button-no-tip"
+                    >
+                      No Tip
+                    </Button>
                   </div>
                   <Input
                     type="number"
-                    placeholder="Cash received"
-                    value={cashTendered}
-                    onChange={(e) => setCashTendered(e.target.value)}
-                    className="text-lg h-12"
-                    data-testid="input-cash-tendered"
+                    placeholder="Custom tip amount"
+                    value={customTip}
+                    onChange={(e) => handleCustomTipChange(e.target.value)}
+                    className="mt-3 h-11"
+                    data-testid="input-custom-tip"
                   />
-                  {cashTendered && parseFloat(cashTendered) >= remaining && (
-                    <Card className="p-3 bg-green-500/10 border-green-500/20">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium">Change Due</span>
-                        <span className="text-lg font-bold text-green-600 dark:text-green-500" data-testid="text-change">
-                          ${(parseFloat(cashTendered) - remaining).toFixed(2)}
-                        </span>
+                  
+                  {staffMembers.length > 1 && tipAmount > 0 && (
+                    <div className="mt-4 space-y-2">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAutoDistributeTip}
+                          className="flex-1"
+                          data-testid="button-auto-distribute-tip"
+                        >
+                          Auto-Distribute
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleEqualSplitTip}
+                          className="flex-1"
+                          data-testid="button-equal-split-tip"
+                        >
+                          Split Equally
+                        </Button>
                       </div>
-                    </Card>
+                      
+                      {showTipDistribution && tipDistribution.length > 0 && (
+                        <Card className="p-3 bg-green-500/5 border-green-500/20">
+                          <div className="text-xs font-medium text-muted-foreground mb-2">Tip Distribution</div>
+                          <div className="space-y-1">
+                            {tipDistribution.map((dist, idx) => (
+                              <div key={idx} className="flex justify-between text-sm">
+                                <span>{dist.staffName}</span>
+                                <span className="font-semibold text-green-600 dark:text-green-500">
+                                  ${dist.amount.toFixed(2)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </Card>
+                      )}
+                    </div>
                   )}
-                  {totalChangeToReturn > 0 && paymentMethods.some(m => m.type === "cash") && (
-                    <Card className="p-3 bg-amber-500/10 border-amber-500/20">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium">Total Change to Return</span>
-                        <span className="text-lg font-bold text-amber-600 dark:text-amber-500">
-                          ${totalChangeToReturn.toFixed(2)}
-                        </span>
-                      </div>
-                    </Card>
-                  )}
-                  <Button
-                    className="w-full h-12"
-                    onClick={() => handleAddPayment()}
-                    disabled={!cashTendered || parseFloat(cashTendered) <= 0}
-                    data-testid="button-add-cash"
-                  >
-                    Add Cash Payment
-                  </Button>
                 </div>
-              )}
 
-              {currentMethod === "gift_card" && (
+                <Separator />
+
+                <Card className="p-4 bg-primary/5 border-primary/20">
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">Your total (with tip)</span>
+                    <span className="text-2xl font-bold text-primary">${totalWithTip.toFixed(2)}</span>
+                  </div>
+                </Card>
+
                 <Button
                   className="w-full h-12 text-base"
-                  onClick={() => handleAddPayment(remaining)}
-                  disabled={remaining <= 0}
-                  data-testid="button-add-gift-card"
+                  onClick={goToNextStep}
+                  data-testid="button-continue-to-payment"
                 >
-                  <Gift className="h-4 w-4 mr-2" />
-                  Charge ${remaining.toFixed(2)}
+                  Continue to Payment
                 </Button>
-              )}
+              </>
+            )}
 
-              {currentMethod === "custom" && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Payment Method Name</label>
-                    <Input
-                      type="text"
-                      placeholder="e.g., Venmo, Check, PayPal"
-                      value={customPaymentName}
-                      onChange={(e) => setCustomPaymentName(e.target.value)}
-                      className="text-base h-12"
-                      data-testid="input-custom-payment-name"
-                    />
-                  </div>
-                  <Button
-                    className="w-full h-12 text-base"
-                    onClick={() => handleAddPayment(remaining)}
-                    disabled={remaining <= 0 || !customPaymentName.trim()}
-                    data-testid="button-add-custom"
-                  >
-                    <DollarSign className="h-4 w-4 mr-2" />
-                    Add {customPaymentName.trim() || "Custom"} Payment - ${remaining.toFixed(2)}
-                  </Button>
-                </div>
-              )}
+            {currentStep === 2 && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={goToPrevStep}
+                  className="gap-2 -ml-2"
+                  data-testid="button-back-to-tip"
+                >
+                  ← Back to tip
+                </Button>
 
-              {/* Payment Summary */}
-              {paymentMethods.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <label className="text-sm font-medium">Payments Applied</label>
-                    <span className="text-sm text-muted-foreground">{paymentMethods.length} method{paymentMethods.length > 1 ? 's' : ''}</span>
-                  </div>
-                  {paymentMethods.map((method, index) => (
-                    <Card key={index} className="p-3 flex items-center justify-between hover-elevate">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="secondary" className="capitalize">
-                          {method.customName || method.type.replace('_', ' ')}
-                        </Badge>
-                        <span className="font-semibold text-base">${method.amount.toFixed(2)}</span>
-                        {method.type === "cash" && method.tendered && (
-                          <span className="text-xs text-muted-foreground">
-                            (Tendered: ${method.tendered.toFixed(2)})
-                          </span>
-                        )}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                        onClick={() =>
-                          setPaymentMethods(paymentMethods.filter((_, i) => i !== index))
-                        }
-                        aria-label={`Remove ${method.customName || method.type.replace('_', ' ')} payment`}
-                        data-testid={`button-remove-payment-${index}`}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </Card>
-                  ))}
-                </div>
-              )}
-
-              {/* Complete Button */}
-              <Button
-                className="w-full h-14 text-base"
-                onClick={handleComplete}
-                disabled={remaining > 0.01}
-                data-testid="button-complete-payment"
-              >
                 {remaining > 0.01 ? (
-                  `Pay $${remaining.toFixed(2)} to Complete`
+                  <Card className="p-4 sm:p-6 bg-primary/10 border-primary/30">
+                    <div className="text-center">
+                      <p className="text-sm text-muted-foreground mb-1">Amount left to pay</p>
+                      <p className="text-3xl sm:text-4xl font-bold text-primary" data-testid="text-amount-left">
+                        ${remaining.toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        of ${totalWithTip.toFixed(2)} total
+                      </p>
+                    </div>
+                  </Card>
                 ) : (
+                  <Card className="p-4 sm:p-6 bg-green-500/10 border-green-500/30">
+                    <div className="flex items-center justify-center gap-3">
+                      <div className="h-12 w-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                        <Check className="h-6 w-6 text-green-600 dark:text-green-500" />
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xl font-bold text-green-600 dark:text-green-500">All paid!</p>
+                        <p className="text-sm text-muted-foreground">Ready to complete</p>
+                      </div>
+                    </div>
+                  </Card>
+                )}
+
+                <Separator />
+
+                {paymentMethods.length > 0 && (
                   <>
-                    <Check className="h-5 w-5 mr-2" />
-                    Complete Payment
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Payments applied</label>
+                      <div className="flex flex-wrap gap-2">
+                        {paymentMethods.map((method, index) => (
+                          <Badge 
+                            key={index} 
+                            variant="secondary" 
+                            className="px-3 py-2 text-sm gap-2"
+                            data-testid={`badge-payment-${index}`}
+                          >
+                            <span className="capitalize">
+                              {method.customName || method.type.replace('_', ' ')}
+                            </span>
+                            <span className="font-bold">${method.amount.toFixed(2)}</span>
+                            {method.type === "cash" && method.tendered && method.tendered > method.amount && (
+                              <span className="text-xs opacity-70">
+                                (Cash received: ${method.tendered.toFixed(2)})
+                              </span>
+                            )}
+                            <button
+                              className="ml-1 hover:bg-destructive/20 rounded-full p-0.5"
+                              onClick={() => setPaymentMethods(paymentMethods.filter((_, i) => i !== index))}
+                              aria-label={`Remove ${method.customName || method.type.replace('_', ' ')} payment`}
+                              data-testid={`button-remove-payment-${index}`}
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    {totalChangeToReturn > 0 && (
+                      <Card className="p-3 bg-amber-500/10 border-amber-500/20">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm font-medium">Change to give back</span>
+                          <span className="text-lg font-bold text-amber-600 dark:text-amber-500">
+                            ${totalChangeToReturn.toFixed(2)}
+                          </span>
+                        </div>
+                      </Card>
+                    )}
+
+                    <Separator />
                   </>
                 )}
-              </Button>
-            </>
-          )}
+
+                {remaining > 0.01 && (
+                  <>
+                    <div>
+                      <label className="text-sm font-medium mb-3 block">Choose payment method</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {PAYMENT_METHODS.map((method) => {
+                          const Icon = method.icon;
+                          const isSelected = currentMethod === method.id;
+                          return (
+                            <Card
+                              key={method.id}
+                              className={`p-4 sm:p-5 cursor-pointer hover-elevate active-elevate-2 flex flex-col items-center justify-center gap-2 ${
+                                isSelected ? "ring-2 ring-primary bg-primary/5" : ""
+                              }`}
+                              onClick={() => handleSelectMethod(method.id as any)}
+                              data-testid={`card-payment-method-${method.id}`}
+                            >
+                              <div className={`h-10 w-10 sm:h-12 sm:w-12 rounded-full flex items-center justify-center ${
+                                isSelected ? "bg-primary text-primary-foreground" : "bg-primary/10"
+                              }`}>
+                                <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${isSelected ? "" : "text-primary"}`} />
+                              </div>
+                              <span className="text-xs sm:text-sm font-medium text-center">{method.label}</span>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {currentMethod && (
+                      <>
+                        <Separator />
+
+                        {currentMethod === "card" && (
+                          <Button
+                            className="w-full h-14 text-base"
+                            onClick={() => handleAddPayment(remaining)}
+                            data-testid="button-apply-card"
+                          >
+                            <CreditCard className="h-5 w-5 mr-2" />
+                            Apply ${remaining.toFixed(2)}
+                          </Button>
+                        )}
+
+                        {currentMethod === "cash" && (
+                          <div className="space-y-3">
+                            <label className="text-sm font-medium block">Cash received</label>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {quickCashAmounts.slice(0, 4).map((amount) => (
+                                <Button
+                                  key={amount}
+                                  variant={cashTendered === amount.toString() ? "default" : "outline"}
+                                  className="h-12 sm:h-14 text-base"
+                                  onClick={() => handleQuickCash(amount)}
+                                  data-testid={`button-quick-cash-${amount}`}
+                                >
+                                  ${amount}
+                                </Button>
+                              ))}
+                            </div>
+                            <Input
+                              type="number"
+                              placeholder="Enter amount received"
+                              value={cashTendered}
+                              onChange={(e) => setCashTendered(e.target.value)}
+                              className="text-lg h-12"
+                              data-testid="input-cash-received"
+                            />
+                            {cashTendered && parseFloat(cashTendered) >= remaining && (
+                              <Card className="p-3 bg-green-500/10 border-green-500/20">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm font-medium">Change to give back</span>
+                                  <span className="text-lg font-bold text-green-600 dark:text-green-500" data-testid="text-change-preview">
+                                    ${(parseFloat(cashTendered) - remaining).toFixed(2)}
+                                  </span>
+                                </div>
+                              </Card>
+                            )}
+                            <Button
+                              className="w-full h-14 text-base"
+                              onClick={() => handleAddPayment()}
+                              disabled={!cashTendered || parseFloat(cashTendered) <= 0}
+                              data-testid="button-apply-cash"
+                            >
+                              <Banknote className="h-5 w-5 mr-2" />
+                              Apply ${cashTendered ? Math.min(parseFloat(cashTendered), remaining).toFixed(2) : "0.00"}
+                            </Button>
+                          </div>
+                        )}
+
+                        {currentMethod === "gift_card" && (
+                          <Button
+                            className="w-full h-14 text-base"
+                            onClick={() => handleAddPayment(remaining)}
+                            data-testid="button-apply-gift-card"
+                          >
+                            <Gift className="h-5 w-5 mr-2" />
+                            Apply ${remaining.toFixed(2)}
+                          </Button>
+                        )}
+
+                        {currentMethod === "custom" && (
+                          <div className="space-y-3">
+                            <div>
+                              <label className="text-sm font-medium mb-2 block">Payment method name</label>
+                              <Input
+                                type="text"
+                                placeholder="e.g., Venmo, Check, PayPal"
+                                value={customPaymentName}
+                                onChange={(e) => setCustomPaymentName(e.target.value)}
+                                className="text-base h-12"
+                                data-testid="input-custom-payment-name"
+                              />
+                            </div>
+                            <Button
+                              className="w-full h-14 text-base"
+                              onClick={() => handleAddPayment(remaining)}
+                              disabled={!customPaymentName.trim()}
+                              data-testid="button-apply-custom"
+                            >
+                              <DollarSign className="h-5 w-5 mr-2" />
+                              Apply ${remaining.toFixed(2)} via {customPaymentName.trim() || "..."}
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+
+                {isFullyPaid && (
+                  <Button
+                    className="w-full h-14 text-base"
+                    onClick={handleComplete}
+                    data-testid="button-finish-print"
+                  >
+                    <Printer className="h-5 w-5 mr-2" />
+                    Finish & Print Receipt
+                  </Button>
+                )}
+              </>
+            )}
+
+            {currentStep === 3 && (
+              <div className="flex flex-col items-center justify-center py-8 gap-4">
+                <div className="h-20 w-20 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <Check className="h-10 w-10 text-green-600 dark:text-green-500" />
+                </div>
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-1">Payment Complete!</h3>
+                  <p className="text-muted-foreground">Transaction has been processed successfully.</p>
+                </div>
+                <Card className="w-full p-4 mt-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Service total</span>
+                      <span>${total.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Tip</span>
+                      <span className="text-green-600 dark:text-green-500">${tipAmount.toFixed(2)}</span>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between font-semibold">
+                      <span>Total paid</span>
+                      <span>${totalWithTip.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+            )}
           </div>
         </div>
       </DialogContent>

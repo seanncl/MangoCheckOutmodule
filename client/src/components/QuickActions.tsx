@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Zap, Play, CheckCircle2, Users, Copy, Scissors, Merge, Package, ShoppingBag, Receipt, RotateCcw } from "lucide-react";
+import { MoreHorizontal, Play, CheckCircle2, Users, Scissors, Merge, Receipt, RotateCcw, Keyboard } from "lucide-react";
 import { TicketService, StaffMember } from "./ServiceList";
 
 interface QuickActionsProps {
@@ -16,10 +16,9 @@ interface QuickActionsProps {
   onAssignAllToStaff: (staffId: string) => void;
   onSplitTicket?: () => void;
   onMergeTickets?: () => void;
-  onOpenPackages?: () => void;
-  onOpenProducts?: () => void;
   onOpenReceipt?: () => void;
   onOpenRefundVoid?: () => void;
+  onOpenKeyboardShortcuts?: () => void;
 }
 
 export default function QuickActions({
@@ -29,10 +28,9 @@ export default function QuickActions({
   onAssignAllToStaff,
   onSplitTicket,
   onMergeTickets,
-  onOpenPackages,
-  onOpenProducts,
   onOpenReceipt,
   onOpenRefundVoid,
+  onOpenKeyboardShortcuts,
 }: QuickActionsProps) {
   if (services.length === 0) return null;
 
@@ -46,11 +44,11 @@ export default function QuickActions({
         <Button
           variant="outline"
           size="sm"
-          className="gap-2"
-          data-testid="button-quick-actions"
+          className="gap-1.5"
+          data-testid="button-more-actions"
         >
-          <Zap className="h-4 w-4" />
-          Quick Actions
+          <MoreHorizontal className="h-4 w-4" />
+          More
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -76,7 +74,7 @@ export default function QuickActions({
           Mark All Complete
         </DropdownMenuItem>
 
-        {(onSplitTicket || onMergeTickets) && (
+        {(onSplitTicket || onMergeTickets || onOpenReceipt || onOpenRefundVoid) && (
           <>
             <DropdownMenuSeparator />
             {onSplitTicket && (
@@ -104,30 +102,6 @@ export default function QuickActions({
                 Merge with Other Tickets
               </DropdownMenuItem>
             )}
-            {onOpenPackages && (
-              <DropdownMenuItem
-                onClick={() => {
-                  onOpenPackages();
-                  console.log("Service packages action triggered");
-                }}
-                data-testid="action-service-packages"
-              >
-                <Package className="h-4 w-4 mr-2" />
-                Add Service Package
-              </DropdownMenuItem>
-            )}
-            {onOpenProducts && (
-              <DropdownMenuItem
-                onClick={() => {
-                  onOpenProducts();
-                  console.log("Add products action triggered");
-                }}
-                data-testid="action-add-products"
-              >
-                <ShoppingBag className="h-4 w-4 mr-2" />
-                Add Products
-              </DropdownMenuItem>
-            )}
             {onOpenReceipt && (
               <DropdownMenuItem
                 onClick={() => {
@@ -152,6 +126,22 @@ export default function QuickActions({
                 Refund / Void
               </DropdownMenuItem>
             )}
+          </>
+        )}
+
+        {onOpenKeyboardShortcuts && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => {
+                onOpenKeyboardShortcuts();
+              }}
+              data-testid="action-keyboard-shortcuts"
+            >
+              <Keyboard className="h-4 w-4 mr-2" />
+              Keyboard Shortcuts
+              <span className="ml-auto text-xs text-muted-foreground font-mono">?</span>
+            </DropdownMenuItem>
           </>
         )}
 

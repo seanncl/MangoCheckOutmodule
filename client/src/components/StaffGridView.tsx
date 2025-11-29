@@ -1,7 +1,9 @@
+import { useRef, useState, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { User, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { User, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { StaffMember, TicketService } from "./ServiceList";
 
 interface StaffGridViewProps {
@@ -17,6 +19,37 @@ export default function StaffGridView({
   onAddServiceToStaff,
   reassigningServiceIds = [],
 }: StaffGridViewProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const { scrollLeft, scrollWidth, clientWidth } = container;
+    setCanScrollLeft(scrollLeft > 0);
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 1);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    const container = scrollContainerRef.current;
+    if (container) {
+      const resizeObserver = new ResizeObserver(updateScrollState);
+      resizeObserver.observe(container);
+      return () => resizeObserver.disconnect();
+    }
+  }, [updateScrollState, staffMembers]);
+
+  const scrollBy = (direction: "left" | "right") => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    
+    const scrollAmount = direction === "left" ? -200 : 200;
+    container.scrollBy({ left: scrollAmount, behavior: "smooth" });
+  };
+
   const getStaffInitials = (name: string) => {
     return name
       .split(" ")
@@ -54,7 +87,7 @@ export default function StaffGridView({
           </div>
         </Card>
       )}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-hidden">
         {staffMembers.length === 0 ? (
           <Card className="p-12 text-center">
             <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
@@ -70,64 +103,122 @@ export default function StaffGridView({
             </div>
           </Card>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pb-4">
-            {staffMembers.map((staff) => {
-              const serviceCount = getStaffServiceCount(staff.id);
-              const serviceTotal = getStaffServiceTotal(staff.id);
+          <div className="relative">
+            {/* Left Gradient Fade */}
+            <div 
+              className={`absolute left-0 top-0 bottom-4 w-12 z-10 pointer-events-none transition-opacity duration-200 ${
+                canScrollLeft ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                background: 'linear-gradient(to right, hsl(var(--background)), transparent)'
+              }}
+              aria-hidden="true"
+            />
+            
+            {/* Right Gradient Fade */}
+            <div 
+              className={`absolute right-0 top-0 bottom-4 w-12 z-10 pointer-events-none transition-opacity duration-200 ${
+                canScrollRight ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                background: 'linear-gradient(to left, hsl(var(--background)), transparent)'
+              }}
+              aria-hidden="true"
+            />
 
-              return (
-                <Card
-                  key={staff.id}
-                  className="p-4 hover-elevate active-elevate-2 cursor-pointer transition-all"
-                  onClick={() => onAddServiceToStaff(staff.id, staff.name)}
-                  data-testid={`card-staff-grid-${staff.id}`}
-                >
-                  <div className="flex flex-col items-center gap-3">
-                    {/* Avatar */}
-                    <Avatar className="h-16 w-16 border-2 border-border">
-                      <AvatarFallback className="text-lg font-semibold bg-primary/10 text-primary">
-                        {getStaffInitials(staff.name)}
-                      </AvatarFallback>
-                    </Avatar>
+            {/* Left Scroll Arrow */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`absolute left-1 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm shadow-sm border transition-opacity duration-200 ${
+                canScrollLeft ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+              onClick={() => scrollBy("left")}
+              aria-label="Scroll left"
+              data-testid="button-scroll-staff-left"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
 
-                    {/* Name */}
-                    <div className="text-center">
-                      <h4 className="font-semibold text-sm">{staff.name}</h4>
-                    </div>
+            {/* Right Scroll Arrow */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className={`absolute right-1 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm shadow-sm border transition-opacity duration-200 ${
+                canScrollRight ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+              onClick={() => scrollBy("right")}
+              aria-label="Scroll right"
+              data-testid="button-scroll-staff-right"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
 
-                    {/* Stats */}
-                    <div className="w-full space-y-1.5">
-                      {serviceCount > 0 ? (
-                        <>
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">Services:</span>
-                            <Badge variant="secondary" className="h-5 text-xs">
-                              {serviceCount}
-                            </Badge>
+            {/* Horizontal Scroll Container */}
+            <div 
+              ref={scrollContainerRef}
+              onScroll={updateScrollState}
+              className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {staffMembers.map((staff) => {
+                const serviceCount = getStaffServiceCount(staff.id);
+                const serviceTotal = getStaffServiceTotal(staff.id);
+
+                return (
+                  <Card
+                    key={staff.id}
+                    className="p-4 hover-elevate active-elevate-2 cursor-pointer transition-all flex-shrink-0 w-40"
+                    onClick={() => onAddServiceToStaff(staff.id, staff.name)}
+                    data-testid={`card-staff-grid-${staff.id}`}
+                  >
+                    <div className="flex flex-col items-center gap-3">
+                      {/* Avatar */}
+                      <Avatar className="h-16 w-16 border-2 border-border">
+                        <AvatarFallback className="text-lg font-semibold bg-primary/10 text-primary">
+                          {getStaffInitials(staff.name)}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      {/* Name */}
+                      <div className="text-center">
+                        <h4 className="font-semibold text-sm">{staff.name}</h4>
+                      </div>
+
+                      {/* Stats */}
+                      <div className="w-full space-y-1.5">
+                        {serviceCount > 0 ? (
+                          <>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">Services:</span>
+                              <Badge variant="secondary" className="h-5 text-xs">
+                                {serviceCount}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">Total:</span>
+                              <span className="font-semibold">${serviceTotal.toFixed(2)}</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-center py-1">
+                            <p className="text-xs text-muted-foreground">No services</p>
                           </div>
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">Total:</span>
-                            <span className="font-semibold">${serviceTotal.toFixed(2)}</span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="text-center py-1">
-                          <p className="text-xs text-muted-foreground">No services</p>
+                        )}
+                      </div>
+
+                      {/* Add Service Button */}
+                      <div className="w-full pt-2 border-t">
+                        <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-primary">
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>{reassigningServiceIds.length > 0 ? "Assign" : "Add Service"}</span>
                         </div>
-                      )}
-                    </div>
-
-                    {/* Add Service Button */}
-                    <div className="w-full pt-2 border-t">
-                      <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-primary">
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>{reassigningServiceIds.length > 0 ? "Assign" : "Add Service"}</span>
                       </div>
                     </div>
-                  </div>
-                </Card>
-              );
-            })}
+                  </Card>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

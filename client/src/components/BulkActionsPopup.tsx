@@ -128,7 +128,7 @@ export function BulkActionsPopup({
                 data-testid="bulk-action-status-menu"
               >
                 Status
-                <ChevronDown className="ml-1 h-3 w-3" />
+                <ChevronDown className="ml-1 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

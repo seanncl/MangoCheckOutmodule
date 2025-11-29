@@ -204,7 +204,7 @@ export default function CouponEntry({
               }}
               tabIndex={-1}
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4" />
             </Button>
           )}
         </div>

@@ -109,12 +109,12 @@ export default function RewardPointsRedemption({
               </div>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Star className="h-3 w-3" />
+                  <Star className="h-4 w-4" />
                   {availablePoints.toLocaleString()} pts available
                 </span>
                 {earnablePoints > 0 && (
                   <span className="flex items-center gap-1 text-green-600 dark:text-green-400">
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="h-4 w-4" />
                     +{earnablePoints} pts today
                   </span>
                 )}
@@ -124,7 +124,7 @@ export default function RewardPointsRedemption({
           
           {appliedPointsDiscount > 0 ? (
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="text-green-600 dark:text-green-400">
+              <Badge variant="outline" className="text-green-600 dark:text-green-400 border-green-500/20">
                 -${appliedPointsDiscount.toFixed(2)}
               </Badge>
               <Button
