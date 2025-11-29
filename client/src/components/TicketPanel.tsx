@@ -39,6 +39,15 @@ import QuickActions from "./QuickActions";
 import FullPageServiceSelector, { CategoryList } from "./FullPageServiceSelector";
 import StaffGridView from "./StaffGridView";
 import SplitTicketDialog from "./SplitTicketDialog";
+import MergeTicketsDialog, { OpenTicket } from "./MergeTicketsDialog";
+import RewardPointsRedemption from "./RewardPointsRedemption";
+import CouponEntry from "./CouponEntry";
+import GiftCardEntry from "./GiftCardEntry";
+import ServicePackages from "./ServicePackages";
+import ProductSales from "./ProductSales";
+import PurchaseHistory from "./PurchaseHistory";
+import ReceiptPreview from "./ReceiptPreview";
+import RefundVoidDialog from "./RefundVoidDialog";
 import {
   X,
   Maximize2,
@@ -51,7 +60,61 @@ import {
   Plus,
   Search,
   Keyboard,
+  Merge,
 } from "lucide-react";
+
+// Mock open tickets for merge functionality demo
+const MOCK_OPEN_TICKETS: OpenTicket[] = [
+  {
+    id: "ticket-1",
+    client: {
+      id: "client-1",
+      firstName: "Sarah",
+      lastName: "Johnson",
+      phone: "+1 555-123-4567",
+      email: "sarah.j@email.com",
+    },
+    services: [
+      { id: "s1", serviceId: "1", serviceName: "Haircut - Women", price: 65, duration: 60, status: "in_progress" as const },
+      { id: "s2", serviceId: "3", serviceName: "Color - Full", price: 120, duration: 120, status: "not_started" as const },
+    ],
+    subtotal: 185,
+    tax: 15.73,
+    discount: 0,
+    total: 200.73,
+    createdAt: new Date(Date.now() - 45 * 60000), // 45 mins ago
+  },
+  {
+    id: "ticket-2",
+    client: {
+      id: "client-2",
+      firstName: "Mike",
+      lastName: "Chen",
+      phone: "+1 555-987-6543",
+    },
+    services: [
+      { id: "s3", serviceId: "2", serviceName: "Haircut - Men", price: 45, duration: 45, status: "completed" as const },
+    ],
+    subtotal: 45,
+    tax: 3.83,
+    discount: 0,
+    total: 48.83,
+    createdAt: new Date(Date.now() - 30 * 60000), // 30 mins ago
+  },
+  {
+    id: "ticket-3",
+    client: null,
+    services: [
+      { id: "s4", serviceId: "6", serviceName: "Manicure", price: 35, duration: 30, status: "in_progress" as const },
+      { id: "s5", serviceId: "7", serviceName: "Pedicure", price: 50, duration: 45, status: "not_started" as const },
+    ],
+    subtotal: 85,
+    tax: 7.23,
+    discount: 10,
+    total: 82.23,
+    createdAt: new Date(Date.now() - 15 * 60000), // 15 mins ago
+  },
+];
 
 interface TicketPanelProps {
   isOpen: boolean;
@@ -114,6 +177,44 @@ export default function TicketPanel({
   
   // Split ticket
   const [showSplitTicketDialog, setShowSplitTicketDialog] = useState(false);
+  
+  // Merge tickets
+  const [showMergeTicketsDialog, setShowMergeTicketsDialog] = useState(false);
+  
+  // Reward points redemption
+  const [appliedPointsDiscount, setAppliedPointsDiscount] = useState(0);
+  const [redeemedPoints, setRedeemedPoints] = useState(0);
+  
+  // Coupon state
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discount: number;
+    discountType: "percentage" | "fixed";
+    description: string;
+  } | null>(null);
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  
+  // Gift card state
+  const [appliedGiftCards, setAppliedGiftCards] = useState<{
+    code: string;
+    balance: number;
+    amountUsed: number;
+  }[]>([]);
+  
+  // Service packages
+  const [showServicePackages, setShowServicePackages] = useState(false);
+  
+  // Product sales
+  const [showProductSales, setShowProductSales] = useState(false);
+  
+  // Purchase history
+  const [showPurchaseHistory, setShowPurchaseHistory] = useState(false);
+  
+  // Receipt preview
+  const [showReceiptPreview, setShowReceiptPreview] = useState(false);
+  
+  // Refund/Void
+  const [showRefundVoid, setShowRefundVoid] = useState(false);
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -336,9 +437,203 @@ export default function TicketPanel({
   };
 
   const subtotal = services.reduce((sum, s) => sum + s.price, 0);
-  const discountedSubtotal = subtotal - discount;
-  const tax = discountedSubtotal * 0.085;
-  const total = discountedSubtotal + tax;
+  const discountedSubtotal = subtotal - discount - appliedPointsDiscount - couponDiscount;
+  const tax = Math.max(0, discountedSubtotal) * 0.085;
+  const total = Math.max(0, discountedSubtotal) + tax;
+
+  const handleApplyCoupon = (coupon: {
+    code: string;
+    discount: number;
+    discountType: "percentage" | "fixed";
+    description: string;
+  }) => {
+    const discountValue =
+      coupon.discountType === "percentage"
+        ? (subtotal * coupon.discount) / 100
+        : coupon.discount;
+    
+    setAppliedCoupon(coupon);
+    setCouponDiscount(discountValue);
+    
+    toast({
+      title: "Coupon Applied",
+      description: `${coupon.code}: ${coupon.description} (-$${discountValue.toFixed(2)})`,
+    });
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponDiscount(0);
+    toast({
+      title: "Coupon Removed",
+      description: "Coupon discount has been removed",
+    });
+  };
+
+  const giftCardTotal = appliedGiftCards.reduce((sum, gc) => sum + gc.amountUsed, 0);
+
+  const handleApplyGiftCard = (giftCard: {
+    code: string;
+    balance: number;
+    amountUsed: number;
+  }) => {
+    setAppliedGiftCards((prev) => [...prev, giftCard]);
+    toast({
+      title: "Gift Card Applied",
+      description: `${giftCard.code}: $${giftCard.amountUsed.toFixed(2)} applied`,
+    });
+  };
+
+  const handleRemoveGiftCard = (code: string) => {
+    setAppliedGiftCards((prev) => prev.filter((gc) => gc.code !== code));
+    toast({
+      title: "Gift Card Removed",
+      description: `Gift card ${code} has been removed`,
+    });
+  };
+
+  const handleAddPackage = (
+    packageData: {
+      id: string;
+      name: string;
+      description: string;
+      services: { serviceId: string; serviceName: string; originalPrice: number }[];
+      packagePrice: number;
+      validDays: number;
+      category: string;
+    },
+    staffId: string
+  ) => {
+    const staff = staffMembers.find((s) => s.id === staffId);
+    if (!staff) return;
+
+    const packageServices: TicketService[] = packageData.services.map((service, index) => ({
+      id: `pkg-${packageData.id}-${service.serviceId}-${Date.now()}-${index}`,
+      name: service.serviceName,
+      price: service.originalPrice,
+      staffId: staffId,
+      status: "not_started" as const,
+    }));
+
+    const totalOriginalPrice = packageData.services.reduce((sum, s) => sum + s.originalPrice, 0);
+    const packageDiscount = totalOriginalPrice - packageData.packagePrice;
+
+    setServices((prev) => [...prev, ...packageServices]);
+    
+    if (!assignedStaffIds.includes(staffId)) {
+      setAssignedStaffIds((prev) => [...prev, staffId]);
+    }
+    
+    setActiveStaffId(staffId);
+
+    const newDiscountAmount = discount + packageDiscount;
+    setDiscount(newDiscountAmount);
+    if (!hasDiscount && packageDiscount > 0) {
+      setHasDiscount(true);
+    }
+
+    toast({
+      title: "Package Added",
+      description: `${packageData.name} added to ${staff.name} (saved $${packageDiscount.toFixed(2)})`,
+    });
+  };
+
+  const handleAddProducts = (
+    items: { productId: string; name: string; price: number; quantity: number }[]
+  ) => {
+    const productServices: TicketService[] = items.flatMap((item) => {
+      const products: TicketService[] = [];
+      for (let i = 0; i < item.quantity; i++) {
+        products.push({
+          id: `product-${item.productId}-${Date.now()}-${i}`,
+          name: `[Product] ${item.name}`,
+          price: item.price,
+          staffId: null,
+          status: "completed" as const,
+        });
+      }
+      return products;
+    });
+
+    setServices((prev) => [...prev, ...productServices]);
+
+    const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+    const totalValue = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+    toast({
+      title: "Products Added",
+      description: `${totalItems} product${totalItems !== 1 ? "s" : ""} added ($${totalValue.toFixed(2)})`,
+    });
+  };
+
+  const handleRepeatPurchase = (
+    items: { id: string; name: string; price: number; staffName: string; type: string }[]
+  ) => {
+    const repeatedServices: TicketService[] = items.map((item, index) => ({
+      id: `repeat-${item.id}-${Date.now()}-${index}`,
+      name: item.type === "product" ? `[Product] ${item.name}` : item.name,
+      price: item.price,
+      staffId: null,
+      status: item.type === "product" ? ("completed" as const) : ("not_started" as const),
+    }));
+
+    setServices((prev) => [...prev, ...repeatedServices]);
+
+    toast({
+      title: "Purchase Repeated",
+      description: `${items.length} item${items.length !== 1 ? "s" : ""} added from previous purchase`,
+    });
+  };
+
+  const handleRefund = (data: {
+    type: "full" | "partial";
+    amount: number;
+    reason: string;
+    refundMethod: string;
+    serviceIds: string[];
+  }) => {
+    toast({
+      title: "Refund Processed",
+      description: `$${data.amount.toFixed(2)} refunded via ${data.refundMethod}`,
+    });
+    setShowRefundVoid(false);
+  };
+
+  const handleVoid = (reason: string) => {
+    setServices([]);
+    setSelectedClient(null);
+    setDiscount(0);
+    setHasDiscount(false);
+    setAppliedPointsDiscount(0);
+    setRedeemedPoints(0);
+    setAppliedCoupon(null);
+    setCouponDiscount(0);
+    setAppliedGiftCards([]);
+    
+    toast({
+      title: "Transaction Voided",
+      description: `Transaction has been voided: ${reason}`,
+    });
+    setShowRefundVoid(false);
+  };
+
+  const handleApplyPointsRedemption = (pointsToRedeem: number, discountValue: number) => {
+    setRedeemedPoints(pointsToRedeem);
+    setAppliedPointsDiscount(discountValue);
+    toast({
+      title: "Reward Points Applied",
+      description: `${pointsToRedeem.toLocaleString()} points redeemed for $${discountValue.toFixed(2)} discount`,
+    });
+  };
+
+  const handleRemovePointsRedemption = () => {
+    setRedeemedPoints(0);
+    setAppliedPointsDiscount(0);
+    toast({
+      title: "Points Redemption Removed",
+      description: "Reward points discount has been removed",
+    });
+  };
 
   const handleApplyDiscount = (data: {
     type: "percentage" | "fixed";
@@ -414,6 +709,59 @@ export default function TicketPanel({
       remainingServices: remainingServices.length,
       splitDiscount: splitDiscountPortion,
       remainingDiscount: remainingDiscountPortion,
+    });
+  };
+
+  const handleMergeTickets = (ticketIds: string[], keepCurrentClient: boolean) => {
+    // Get the selected tickets from mock data
+    const ticketsToMerge = MOCK_OPEN_TICKETS.filter((t) => ticketIds.includes(t.id));
+    
+    // Combine all services from merged tickets into current ticket
+    const mergedServices: TicketService[] = ticketsToMerge.flatMap((t) =>
+      t.services.map((s) => ({
+        ...s,
+        id: Math.random().toString(), // Generate new IDs to avoid conflicts
+      }))
+    );
+    
+    // Calculate combined discount
+    const mergedDiscount = ticketsToMerge.reduce((sum, t) => sum + t.discount, 0);
+    
+    // Add merged services to current ticket
+    setServices([...services, ...mergedServices]);
+    
+    // Add merged discount to current discount
+    setDiscount(discount + mergedDiscount);
+    if (mergedDiscount > 0) {
+      setHasDiscount(true);
+    }
+    
+    // Handle client assignment
+    if (!keepCurrentClient) {
+      setSelectedClient(null);
+    }
+    
+    // Update assigned staff based on merged services
+    const mergedStaffIds = mergedServices
+      .filter((s) => s.staffId)
+      .map((s) => s.staffId as string);
+    if (mergedStaffIds.length > 0) {
+      setAssignedStaffIds((prev) => {
+        const newSet = new Set(prev);
+        mergedStaffIds.forEach((id) => newSet.add(id));
+        return newSet;
+      });
+    }
+    
+    toast({
+      title: "Tickets Merged",
+      description: `Combined ${ticketsToMerge.length + 1} tickets with ${services.length + mergedServices.length} total services.`,
+    });
+    
+    console.log("Tickets merged:", {
+      mergedTickets: ticketIds.length,
+      totalServices: services.length + mergedServices.length,
+      combinedDiscount: discount + mergedDiscount,
     });
   };
 
@@ -934,6 +1282,11 @@ export default function TicketPanel({
                           onBulkUpdate={handleBulkUpdate}
                           onAssignAllToStaff={handleAssignAllToStaff}
                           onSplitTicket={() => setShowSplitTicketDialog(true)}
+                          onMergeTickets={() => setShowMergeTicketsDialog(true)}
+                          onOpenPackages={() => setShowServicePackages(true)}
+                          onOpenProducts={() => setShowProductSales(true)}
+                          onOpenReceipt={() => setShowReceiptPreview(true)}
+                          onOpenRefundVoid={() => setShowRefundVoid(true)}
                         />
                       </div>
                     )}
@@ -990,11 +1343,52 @@ export default function TicketPanel({
         {mode === "dock" && (
           <div className="border-t bg-card">
             <div className="p-4 space-y-3">
+              {/* Reward Points Section - only show if client has points */}
+              {selectedClient && (selectedClient.rewardPoints || 0) >= 100 && services.length > 0 && (
+                <RewardPointsRedemption
+                  client={selectedClient}
+                  subtotal={subtotal}
+                  currentDiscount={discount}
+                  onApplyPoints={handleApplyPointsRedemption}
+                  onRemovePointsRedemption={handleRemovePointsRedemption}
+                  appliedPointsDiscount={appliedPointsDiscount}
+                />
+              )}
+              
+              {/* Coupon Entry Section */}
+              {services.length > 0 && (
+                <CouponEntry
+                  subtotal={subtotal}
+                  onApplyCoupon={handleApplyCoupon}
+                  onRemoveCoupon={handleRemoveCoupon}
+                  appliedCoupon={appliedCoupon}
+                  disabled={services.length === 0}
+                />
+              )}
+              
+              {/* Gift Card Section */}
+              {services.length > 0 && (
+                <GiftCardEntry
+                  remainingTotal={total}
+                  onApplyGiftCard={handleApplyGiftCard}
+                  onRemoveGiftCard={handleRemoveGiftCard}
+                  appliedGiftCards={appliedGiftCards}
+                  disabled={services.length === 0}
+                />
+              )}
+              
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Total</span>
-                <span className="font-bold text-2xl" data-testid="text-footer-total">
-                  ${total.toFixed(2)}
-                </span>
+                <div className="text-right">
+                  {giftCardTotal > 0 && (
+                    <div className="text-xs text-muted-foreground line-through">
+                      ${total.toFixed(2)}
+                    </div>
+                  )}
+                  <span className="font-bold text-2xl" data-testid="text-footer-total">
+                    ${Math.max(0, total - giftCardTotal).toFixed(2)}
+                  </span>
+                </div>
               </div>
               <Button
                 className="w-full h-12 text-base font-medium"
@@ -1003,7 +1397,9 @@ export default function TicketPanel({
                 data-testid="button-checkout-footer"
               >
                 {canCheckout
-                  ? `Complete - $${total.toFixed(2)}`
+                  ? giftCardTotal > 0
+                    ? `Complete - $${Math.max(0, total - giftCardTotal).toFixed(2)} remaining`
+                    : `Complete - $${total.toFixed(2)}`
                   : "Add services to continue"}
               </Button>
             </div>
@@ -1257,6 +1653,88 @@ export default function TicketPanel({
         tax={tax}
         discount={discount}
         onSplit={handleSplitTicket}
+      />
+
+      {/* Merge Tickets Dialog */}
+      <MergeTicketsDialog
+        open={showMergeTicketsDialog}
+        onClose={() => setShowMergeTicketsDialog(false)}
+        currentTicket={{
+          client: selectedClient,
+          services: services,
+          subtotal: subtotal,
+          tax: tax,
+          discount: discount,
+          total: total,
+        }}
+        openTickets={MOCK_OPEN_TICKETS}
+        onMerge={handleMergeTickets}
+      />
+
+      {/* Service Packages Dialog */}
+      <ServicePackages
+        open={showServicePackages}
+        onOpenChange={setShowServicePackages}
+        staffMembers={staffMembers}
+        onSelectPackage={handleAddPackage}
+      />
+
+      {/* Product Sales Dialog */}
+      <ProductSales
+        open={showProductSales}
+        onOpenChange={setShowProductSales}
+        onAddProducts={handleAddProducts}
+      />
+
+      {/* Purchase History Dialog */}
+      {selectedClient && (
+        <PurchaseHistory
+          client={selectedClient}
+          open={showPurchaseHistory}
+          onOpenChange={setShowPurchaseHistory}
+          onRepeatPurchase={handleRepeatPurchase}
+        />
+      )}
+
+      {/* Receipt Preview Dialog */}
+      <ReceiptPreview
+        open={showReceiptPreview}
+        onOpenChange={setShowReceiptPreview}
+        services={services.map((s) => ({
+          id: s.id,
+          name: s.name,
+          price: s.price,
+          staffName: s.staffId
+            ? staffMembers.find((staff) => staff.id === s.staffId)?.name
+            : undefined,
+        }))}
+        client={selectedClient}
+        subtotal={subtotal}
+        discount={discount}
+        tax={tax}
+        total={total}
+        pointsRedeemed={redeemedPoints}
+        pointsDiscount={appliedPointsDiscount}
+        couponCode={appliedCoupon?.code}
+        couponDiscount={couponDiscount}
+        giftCardPayments={appliedGiftCards.map((gc) => ({
+          code: gc.code,
+          amount: gc.amountUsed,
+        }))}
+      />
+
+      {/* Refund/Void Dialog */}
+      <RefundVoidDialog
+        open={showRefundVoid}
+        onOpenChange={setShowRefundVoid}
+        services={services.map((s) => ({
+          id: s.id,
+          name: s.name,
+          price: s.price,
+        }))}
+        total={total}
+        onRefund={handleRefund}
+        onVoid={handleVoid}
       />
     </>
   );

@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Zap, Play, CheckCircle2, Users, Copy, Scissors } from "lucide-react";
+import { Zap, Play, CheckCircle2, Users, Copy, Scissors, Merge, Package, ShoppingBag, Receipt, RotateCcw } from "lucide-react";
 import { TicketService, StaffMember } from "./ServiceList";
 
 interface QuickActionsProps {
@@ -15,6 +15,11 @@ interface QuickActionsProps {
   onBulkUpdate: (updates: Partial<TicketService>) => void;
   onAssignAllToStaff: (staffId: string) => void;
   onSplitTicket?: () => void;
+  onMergeTickets?: () => void;
+  onOpenPackages?: () => void;
+  onOpenProducts?: () => void;
+  onOpenReceipt?: () => void;
+  onOpenRefundVoid?: () => void;
 }
 
 export default function QuickActions({
@@ -23,6 +28,11 @@ export default function QuickActions({
   onBulkUpdate,
   onAssignAllToStaff,
   onSplitTicket,
+  onMergeTickets,
+  onOpenPackages,
+  onOpenProducts,
+  onOpenReceipt,
+  onOpenRefundVoid,
 }: QuickActionsProps) {
   if (services.length === 0) return null;
 
@@ -66,20 +76,82 @@ export default function QuickActions({
           Mark All Complete
         </DropdownMenuItem>
 
-        {onSplitTicket && (
+        {(onSplitTicket || onMergeTickets) && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                onSplitTicket();
-                console.log("Split ticket action triggered");
-              }}
-              disabled={!canSplit}
-              data-testid="action-split-ticket"
-            >
-              <Scissors className="h-4 w-4 mr-2" />
-              Split Ticket
-            </DropdownMenuItem>
+            {onSplitTicket && (
+              <DropdownMenuItem
+                onClick={() => {
+                  onSplitTicket();
+                  console.log("Split ticket action triggered");
+                }}
+                disabled={!canSplit}
+                data-testid="action-split-ticket"
+              >
+                <Scissors className="h-4 w-4 mr-2" />
+                Split Ticket
+              </DropdownMenuItem>
+            )}
+            {onMergeTickets && (
+              <DropdownMenuItem
+                onClick={() => {
+                  onMergeTickets();
+                  console.log("Merge tickets action triggered");
+                }}
+                data-testid="action-merge-tickets"
+              >
+                <Merge className="h-4 w-4 mr-2" />
+                Merge with Other Tickets
+              </DropdownMenuItem>
+            )}
+            {onOpenPackages && (
+              <DropdownMenuItem
+                onClick={() => {
+                  onOpenPackages();
+                  console.log("Service packages action triggered");
+                }}
+                data-testid="action-service-packages"
+              >
+                <Package className="h-4 w-4 mr-2" />
+                Add Service Package
+              </DropdownMenuItem>
+            )}
+            {onOpenProducts && (
+              <DropdownMenuItem
+                onClick={() => {
+                  onOpenProducts();
+                  console.log("Add products action triggered");
+                }}
+                data-testid="action-add-products"
+              >
+                <ShoppingBag className="h-4 w-4 mr-2" />
+                Add Products
+              </DropdownMenuItem>
+            )}
+            {onOpenReceipt && (
+              <DropdownMenuItem
+                onClick={() => {
+                  onOpenReceipt();
+                  console.log("Receipt preview action triggered");
+                }}
+                data-testid="action-receipt-preview"
+              >
+                <Receipt className="h-4 w-4 mr-2" />
+                Preview Receipt
+              </DropdownMenuItem>
+            )}
+            {onOpenRefundVoid && (
+              <DropdownMenuItem
+                onClick={() => {
+                  onOpenRefundVoid();
+                  console.log("Refund/void action triggered");
+                }}
+                data-testid="action-refund-void"
+              >
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Refund / Void
+              </DropdownMenuItem>
+            )}
           </>
         )}
 

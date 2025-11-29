@@ -29,6 +29,9 @@ export interface Client {
   allergies?: string[];
   notes?: string;
   loyaltyStatus?: "bronze" | "silver" | "gold";
+  rewardPoints?: number;
+  totalVisits?: number;
+  lifetimeSpend?: number;
 }
 
 interface ClientSelectorProps {
@@ -46,6 +49,10 @@ const MOCK_CLIENTS: Client[] = [
     lastName: "Doe",
     phone: "+1 270-994-0616",
     email: "seanncl@gmail.com",
+    loyaltyStatus: "gold",
+    rewardPoints: 1250,
+    totalVisits: 24,
+    lifetimeSpend: 2450,
   },
   {
     id: "2",
@@ -53,6 +60,10 @@ const MOCK_CLIENTS: Client[] = [
     lastName: "Doe",
     phone: "+1 555-123-4567",
     email: "john@example.com",
+    loyaltyStatus: "silver",
+    rewardPoints: 580,
+    totalVisits: 12,
+    lifetimeSpend: 890,
   },
 ];
 
