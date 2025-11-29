@@ -1262,9 +1262,7 @@ function CheckoutFooter({
             data-testid="button-checkout-footer"
           >
             {canCheckout
-              ? giftCardTotal > 0
-                ? `Complete - $${Math.max(0, total - giftCardTotal).toFixed(2)} remaining`
-                : `Complete - $${total.toFixed(2)}`
+              ? "Continue To Payment"
               : "Get started above"}
           </Button>
         </div>
