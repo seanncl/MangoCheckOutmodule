@@ -61,6 +61,7 @@ import {
   ChevronLeft,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   User,
   Scissors,
   AlertCircle,
@@ -74,6 +75,7 @@ import {
   Tag,
   Award,
   Gift,
+  DollarSign,
 } from "lucide-react";
 
 // ============================================================================
@@ -2459,67 +2461,100 @@ export default function TicketPanel({
         }
       }}>
         <DialogContent className="max-w-full h-full w-full p-0 gap-0 flex flex-col lg:hidden">
-          <DialogHeader className="flex-shrink-0 px-4 py-3 border-b">
-            <DialogTitle className="text-lg">
-              {preSelectedStaff
-                ? `Add to ${preSelectedStaff.name}`
-                : activeStaffId && staffMembers.find(s => s.id === activeStaffId)
-                  ? `Adding to ${staffMembers.find(s => s.id === activeStaffId)?.name}`
-                  : "Add Item"}
-            </DialogTitle>
-            {preSelectedStaff ? (
-              <DialogDescription className="text-sm text-muted-foreground mt-1">
-                Services will be auto-assigned to {preSelectedStaff.name}
-              </DialogDescription>
-            ) : activeStaffId && staffMembers.find(s => s.id === activeStaffId) ? (
-              <DialogDescription className="text-sm text-muted-foreground mt-1">
-                Items will be added to {staffMembers.find(s => s.id === activeStaffId)?.name}
-              </DialogDescription>
-            ) : (
-              <DialogDescription className="text-sm text-muted-foreground mt-1">
-                Choose services, products, packages, or gift cards
-              </DialogDescription>
-            )}
-          </DialogHeader>
+          {/* Premium Header with Staff Indicator */}
+          <div className="flex-shrink-0 bg-gradient-to-b from-primary/5 to-transparent">
+            <DialogHeader className="px-5 pt-5 pb-4">
+              <div className="flex items-center gap-4">
+                {(preSelectedStaff || (activeStaffId && staffMembers.find(s => s.id === activeStaffId))) && (
+                  <div className="relative">
+                    <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground font-bold text-lg shadow-lg shadow-primary/30">
+                      {(preSelectedStaff?.name || staffMembers.find(s => s.id === activeStaffId)?.name || "")
+                        .split(' ')
+                        .map(n => n[0])
+                        .join('')
+                        .slice(0, 2)}
+                    </div>
+                    <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-green-500 border-2 border-background flex items-center justify-center">
+                      <Plus className="h-3 w-3 text-white" />
+                    </div>
+                  </div>
+                )}
+                <div className="flex-1">
+                  <DialogTitle className="text-xl font-bold">
+                    {preSelectedStaff
+                      ? `Add to ${preSelectedStaff.name}`
+                      : activeStaffId && staffMembers.find(s => s.id === activeStaffId)
+                        ? `Add to ${staffMembers.find(s => s.id === activeStaffId)?.name}`
+                        : "Add to Ticket"}
+                  </DialogTitle>
+                  <DialogDescription className="text-sm text-muted-foreground mt-0.5">
+                    {preSelectedStaff || (activeStaffId && staffMembers.find(s => s.id === activeStaffId))
+                      ? "Items will be auto-assigned"
+                      : "Browse and select items to add"}
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+          </div>
+
+          {/* Premium Tab Navigation */}
           <Tabs value={addItemTab} onValueChange={(v) => setAddItemTab(v as typeof addItemTab)} className="flex-1 flex flex-col overflow-hidden">
-            <TabsList className="mx-4 mt-3 grid grid-cols-4 h-10">
-              <TabsTrigger value="services" className="text-xs sm:text-sm" data-testid="tab-services">
-                <Scissors className="h-4 w-4 mr-1.5 hidden sm:block" />
-                Services
-              </TabsTrigger>
-              <TabsTrigger value="products" className="text-xs sm:text-sm" data-testid="tab-products">
-                <ShoppingBag className="h-4 w-4 mr-1.5 hidden sm:block" />
-                Products
-              </TabsTrigger>
-              <TabsTrigger value="packages" className="text-xs sm:text-sm" data-testid="tab-packages">
-                <Package className="h-4 w-4 mr-1.5 hidden sm:block" />
-                Packages
-              </TabsTrigger>
-              <TabsTrigger value="giftcards" className="text-xs sm:text-sm" data-testid="tab-giftcards">
-                <Gift className="h-4 w-4 mr-1.5 hidden sm:block" />
-                Gift Cards
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="services" className="flex-1 overflow-hidden p-4 mt-0 min-h-0">
-              <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
-            </TabsContent>
-            <TabsContent value="products" className="flex-1 overflow-auto p-4 mt-0">
-              <div className="space-y-3">
+            <div className="px-4 pb-3">
+                <TabsList className="w-full h-12 p-1 bg-muted/50 rounded-xl grid grid-cols-4 gap-1">
+                  <TabsTrigger 
+                    value="services" 
+                    className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-all" 
+                    data-testid="tab-services"
+                  >
+                    <Scissors className="h-4 w-4" />
+                    <span>Services</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="products" 
+                    className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-all" 
+                    data-testid="tab-products"
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    <span>Products</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="packages" 
+                    className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-all" 
+                    data-testid="tab-packages"
+                  >
+                    <Package className="h-4 w-4" />
+                    <span>Packages</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="giftcards" 
+                    className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-all" 
+                    data-testid="tab-giftcards"
+                  >
+                    <Gift className="h-4 w-4" />
+                    <span>Gift Cards</span>
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+              <TabsContent value="services" className="flex-1 overflow-hidden px-4 pb-4 mt-0 min-h-0">
+                <ServiceGrid onAddServices={handleAddServices} staffMembers={staffMembers} />
+              </TabsContent>
+            <TabsContent value="products" className="flex-1 overflow-auto px-4 pb-4 mt-0">
+              <div className="grid grid-cols-2 gap-3">
                 {[
-                  { id: "prod-1", name: "Professional Shampoo 16oz", price: 28.00, category: "Hair Care" },
-                  { id: "prod-2", name: "Deep Conditioner 12oz", price: 32.00, category: "Hair Care" },
-                  { id: "prod-3", name: "Styling Gel 8oz", price: 18.00, category: "Styling" },
-                  { id: "prod-4", name: "Heat Protectant Spray", price: 24.00, category: "Styling" },
-                  { id: "prod-5", name: "Hair Oil Treatment", price: 45.00, category: "Treatments" },
-                  { id: "prod-6", name: "Leave-In Conditioner", price: 26.00, category: "Hair Care" },
+                  { id: "prod-1", name: "Professional Shampoo", size: "16oz", price: 28.00, category: "Hair Care", gradient: "from-pink-500 to-rose-600" },
+                  { id: "prod-2", name: "Deep Conditioner", size: "12oz", price: 32.00, category: "Hair Care", gradient: "from-violet-500 to-purple-600" },
+                  { id: "prod-3", name: "Styling Gel", size: "8oz", price: 18.00, category: "Styling", gradient: "from-blue-500 to-indigo-600" },
+                  { id: "prod-4", name: "Heat Protectant Spray", size: "", price: 24.00, category: "Styling", gradient: "from-orange-400 to-red-500" },
+                  { id: "prod-5", name: "Hair Oil Treatment", size: "", price: 45.00, category: "Treatments", gradient: "from-amber-400 to-orange-500" },
+                  { id: "prod-6", name: "Leave-In Conditioner", size: "", price: 26.00, category: "Hair Care", gradient: "from-teal-400 to-cyan-600" },
                 ].map((product) => (
                   <Card
                     key={product.id}
-                    className="p-3 hover-elevate active-elevate-2 cursor-pointer"
+                    className="relative overflow-hidden hover-elevate active-elevate-2 cursor-pointer"
                     onClick={() => {
                       handleAddProducts([{
                         productId: product.id,
-                        name: product.name,
+                        name: product.name + (product.size ? ` ${product.size}` : ''),
                         price: product.price,
                         quantity: 1,
                       }]);
@@ -2527,31 +2562,38 @@ export default function TicketPanel({
                     }}
                     data-testid={`card-product-${product.id}`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-sm truncate">{product.name}</h4>
-                        <p className="text-xs text-muted-foreground">{product.category}</p>
+                    <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${product.gradient}`} />
+                    <div className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className={`h-10 w-10 rounded-xl bg-gradient-to-br ${product.gradient} flex items-center justify-center`}>
+                          <ShoppingBag className="h-5 w-5 text-white" />
+                        </div>
+                        <Badge variant="secondary" className="text-xs">{product.category}</Badge>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold">${product.price.toFixed(2)}</span>
-                        <Plus className="h-4 w-4 text-muted-foreground" />
+                      <h4 className="font-semibold text-sm mb-0.5 line-clamp-2">{product.name}</h4>
+                      {product.size && <p className="text-xs text-muted-foreground mb-2">{product.size}</p>}
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="font-bold text-lg">${product.price.toFixed(2)}</span>
+                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Plus className="h-4 w-4 text-primary" />
+                        </div>
                       </div>
                     </div>
                   </Card>
                 ))}
               </div>
             </TabsContent>
-            <TabsContent value="packages" className="flex-1 overflow-auto p-4 mt-0">
-              <div className="space-y-3">
+            <TabsContent value="packages" className="flex-1 overflow-auto px-4 pb-4 mt-0">
+              <div className="space-y-4">
                 {[
-                  { id: "pkg-1", name: "Luxury Spa Day", description: "Full body massage, facial, and manicure", price: 180, discount: 20, services: [{ serviceId: "massage", serviceName: "Full Body Massage", originalPrice: 80, duration: 60 }, { serviceId: "facial", serviceName: "Facial", originalPrice: 60, duration: 45 }, { serviceId: "manicure", serviceName: "Manicure", originalPrice: 40, duration: 30 }] },
-                  { id: "pkg-2", name: "Bridal Package", description: "Hair, makeup, and nails for your special day", price: 350, discount: 50, services: [{ serviceId: "bridal-hair", serviceName: "Bridal Hair", originalPrice: 150, duration: 90 }, { serviceId: "bridal-makeup", serviceName: "Bridal Makeup", originalPrice: 120, duration: 60 }, { serviceId: "bridal-nails", serviceName: "Bridal Nails", originalPrice: 80, duration: 45 }] },
-                  { id: "pkg-3", name: "Men's Grooming", description: "Haircut, beard trim, and facial", price: 75, discount: 10, services: [{ serviceId: "mens-haircut", serviceName: "Men's Haircut", originalPrice: 35, duration: 30 }, { serviceId: "beard-trim", serviceName: "Beard Trim", originalPrice: 20, duration: 15 }, { serviceId: "mens-facial", serviceName: "Men's Facial", originalPrice: 30, duration: 30 }] },
-                  { id: "pkg-4", name: "Color & Style", description: "Full color treatment with cut and style", price: 200, discount: 25, services: [{ serviceId: "color-full", serviceName: "Full Color", originalPrice: 120, duration: 90 }, { serviceId: "haircut", serviceName: "Haircut", originalPrice: 45, duration: 30 }, { serviceId: "blowout", serviceName: "Blowout Style", originalPrice: 60, duration: 30 }] },
+                  { id: "pkg-1", name: "Luxury Spa Day", description: "Full body massage, facial, and manicure", price: 180, discount: 20, icon: "spa", gradient: "from-teal-400 to-cyan-600", services: [{ serviceId: "massage", serviceName: "Full Body Massage", originalPrice: 80, duration: 60 }, { serviceId: "facial", serviceName: "Facial", originalPrice: 60, duration: 45 }, { serviceId: "manicure", serviceName: "Manicure", originalPrice: 40, duration: 30 }] },
+                  { id: "pkg-2", name: "Bridal Package", description: "Hair, makeup, and nails for your special day", price: 350, discount: 50, icon: "crown", gradient: "from-pink-400 to-rose-500", services: [{ serviceId: "bridal-hair", serviceName: "Bridal Hair", originalPrice: 150, duration: 90 }, { serviceId: "bridal-makeup", serviceName: "Bridal Makeup", originalPrice: 120, duration: 60 }, { serviceId: "bridal-nails", serviceName: "Bridal Nails", originalPrice: 80, duration: 45 }] },
+                  { id: "pkg-3", name: "Men's Grooming", description: "Haircut, beard trim, and facial", price: 75, discount: 10, icon: "user", gradient: "from-slate-500 to-zinc-600", services: [{ serviceId: "mens-haircut", serviceName: "Men's Haircut", originalPrice: 35, duration: 30 }, { serviceId: "beard-trim", serviceName: "Beard Trim", originalPrice: 20, duration: 15 }, { serviceId: "mens-facial", serviceName: "Men's Facial", originalPrice: 30, duration: 30 }] },
+                  { id: "pkg-4", name: "Color & Style", description: "Full color treatment with cut and style", price: 200, discount: 25, icon: "palette", gradient: "from-violet-500 to-purple-600", services: [{ serviceId: "color-full", serviceName: "Full Color", originalPrice: 120, duration: 90 }, { serviceId: "haircut", serviceName: "Haircut", originalPrice: 45, duration: 30 }, { serviceId: "blowout", serviceName: "Blowout Style", originalPrice: 60, duration: 30 }] },
                 ].map((pkg) => (
                   <Card
                     key={pkg.id}
-                    className="p-4 hover-elevate active-elevate-2 cursor-pointer"
+                    className="relative overflow-hidden hover-elevate active-elevate-2 cursor-pointer"
                     onClick={() => {
                       const packageData = {
                         id: pkg.id,
@@ -2568,123 +2610,109 @@ export default function TicketPanel({
                     }}
                     data-testid={`card-package-${pkg.id}`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium">{pkg.name}</h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">{pkg.description}</p>
-                      </div>
-                      <div className="text-right flex-shrink-0">
-                        <div className="font-semibold">${(pkg.price - pkg.discount).toFixed(2)}</div>
-                        {pkg.discount > 0 && (
-                          <div className="text-xs text-muted-foreground line-through">${pkg.price.toFixed(2)}</div>
-                        )}
+                    <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${pkg.gradient}`} />
+                    <div className="p-4">
+                      <div className="flex gap-4">
+                        <div className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${pkg.gradient} flex items-center justify-center flex-shrink-0 shadow-lg`}>
+                          <Package className="h-7 w-7 text-white" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h4 className="font-bold text-base">{pkg.name}</h4>
+                              <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{pkg.description}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 mt-3">
+                            <span className="font-bold text-xl">${(pkg.price - pkg.discount).toFixed(0)}</span>
+                            {pkg.discount > 0 && (
+                              <>
+                                <span className="text-sm text-muted-foreground line-through">${pkg.price}</span>
+                                <Badge className="bg-green-500/10 text-green-600 border-0">Save ${pkg.discount}</Badge>
+                              </>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {pkg.services.map((s, i) => (
+                              <span key={i} className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                                {s.serviceName}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </Card>
                 ))}
               </div>
             </TabsContent>
-            <TabsContent value="giftcards" className="flex-1 overflow-auto p-4 mt-0">
+            <TabsContent value="giftcards" className="flex-1 overflow-auto px-4 pb-4 mt-0">
               <div className="space-y-4">
-                <Card className="p-6 text-center">
-                  <Gift className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <h3 className="font-semibold text-lg mb-2">Sell Gift Cards</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Add gift cards to sell to the customer
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      const giftCardService: TicketService = {
-                        id: Math.random().toString(),
-                        serviceId: "gift-card",
-                        serviceName: "Gift Card",
-                        price: 50,
-                        duration: 0,
-                        status: "completed",
-                      };
-                      dispatch(ticketActions.addService([giftCardService]));
-                      toast({
-                        title: "Gift Card Added",
-                        description: "$50 gift card added to ticket",
-                      });
-                      setShowServicesOnMobile(false);
-                    }}
-                    data-testid="button-add-gift-card-50"
-                  >
-                    <Gift className="h-4 w-4 mr-2" />
-                    Add $50 Gift Card
-                  </Button>
-                  <div className="flex gap-2 justify-center mt-3">
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                {/* Premium Gift Card Selection */}
+                <div className="text-center mb-6">
+                  <div className="h-20 w-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-pink-500 flex items-center justify-center mb-4 shadow-xl shadow-orange-500/30">
+                    <Gift className="h-10 w-10 text-white" />
+                  </div>
+                  <h3 className="font-bold text-xl mb-1">Gift Cards</h3>
+                  <p className="text-sm text-muted-foreground">Choose an amount to add to the ticket</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { amount: 25, gradient: "from-emerald-400 to-teal-500" },
+                    { amount: 50, gradient: "from-blue-400 to-indigo-500", popular: true },
+                    { amount: 100, gradient: "from-violet-400 to-purple-500" },
+                    { amount: 200, gradient: "from-pink-400 to-rose-500" },
+                  ].map((card) => (
+                    <Card
+                      key={card.amount}
+                      className={`relative overflow-hidden hover-elevate active-elevate-2 cursor-pointer ${card.popular ? 'ring-2 ring-primary' : ''}`}
                       onClick={() => {
                         const giftCardService: TicketService = {
                           id: Math.random().toString(),
                           serviceId: "gift-card",
-                          serviceName: "Gift Card",
-                          price: 25,
+                          serviceName: `Gift Card ($${card.amount})`,
+                          price: card.amount,
                           duration: 0,
                           status: "completed",
                         };
                         dispatch(ticketActions.addService([giftCardService]));
                         toast({
                           title: "Gift Card Added",
-                          description: "$25 gift card added to ticket",
+                          description: `$${card.amount} gift card added to ticket`,
                         });
                         setShowServicesOnMobile(false);
                       }}
-                      data-testid="button-add-gift-card-25"
+                      data-testid={`button-add-gift-card-${card.amount}`}
                     >
-                      $25
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        const giftCardService: TicketService = {
-                          id: Math.random().toString(),
-                          serviceId: "gift-card",
-                          serviceName: "Gift Card",
-                          price: 100,
-                          duration: 0,
-                          status: "completed",
-                        };
-                        dispatch(ticketActions.addService([giftCardService]));
-                        toast({
-                          title: "Gift Card Added",
-                          description: "$100 gift card added to ticket",
-                        });
-                        setShowServicesOnMobile(false);
-                      }}
-                      data-testid="button-add-gift-card-100"
-                    >
-                      $100
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        const giftCardService: TicketService = {
-                          id: Math.random().toString(),
-                          serviceId: "gift-card",
-                          serviceName: "Gift Card",
-                          price: 200,
-                          duration: 0,
-                          status: "completed",
-                        };
-                        dispatch(ticketActions.addService([giftCardService]));
-                        toast({
-                          title: "Gift Card Added",
-                          description: "$200 gift card added to ticket",
-                        });
-                        setShowServicesOnMobile(false);
-                      }}
-                      data-testid="button-add-gift-card-200"
-                    >
-                      $200
-                    </Button>
+                      {card.popular && (
+                        <div className="absolute top-2 right-2">
+                          <Badge className="bg-primary text-primary-foreground text-xs">Popular</Badge>
+                        </div>
+                      )}
+                      <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-5`} />
+                      <div className="p-5 text-center relative">
+                        <div className={`h-12 w-12 mx-auto rounded-xl bg-gradient-to-br ${card.gradient} flex items-center justify-center mb-3`}>
+                          <Gift className="h-6 w-6 text-white" />
+                        </div>
+                        <div className="font-bold text-2xl mb-1">${card.amount}</div>
+                        <p className="text-xs text-muted-foreground">Gift Card</p>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+
+                {/* Custom Amount */}
+                <Card className="p-4 mt-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                      <DollarSign className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Custom Amount</p>
+                      <p className="text-xs text-muted-foreground">Coming soon</p>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
                   </div>
                 </Card>
               </div>
