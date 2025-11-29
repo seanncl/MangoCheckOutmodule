@@ -1265,7 +1265,7 @@ function CheckoutFooter({
               ? giftCardTotal > 0
                 ? `Complete - $${Math.max(0, total - giftCardTotal).toFixed(2)} remaining`
                 : `Complete - $${total.toFixed(2)}`
-              : "Add services to continue"}
+              : "Get started above"}
           </Button>
         </div>
       </div>
