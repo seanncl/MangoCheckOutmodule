@@ -295,7 +295,7 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
       const newStaffIds = action.payload
         .filter(s => s.staffId)
         .map(s => s.staffId as string);
-      const updatedAssignedStaffIds = [...new Set([...state.staff.assignedStaffIds, ...newStaffIds])];
+      const updatedAssignedStaffIds = Array.from(new Set([...state.staff.assignedStaffIds, ...newStaffIds]));
       
       return {
         ...state,
@@ -347,7 +347,7 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
       const newStaffIds = normalizedServices
         .filter(s => s.staffId)
         .map(s => s.staffId as string);
-      const updatedAssignedStaffIds = [...new Set([...state.staff.assignedStaffIds, ...newStaffIds])];
+      const updatedAssignedStaffIds = Array.from(new Set([...state.staff.assignedStaffIds, ...newStaffIds]));
       const firstStaffId = normalizedServices.find(s => s.staffId)?.staffId || null;
       
       return {
@@ -695,7 +695,7 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
         },
         staff: {
           ...state.staff,
-          assignedStaffIds: [...new Set([...state.staff.assignedStaffIds, ...action.payload.staffIds])],
+          assignedStaffIds: Array.from(new Set([...state.staff.assignedStaffIds, ...action.payload.staffIds])),
         },
       };
 
@@ -1793,11 +1793,11 @@ export default function TicketPanel({
     const splitSubtotal = servicesToSplit.reduce((sum, s) => sum + s.price, 0);
     const splitDiscountPortion = subtotal > 0 ? (splitSubtotal / subtotal) * discount : 0;
     
-    const splitStaffIds = [...new Set(
+    const splitStaffIds = Array.from(new Set(
       servicesToSplit
         .filter(s => s.staffId)
         .map(s => s.staffId as string)
-    )];
+    ));
     
     const firstStaffId = servicesToSplit.find(s => s.staffId)?.staffId || null;
     
