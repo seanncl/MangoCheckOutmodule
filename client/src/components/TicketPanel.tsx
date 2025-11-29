@@ -2392,30 +2392,52 @@ export default function TicketPanel({
                           onSetActiveStaff={setActiveStaffId}
                           assignedStaffIds={assignedStaffIdsSet}
                         />
+                        
+                        {/* Add more buttons when services exist */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
+                          <Button
+                            variant="outline"
+                            className="flex-1 h-11 justify-center gap-2"
+                            onClick={() => setShowServicesOnMobile(true)}
+                            data-testid="button-add-more-service"
+                          >
+                            <Plus className="h-4 w-4" />
+                            <span>Add Service</span>
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="flex-1 h-11 justify-center gap-2"
+                            onClick={() => setShowStaffOnMobile(true)}
+                            data-testid="button-add-more-staff"
+                          >
+                            <Plus className="h-4 w-4" />
+                            <span>Add Staff</span>
+                          </Button>
+                        </div>
                       </div>
-                    ) : null}
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-3">
-                      <Button
-                        variant="outline"
-                        className="flex-1 h-12 sm:h-11 justify-center gap-2 min-h-[48px] sm:min-h-0"
-                        onClick={() => setShowServicesOnMobile(true)}
-                        data-testid="button-add-service"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Add Service</span>
-                      </Button>
-                      <span className="text-sm text-muted-foreground text-center sm:text-left hidden sm:inline">or</span>
-                      <Button
-                        variant="outline"
-                        className="flex-1 h-12 sm:h-11 justify-center gap-2 min-h-[48px] sm:min-h-0"
-                        onClick={() => setShowStaffOnMobile(true)}
-                        data-testid="button-add-staff"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Add Staff</span>
-                      </Button>
-                    </div>
+                    ) : (
+                      /* Empty state - clean entry point buttons */
+                      <div className="flex flex-col gap-3">
+                        <Button
+                          variant="outline"
+                          className="w-full h-12 justify-center gap-2"
+                          onClick={() => setShowServicesOnMobile(true)}
+                          data-testid="button-add-service"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Add Service
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="w-full h-12 justify-center gap-2"
+                          onClick={() => setShowStaffOnMobile(true)}
+                          data-testid="button-add-staff"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Add Staff
+                        </Button>
+                      </div>
+                    )}
                   </section>
                 </>
               )}
