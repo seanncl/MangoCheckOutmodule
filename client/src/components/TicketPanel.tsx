@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useReducer } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +63,853 @@ import {
   Merge,
 } from "lucide-react";
 
-// Mock open tickets for merge functionality demo
+// ============================================================================
+// TYPE DEFINITIONS FOR REDUCER STATE
+// ============================================================================
+
+export interface CouponData {
+  code: string;
+  discount: number;
+  discountType: "percentage" | "fixed";
+  description: string;
+}
+
+export interface GiftCardData {
+  code: string;
+  balance: number;
+  amountUsed: number;
+}
+
+interface DiscountState {
+  discount: number;
+  hasDiscount: boolean;
+  appliedPointsDiscount: number;
+  redeemedPoints: number;
+  appliedCoupon: CouponData | null;
+  couponDiscount: number;
+  appliedGiftCards: GiftCardData[];
+}
+
+interface StaffState {
+  activeStaffId: string | null;
+  assignedStaffIds: string[];
+  preSelectedStaff: { id: string; name: string } | null;
+}
+
+type DialogKey =
+  | "showPaymentModal"
+  | "showServicesOnMobile"
+  | "showStaffOnMobile"
+  | "showServicePackages"
+  | "showProductSales"
+  | "showPurchaseHistory"
+  | "showReceiptPreview"
+  | "showRefundVoid"
+  | "showRemoveClientConfirm"
+  | "showDiscardTicketConfirm"
+  | "showPreventStaffRemoval"
+  | "showKeyboardShortcuts"
+  | "showSplitTicketDialog"
+  | "showMergeTicketsDialog";
+
+interface DialogState {
+  showPaymentModal: boolean;
+  showServicesOnMobile: boolean;
+  showStaffOnMobile: boolean;
+  showServicePackages: boolean;
+  showProductSales: boolean;
+  showPurchaseHistory: boolean;
+  showReceiptPreview: boolean;
+  showRefundVoid: boolean;
+  showRemoveClientConfirm: boolean;
+  showDiscardTicketConfirm: boolean;
+  showPreventStaffRemoval: boolean;
+  preventStaffRemovalMessage: string;
+  showKeyboardShortcuts: boolean;
+  showSplitTicketDialog: boolean;
+  showMergeTicketsDialog: boolean;
+}
+
+type PanelMode = "dock" | "full";
+
+interface UIState {
+  mode: PanelMode;
+  selectedCategory: string;
+  fullPageTab: "services" | "staff";
+  reassigningServiceIds: string[];
+  headerVisible: boolean;
+  lastScrollY: number;
+}
+
+interface UndoSnapshot {
+  services: TicketService[];
+  selectedClient: Client | null;
+  discounts: DiscountState;
+  staff: StaffState;
+  actionDescription: string;
+}
+
+interface TicketState {
+  services: TicketService[];
+  selectedClient: Client | null;
+  discounts: DiscountState;
+  staff: StaffState;
+  dialogs: DialogState;
+  ui: UIState;
+  undoStack: UndoSnapshot[];
+}
+
+// ============================================================================
+// ACTION TYPES
+// ============================================================================
+
+type TicketAction =
+  | { type: "ADD_SERVICE"; payload: TicketService[] }
+  | { type: "REMOVE_SERVICE"; payload: { serviceId: string } }
+  | { type: "UPDATE_SERVICE"; payload: { serviceId: string; updates: Partial<TicketService> } }
+  | { type: "ADD_PACKAGE"; payload: { services: TicketService[]; discount: number; saveUndo: boolean } }
+  | { type: "ADD_PRODUCTS"; payload: { services: TicketService[]; saveUndo: boolean } }
+  | { type: "DUPLICATE_SERVICES"; payload: { serviceIds: string[] } }
+  | { type: "SET_CLIENT"; payload: Client }
+  | { type: "REMOVE_CLIENT" }
+  | { type: "APPLY_COUPON"; payload: { coupon: CouponData; discountValue: number; saveUndo: boolean } }
+  | { type: "REMOVE_COUPON" }
+  | { type: "APPLY_GIFT_CARD"; payload: GiftCardData }
+  | { type: "REMOVE_GIFT_CARD"; payload: { code: string } }
+  | { type: "APPLY_POINTS"; payload: { points: number; discountValue: number } }
+  | { type: "REMOVE_POINTS" }
+  | { type: "APPLY_DISCOUNT"; payload: { discountValue: number } }
+  | { type: "REMOVE_DISCOUNT"; payload?: { amount?: number } }
+  | { type: "TOGGLE_DIALOG"; payload: { dialog: DialogKey; value: boolean } }
+  | { type: "SET_PREVENT_STAFF_REMOVAL_MESSAGE"; payload: string }
+  | { type: "SET_MODE"; payload: PanelMode }
+  | { type: "SET_CATEGORY"; payload: string }
+  | { type: "SET_FULL_PAGE_TAB"; payload: "services" | "staff" }
+  | { type: "SET_REASSIGNING_SERVICE_IDS"; payload: string[] }
+  | { type: "SET_HEADER_VISIBLE"; payload: boolean }
+  | { type: "SET_LAST_SCROLL_Y"; payload: number }
+  | { type: "SET_ACTIVE_STAFF"; payload: string | null }
+  | { type: "ADD_STAFF"; payload: { staffId: string } }
+  | { type: "REMOVE_STAFF"; payload: { staffId: string; removeServices: boolean } }
+  | { type: "SET_PRE_SELECTED_STAFF"; payload: { id: string; name: string } | null }
+  | { type: "SET_ASSIGNED_STAFF_IDS"; payload: string[] }
+  | { type: "BULK_UPDATE_SERVICES"; payload: Partial<TicketService> }
+  | { type: "ASSIGN_ALL_TO_STAFF"; payload: { staffId: string; staffName: string } }
+  | { type: "SPLIT_TICKET"; payload: { serviceIds: string[]; keepClient: boolean; newDiscount: number; newAssignedStaffIds: string[]; newActiveStaffId: string | null } }
+  | { type: "MERGE_TICKETS"; payload: { services: TicketService[]; discount: number; staffIds: string[] } }
+  | { type: "VOID_TICKET" }
+  | { type: "UNDO_LAST_ACTION" }
+  | { type: "RESET_TICKET" };
+
+// ============================================================================
+// INITIAL STATE
+// ============================================================================
+
+const getDefaultMode = (): PanelMode => {
+  if (typeof window === "undefined") return "dock";
+  const saved = localStorage.getItem("checkout-default-mode");
+  return (saved === "full" || saved === "dock") ? saved : "dock";
+};
+
+const createInitialState = (): TicketState => ({
+  services: [],
+  selectedClient: null,
+  discounts: {
+    discount: 0,
+    hasDiscount: false,
+    appliedPointsDiscount: 0,
+    redeemedPoints: 0,
+    appliedCoupon: null,
+    couponDiscount: 0,
+    appliedGiftCards: [],
+  },
+  staff: {
+    activeStaffId: null,
+    assignedStaffIds: [],
+    preSelectedStaff: null,
+  },
+  dialogs: {
+    showPaymentModal: false,
+    showServicesOnMobile: false,
+    showStaffOnMobile: false,
+    showServicePackages: false,
+    showProductSales: false,
+    showPurchaseHistory: false,
+    showReceiptPreview: false,
+    showRefundVoid: false,
+    showRemoveClientConfirm: false,
+    showDiscardTicketConfirm: false,
+    showPreventStaffRemoval: false,
+    preventStaffRemovalMessage: "",
+    showKeyboardShortcuts: false,
+    showSplitTicketDialog: false,
+    showMergeTicketsDialog: false,
+  },
+  ui: {
+    mode: getDefaultMode(),
+    selectedCategory: "all",
+    fullPageTab: "services",
+    reassigningServiceIds: [],
+    headerVisible: true,
+    lastScrollY: 0,
+  },
+  undoStack: [],
+});
+
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+const createUndoSnapshot = (state: TicketState, actionDescription: string): UndoSnapshot => ({
+  services: [...state.services],
+  selectedClient: state.selectedClient,
+  discounts: { ...state.discounts, appliedGiftCards: [...state.discounts.appliedGiftCards] },
+  staff: { ...state.staff, assignedStaffIds: [...state.staff.assignedStaffIds] },
+  actionDescription,
+});
+
+const addToUndoStack = (state: TicketState, snapshot: UndoSnapshot): UndoSnapshot[] => {
+  const maxUndoItems = 10;
+  return [snapshot, ...state.undoStack].slice(0, maxUndoItems);
+};
+
+// ============================================================================
+// REDUCER FUNCTION
+// ============================================================================
+
+function ticketReducer(state: TicketState, action: TicketAction): TicketState {
+  switch (action.type) {
+    case "ADD_SERVICE": {
+      const newStaffIds = action.payload
+        .filter(s => s.staffId)
+        .map(s => s.staffId as string);
+      const updatedAssignedStaffIds = [...new Set([...state.staff.assignedStaffIds, ...newStaffIds])];
+      
+      return {
+        ...state,
+        services: [...state.services, ...action.payload],
+        staff: {
+          ...state.staff,
+          assignedStaffIds: updatedAssignedStaffIds,
+          preSelectedStaff: null,
+        },
+        dialogs: {
+          ...state.dialogs,
+          showServicesOnMobile: false,
+        },
+      };
+    }
+
+    case "REMOVE_SERVICE":
+      return {
+        ...state,
+        services: state.services.filter(s => s.id !== action.payload.serviceId),
+      };
+
+    case "UPDATE_SERVICE":
+      return {
+        ...state,
+        services: state.services.map(s =>
+          s.id === action.payload.serviceId
+            ? { ...s, ...action.payload.updates }
+            : s
+        ),
+      };
+
+    case "ADD_PACKAGE": {
+      const undoStack = action.payload.saveUndo
+        ? addToUndoStack(state, createUndoSnapshot(state, "Add Package"))
+        : state.undoStack;
+      
+      const newStaffIds = action.payload.services
+        .filter(s => s.staffId)
+        .map(s => s.staffId as string);
+      const updatedAssignedStaffIds = [...new Set([...state.staff.assignedStaffIds, ...newStaffIds])];
+      const firstStaffId = action.payload.services.find(s => s.staffId)?.staffId || null;
+      
+      return {
+        ...state,
+        services: [...state.services, ...action.payload.services],
+        discounts: {
+          ...state.discounts,
+          discount: state.discounts.discount + action.payload.discount,
+          hasDiscount: state.discounts.hasDiscount || action.payload.discount > 0,
+        },
+        staff: {
+          ...state.staff,
+          assignedStaffIds: updatedAssignedStaffIds,
+          activeStaffId: firstStaffId || state.staff.activeStaffId,
+        },
+        undoStack,
+      };
+    }
+
+    case "ADD_PRODUCTS": {
+      const undoStack = action.payload.saveUndo
+        ? addToUndoStack(state, createUndoSnapshot(state, "Add Products"))
+        : state.undoStack;
+      
+      return {
+        ...state,
+        services: [...state.services, ...action.payload.services],
+        undoStack,
+      };
+    }
+
+    case "DUPLICATE_SERVICES": {
+      const servicesToDuplicate = state.services.filter(s => action.payload.serviceIds.includes(s.id));
+      const duplicatedServices = servicesToDuplicate.map(s => ({
+        ...s,
+        id: Math.random().toString(),
+      }));
+      return {
+        ...state,
+        services: [...state.services, ...duplicatedServices],
+      };
+    }
+
+    case "SET_CLIENT":
+      return {
+        ...state,
+        selectedClient: action.payload,
+      };
+
+    case "REMOVE_CLIENT":
+      return {
+        ...state,
+        selectedClient: null,
+        dialogs: {
+          ...state.dialogs,
+          showRemoveClientConfirm: false,
+        },
+      };
+
+    case "APPLY_COUPON": {
+      const undoStack = action.payload.saveUndo
+        ? addToUndoStack(state, createUndoSnapshot(state, `Apply Coupon: ${action.payload.coupon.code}`))
+        : state.undoStack;
+      
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          appliedCoupon: action.payload.coupon,
+          couponDiscount: action.payload.discountValue,
+        },
+        undoStack,
+      };
+    }
+
+    case "REMOVE_COUPON":
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          appliedCoupon: null,
+          couponDiscount: 0,
+        },
+      };
+
+    case "APPLY_GIFT_CARD":
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          appliedGiftCards: [...state.discounts.appliedGiftCards, action.payload],
+        },
+      };
+
+    case "REMOVE_GIFT_CARD":
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          appliedGiftCards: state.discounts.appliedGiftCards.filter(gc => gc.code !== action.payload.code),
+        },
+      };
+
+    case "APPLY_POINTS":
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          redeemedPoints: action.payload.points,
+          appliedPointsDiscount: action.payload.discountValue,
+        },
+      };
+
+    case "REMOVE_POINTS":
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          redeemedPoints: 0,
+          appliedPointsDiscount: 0,
+        },
+      };
+
+    case "APPLY_DISCOUNT":
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          discount: action.payload.discountValue,
+          hasDiscount: true,
+        },
+      };
+
+    case "REMOVE_DISCOUNT": {
+      const amountToRemove = action.payload?.amount;
+      const newDiscount = amountToRemove !== undefined
+        ? Math.max(0, state.discounts.discount - amountToRemove)
+        : 0;
+      
+      return {
+        ...state,
+        discounts: {
+          ...state.discounts,
+          discount: newDiscount,
+          hasDiscount: newDiscount > 0,
+        },
+      };
+    }
+
+    case "TOGGLE_DIALOG":
+      return {
+        ...state,
+        dialogs: {
+          ...state.dialogs,
+          [action.payload.dialog]: action.payload.value,
+        },
+      };
+
+    case "SET_PREVENT_STAFF_REMOVAL_MESSAGE":
+      return {
+        ...state,
+        dialogs: {
+          ...state.dialogs,
+          preventStaffRemovalMessage: action.payload,
+        },
+      };
+
+    case "SET_MODE":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          mode: action.payload,
+        },
+      };
+
+    case "SET_CATEGORY":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          selectedCategory: action.payload,
+        },
+      };
+
+    case "SET_FULL_PAGE_TAB":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          fullPageTab: action.payload,
+        },
+      };
+
+    case "SET_REASSIGNING_SERVICE_IDS":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          reassigningServiceIds: action.payload,
+        },
+      };
+
+    case "SET_HEADER_VISIBLE":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          headerVisible: action.payload,
+        },
+      };
+
+    case "SET_LAST_SCROLL_Y":
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          lastScrollY: action.payload,
+        },
+      };
+
+    case "SET_ACTIVE_STAFF":
+      return {
+        ...state,
+        staff: {
+          ...state.staff,
+          activeStaffId: action.payload,
+        },
+      };
+
+    case "ADD_STAFF": {
+      const updatedAssignedStaffIds = state.staff.assignedStaffIds.includes(action.payload.staffId)
+        ? state.staff.assignedStaffIds
+        : [...state.staff.assignedStaffIds, action.payload.staffId];
+      
+      return {
+        ...state,
+        staff: {
+          ...state.staff,
+          assignedStaffIds: updatedAssignedStaffIds,
+          activeStaffId: action.payload.staffId,
+        },
+      };
+    }
+
+    case "REMOVE_STAFF": {
+      const updatedServices = action.payload.removeServices
+        ? state.services.filter(s => s.staffId !== action.payload.staffId)
+        : state.services;
+      const updatedAssignedStaffIds = state.staff.assignedStaffIds.filter(id => id !== action.payload.staffId);
+      const newActiveStaffId = state.staff.activeStaffId === action.payload.staffId
+        ? null
+        : state.staff.activeStaffId;
+      
+      return {
+        ...state,
+        services: updatedServices,
+        staff: {
+          ...state.staff,
+          assignedStaffIds: updatedAssignedStaffIds,
+          activeStaffId: newActiveStaffId,
+        },
+      };
+    }
+
+    case "SET_PRE_SELECTED_STAFF":
+      return {
+        ...state,
+        staff: {
+          ...state.staff,
+          preSelectedStaff: action.payload,
+        },
+      };
+
+    case "SET_ASSIGNED_STAFF_IDS":
+      return {
+        ...state,
+        staff: {
+          ...state.staff,
+          assignedStaffIds: action.payload,
+        },
+      };
+
+    case "BULK_UPDATE_SERVICES":
+      return {
+        ...state,
+        services: state.services.map(service => ({
+          ...service,
+          ...action.payload,
+          startTime: action.payload.status === "in_progress" ? new Date() : service.startTime,
+        })),
+      };
+
+    case "ASSIGN_ALL_TO_STAFF":
+      return {
+        ...state,
+        services: state.services.map(service => ({
+          ...service,
+          staffId: action.payload.staffId,
+          staffName: action.payload.staffName,
+        })),
+      };
+
+    case "SPLIT_TICKET": {
+      const servicesToKeep = state.services.filter(s => !action.payload.serviceIds.includes(s.id));
+      
+      return {
+        ...state,
+        services: servicesToKeep,
+        selectedClient: action.payload.keepClient ? state.selectedClient : null,
+        discounts: {
+          ...state.discounts,
+          discount: action.payload.newDiscount,
+        },
+        staff: {
+          ...state.staff,
+          assignedStaffIds: action.payload.newAssignedStaffIds,
+          activeStaffId: action.payload.newActiveStaffId,
+        },
+      };
+    }
+
+    case "MERGE_TICKETS":
+      return {
+        ...state,
+        services: [...state.services, ...action.payload.services],
+        discounts: {
+          ...state.discounts,
+          discount: state.discounts.discount + action.payload.discount,
+          hasDiscount: state.discounts.hasDiscount || action.payload.discount > 0,
+        },
+        staff: {
+          ...state.staff,
+          assignedStaffIds: [...new Set([...state.staff.assignedStaffIds, ...action.payload.staffIds])],
+        },
+      };
+
+    case "VOID_TICKET":
+      return {
+        ...state,
+        services: [],
+        selectedClient: null,
+        discounts: {
+          discount: 0,
+          hasDiscount: false,
+          appliedPointsDiscount: 0,
+          redeemedPoints: 0,
+          appliedCoupon: null,
+          couponDiscount: 0,
+          appliedGiftCards: [],
+        },
+        staff: {
+          activeStaffId: null,
+          assignedStaffIds: [],
+          preSelectedStaff: null,
+        },
+      };
+
+    case "UNDO_LAST_ACTION": {
+      if (state.undoStack.length === 0) return state;
+      
+      const [lastSnapshot, ...remainingStack] = state.undoStack;
+      
+      return {
+        ...state,
+        services: lastSnapshot.services,
+        selectedClient: lastSnapshot.selectedClient,
+        discounts: lastSnapshot.discounts,
+        staff: {
+          ...state.staff,
+          ...lastSnapshot.staff,
+        },
+        dialogs: {
+          ...state.dialogs,
+          showProductSales: false,
+          showServicePackages: false,
+        },
+        undoStack: remainingStack,
+      };
+    }
+
+    case "RESET_TICKET":
+      return {
+        ...createInitialState(),
+        ui: {
+          ...createInitialState().ui,
+          mode: state.ui.mode,
+        },
+      };
+
+    default:
+      return state;
+  }
+}
+
+// ============================================================================
+// ACTION CREATORS
+// ============================================================================
+
+export const ticketActions = {
+  addService: (services: TicketService[]): TicketAction => ({
+    type: "ADD_SERVICE",
+    payload: services,
+  }),
+
+  removeService: (serviceId: string): TicketAction => ({
+    type: "REMOVE_SERVICE",
+    payload: { serviceId },
+  }),
+
+  updateService: (serviceId: string, updates: Partial<TicketService>): TicketAction => ({
+    type: "UPDATE_SERVICE",
+    payload: { serviceId, updates },
+  }),
+
+  addPackage: (services: TicketService[], discount: number, saveUndo = true): TicketAction => ({
+    type: "ADD_PACKAGE",
+    payload: { services, discount, saveUndo },
+  }),
+
+  addProducts: (services: TicketService[], saveUndo = true): TicketAction => ({
+    type: "ADD_PRODUCTS",
+    payload: { services, saveUndo },
+  }),
+
+  duplicateServices: (serviceIds: string[]): TicketAction => ({
+    type: "DUPLICATE_SERVICES",
+    payload: { serviceIds },
+  }),
+
+  setClient: (client: Client): TicketAction => ({
+    type: "SET_CLIENT",
+    payload: client,
+  }),
+
+  removeClient: (): TicketAction => ({
+    type: "REMOVE_CLIENT",
+  }),
+
+  applyCoupon: (coupon: CouponData, discountValue: number, saveUndo = true): TicketAction => ({
+    type: "APPLY_COUPON",
+    payload: { coupon, discountValue, saveUndo },
+  }),
+
+  removeCoupon: (): TicketAction => ({
+    type: "REMOVE_COUPON",
+  }),
+
+  applyGiftCard: (giftCard: GiftCardData): TicketAction => ({
+    type: "APPLY_GIFT_CARD",
+    payload: giftCard,
+  }),
+
+  removeGiftCard: (code: string): TicketAction => ({
+    type: "REMOVE_GIFT_CARD",
+    payload: { code },
+  }),
+
+  applyPoints: (points: number, discountValue: number): TicketAction => ({
+    type: "APPLY_POINTS",
+    payload: { points, discountValue },
+  }),
+
+  removePoints: (): TicketAction => ({
+    type: "REMOVE_POINTS",
+  }),
+
+  applyDiscount: (discountValue: number): TicketAction => ({
+    type: "APPLY_DISCOUNT",
+    payload: { discountValue },
+  }),
+
+  removeDiscount: (amount?: number): TicketAction => ({
+    type: "REMOVE_DISCOUNT",
+    payload: amount !== undefined ? { amount } : undefined,
+  }),
+
+  toggleDialog: (dialog: DialogKey, value: boolean): TicketAction => ({
+    type: "TOGGLE_DIALOG",
+    payload: { dialog, value },
+  }),
+
+  setPreventStaffRemovalMessage: (message: string): TicketAction => ({
+    type: "SET_PREVENT_STAFF_REMOVAL_MESSAGE",
+    payload: message,
+  }),
+
+  setMode: (mode: PanelMode): TicketAction => ({
+    type: "SET_MODE",
+    payload: mode,
+  }),
+
+  setCategory: (category: string): TicketAction => ({
+    type: "SET_CATEGORY",
+    payload: category,
+  }),
+
+  setFullPageTab: (tab: "services" | "staff"): TicketAction => ({
+    type: "SET_FULL_PAGE_TAB",
+    payload: tab,
+  }),
+
+  setReassigningServiceIds: (ids: string[]): TicketAction => ({
+    type: "SET_REASSIGNING_SERVICE_IDS",
+    payload: ids,
+  }),
+
+  setHeaderVisible: (visible: boolean): TicketAction => ({
+    type: "SET_HEADER_VISIBLE",
+    payload: visible,
+  }),
+
+  setLastScrollY: (y: number): TicketAction => ({
+    type: "SET_LAST_SCROLL_Y",
+    payload: y,
+  }),
+
+  setActiveStaff: (staffId: string | null): TicketAction => ({
+    type: "SET_ACTIVE_STAFF",
+    payload: staffId,
+  }),
+
+  addStaff: (staffId: string): TicketAction => ({
+    type: "ADD_STAFF",
+    payload: { staffId },
+  }),
+
+  removeStaff: (staffId: string, removeServices: boolean): TicketAction => ({
+    type: "REMOVE_STAFF",
+    payload: { staffId, removeServices },
+  }),
+
+  setPreSelectedStaff: (staff: { id: string; name: string } | null): TicketAction => ({
+    type: "SET_PRE_SELECTED_STAFF",
+    payload: staff,
+  }),
+
+  setAssignedStaffIds: (ids: string[]): TicketAction => ({
+    type: "SET_ASSIGNED_STAFF_IDS",
+    payload: ids,
+  }),
+
+  bulkUpdateServices: (updates: Partial<TicketService>): TicketAction => ({
+    type: "BULK_UPDATE_SERVICES",
+    payload: updates,
+  }),
+
+  assignAllToStaff: (staffId: string, staffName: string): TicketAction => ({
+    type: "ASSIGN_ALL_TO_STAFF",
+    payload: { staffId, staffName },
+  }),
+
+  splitTicket: (
+    serviceIds: string[],
+    keepClient: boolean,
+    newDiscount: number,
+    newAssignedStaffIds: string[],
+    newActiveStaffId: string | null
+  ): TicketAction => ({
+    type: "SPLIT_TICKET",
+    payload: { serviceIds, keepClient, newDiscount, newAssignedStaffIds, newActiveStaffId },
+  }),
+
+  mergeTickets: (services: TicketService[], discount: number, staffIds: string[]): TicketAction => ({
+    type: "MERGE_TICKETS",
+    payload: { services, discount, staffIds },
+  }),
+
+  voidTicket: (): TicketAction => ({
+    type: "VOID_TICKET",
+  }),
+
+  undoLastAction: (): TicketAction => ({
+    type: "UNDO_LAST_ACTION",
+  }),
+
+  resetTicket: (): TicketAction => ({
+    type: "RESET_TICKET",
+  }),
+};
+
+// ============================================================================
+// MOCK DATA
+// ============================================================================
+
 const MOCK_OPEN_TICKETS: OpenTicket[] = [
   {
     id: "ticket-1",
@@ -82,7 +928,7 @@ const MOCK_OPEN_TICKETS: OpenTicket[] = [
     tax: 15.73,
     discount: 0,
     total: 200.73,
-    createdAt: new Date(Date.now() - 45 * 60000), // 45 mins ago
+    createdAt: new Date(Date.now() - 45 * 60000),
   },
   {
     id: "ticket-2",
@@ -99,7 +945,7 @@ const MOCK_OPEN_TICKETS: OpenTicket[] = [
     tax: 3.83,
     discount: 0,
     total: 48.83,
-    createdAt: new Date(Date.now() - 30 * 60000), // 30 mins ago
+    createdAt: new Date(Date.now() - 30 * 60000),
   },
   {
     id: "ticket-3",
@@ -112,23 +958,19 @@ const MOCK_OPEN_TICKETS: OpenTicket[] = [
     tax: 7.23,
     discount: 10,
     total: 82.23,
-    createdAt: new Date(Date.now() - 15 * 60000), // 15 mins ago
+    createdAt: new Date(Date.now() - 15 * 60000),
   },
 ];
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
 
 interface TicketPanelProps {
   isOpen: boolean;
   onClose: () => void;
   staffMembers: StaffMember[];
 }
-
-type PanelMode = "dock" | "full";
-
-const getDefaultMode = (): PanelMode => {
-  if (typeof window === "undefined") return "dock";
-  const saved = localStorage.getItem("checkout-default-mode");
-  return (saved === "full" || saved === "dock") ? saved : "dock";
-};
 
 export default function TicketPanel({
   isOpen,
@@ -138,83 +980,64 @@ export default function TicketPanel({
   const { toast } = useToast();
   const undoTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const checkoutCloseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
-  const [mode, setMode] = useState<PanelMode>(getDefaultMode());
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [services, setServices] = useState<TicketService[]>([]);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [discount, setDiscount] = useState(0);
-  const [hasDiscount, setHasDiscount] = useState(false);
-  const [preSelectedStaff, setPreSelectedStaff] = useState<{
-    id: string;
-    name: string;
-  } | null>(null);
-  const [showServicesOnMobile, setShowServicesOnMobile] = useState(false);
-  const [showStaffOnMobile, setShowStaffOnMobile] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [fullPageTab, setFullPageTab] = useState<"services" | "staff">("services");
-  const [reassigningServiceIds, setReassigningServiceIds] = useState<string[]>([]);
-  
-  // Track active staff for visual indication and service assignment
-  const [activeStaffId, setActiveStaffId] = useState<string | null>(null);
-  
-  // Track staff assignments independently from services
-  const [assignedStaffIds, setAssignedStaffIds] = useState<Set<string>>(new Set());
-  
-  // Auto-hide header
-  const [headerVisible, setHeaderVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
-  const scrollContainerRef = useState<HTMLDivElement | null>(null)[0];
-  
-  // Confirmation dialogs
-  const [showRemoveClientConfirm, setShowRemoveClientConfirm] = useState(false);
-  const [showDiscardTicketConfirm, setShowDiscardTicketConfirm] = useState(false);
-  const [showPreventStaffRemoval, setShowPreventStaffRemoval] = useState(false);
-  const [preventStaffRemovalMessage, setPreventStaffRemovalMessage] = useState("");
-  
-  // Keyboard shortcuts overlay
-  const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
-  
-  // Split ticket
-  const [showSplitTicketDialog, setShowSplitTicketDialog] = useState(false);
-  
-  // Merge tickets
-  const [showMergeTicketsDialog, setShowMergeTicketsDialog] = useState(false);
-  
-  // Reward points redemption
-  const [appliedPointsDiscount, setAppliedPointsDiscount] = useState(0);
-  const [redeemedPoints, setRedeemedPoints] = useState(0);
-  
-  // Coupon state
-  const [appliedCoupon, setAppliedCoupon] = useState<{
-    code: string;
-    discount: number;
-    discountType: "percentage" | "fixed";
-    description: string;
-  } | null>(null);
-  const [couponDiscount, setCouponDiscount] = useState(0);
-  
-  // Gift card state
-  const [appliedGiftCards, setAppliedGiftCards] = useState<{
-    code: string;
-    balance: number;
-    amountUsed: number;
-  }[]>([]);
-  
-  // Service packages
-  const [showServicePackages, setShowServicePackages] = useState(false);
-  
-  // Product sales
-  const [showProductSales, setShowProductSales] = useState(false);
-  
-  // Purchase history
-  const [showPurchaseHistory, setShowPurchaseHistory] = useState(false);
-  
-  // Receipt preview
-  const [showReceiptPreview, setShowReceiptPreview] = useState(false);
-  
-  // Refund/Void
-  const [showRefundVoid, setShowRefundVoid] = useState(false);
+
+  const [state, dispatch] = useReducer(ticketReducer, undefined, createInitialState);
+
+  const {
+    services,
+    selectedClient,
+    discounts,
+    staff,
+    dialogs,
+    ui,
+    undoStack,
+  } = state;
+
+  const {
+    discount,
+    hasDiscount,
+    appliedPointsDiscount,
+    redeemedPoints,
+    appliedCoupon,
+    couponDiscount,
+    appliedGiftCards,
+  } = discounts;
+
+  const { activeStaffId, assignedStaffIds, preSelectedStaff } = staff;
+
+  const {
+    showPaymentModal,
+    showServicesOnMobile,
+    showStaffOnMobile,
+    showServicePackages,
+    showProductSales,
+    showPurchaseHistory,
+    showReceiptPreview,
+    showRefundVoid,
+    showRemoveClientConfirm,
+    showDiscardTicketConfirm,
+    showPreventStaffRemoval,
+    preventStaffRemovalMessage,
+    showKeyboardShortcuts,
+    showSplitTicketDialog,
+    showMergeTicketsDialog,
+  } = dialogs;
+
+  const {
+    mode,
+    selectedCategory,
+    fullPageTab,
+    reassigningServiceIds,
+    headerVisible,
+    lastScrollY,
+  } = ui;
+
+  const subtotal = services.reduce((sum, s) => sum + s.price, 0);
+  const discountedSubtotal = subtotal - discount - appliedPointsDiscount - couponDiscount;
+  const tax = Math.max(0, discountedSubtotal) * 0.085;
+  const total = Math.max(0, discountedSubtotal) + tax;
+  const giftCardTotal = appliedGiftCards.reduce((sum, gc) => sum + gc.amountUsed, 0);
+  const canCheckout = services.length > 0 && total > 0;
 
   const handleCreateClient = (newClient: Partial<Client>) => {
     const client: Client = {
@@ -224,7 +1047,7 @@ export default function TicketPanel({
       phone: newClient.phone || "",
       email: newClient.email,
     };
-    setSelectedClient(client);
+    dispatch(ticketActions.setClient(client));
     toast({
       title: "Client Added",
       description: `${client.firstName} ${client.lastName} added to ticket`,
@@ -245,15 +1068,8 @@ export default function TicketPanel({
       staffId: targetStaffId,
       staffName: targetStaffName,
     }));
-    setServices([...services, ...newTicketServices]);
     
-    // If we assigned to a staff, make sure they're in the assigned list
-    if (targetStaffId) {
-      setAssignedStaffIds(prev => new Set(prev).add(targetStaffId));
-    }
-    
-    setPreSelectedStaff(null);
-    setShowServicesOnMobile(false);
+    dispatch(ticketActions.addService(newTicketServices));
     
     toast({
       title: `${selectedServices.length} Service${selectedServices.length > 1 ? 's' : ''} Added`,
@@ -263,10 +1079,7 @@ export default function TicketPanel({
   };
 
   const handleAddStaff = (staffId: string, staffName: string) => {
-    // Add staff to the assigned set
-    setAssignedStaffIds(prev => new Set(prev).add(staffId));
-    // Set as active staff
-    setActiveStaffId(staffId);
+    dispatch(ticketActions.addStaff(staffId));
     toast({
       title: "Staff Added",
       description: `${staffName} added to ticket`,
@@ -275,53 +1088,37 @@ export default function TicketPanel({
   };
 
   const handleAddServiceToStaff = (staffId: string, staffName: string) => {
-    // If reassigning existing service(s)
     if (reassigningServiceIds.length > 0) {
-      // Only reassign if we have valid staff ID (prevent accidental unassignment)
       if (staffId && staffName) {
-        // Update all services being reassigned
         reassigningServiceIds.forEach(serviceId => {
-          handleUpdateService(serviceId, {
-            staffId,
-            staffName,
-          });
+          dispatch(ticketActions.updateService(serviceId, { staffId, staffName }));
         });
-        // Add this staff to assigned staff list
-        setAssignedStaffIds(prev => new Set(prev).add(staffId));
-        // Set as active staff so they get the gradient banner and future services
-        setActiveStaffId(staffId);
+        dispatch(ticketActions.addStaff(staffId));
       }
-      setReassigningServiceIds([]);
-      setFullPageTab("services");
+      dispatch(ticketActions.setReassigningServiceIds([]));
+      dispatch(ticketActions.setFullPageTab("services"));
     } else {
-      // Adding new service to staff
-      // If staffId/staffName are empty, user clicked from unassigned group
       if (staffId && staffName) {
-        setPreSelectedStaff({ id: staffId, name: staffName });
-        setActiveStaffId(staffId);
-        // Ensure staff is in assigned list
-        setAssignedStaffIds(prev => new Set(prev).add(staffId));
+        dispatch(ticketActions.setPreSelectedStaff({ id: staffId, name: staffName }));
+        dispatch(ticketActions.setActiveStaff(staffId));
+        if (!assignedStaffIds.includes(staffId)) {
+          dispatch(ticketActions.addStaff(staffId));
+        }
       } else {
-        setPreSelectedStaff(null);
+        dispatch(ticketActions.setPreSelectedStaff(null));
       }
-      // For full-page mode, switch to services tab
-      setFullPageTab("services");
+      dispatch(ticketActions.setFullPageTab("services"));
     }
   };
 
   const handleReassignStaff = (serviceIdOrIds: string | string[]) => {
     const ids = Array.isArray(serviceIdOrIds) ? serviceIdOrIds : [serviceIdOrIds];
-    setReassigningServiceIds(ids);
-    setFullPageTab("staff");
+    dispatch(ticketActions.setReassigningServiceIds(ids));
+    dispatch(ticketActions.setFullPageTab("staff"));
   };
 
-  const handleUpdateService = (
-    serviceId: string,
-    updates: Partial<TicketService>
-  ) => {
-    setServices((prev) =>
-      prev.map((s) => (s.id === serviceId ? { ...s, ...updates } : s))
-    );
+  const handleUpdateService = (serviceId: string, updates: Partial<TicketService>) => {
+    dispatch(ticketActions.updateService(serviceId, updates));
   };
 
   const handleRemoveService = (serviceId: string) => {
@@ -329,14 +1126,12 @@ export default function TicketPanel({
     if (!serviceToRemove) return;
     
     const previousServices = [...services];
-    setServices((prev) => prev.filter((s) => s.id !== serviceId));
+    dispatch(ticketActions.removeService(serviceId));
     
-    // Clear any existing undo timeout
     if (undoTimeoutRef.current) {
       clearTimeout(undoTimeoutRef.current);
     }
     
-    // Show toast with undo action
     toast({
       title: "Service Removed",
       description: `${serviceToRemove.serviceName} removed from ticket`,
@@ -345,7 +1140,11 @@ export default function TicketPanel({
           if (undoTimeoutRef.current) {
             clearTimeout(undoTimeoutRef.current);
           }
-          setServices(previousServices);
+          previousServices.forEach(s => {
+            if (s.id === serviceId) {
+              dispatch(ticketActions.addService([s]));
+            }
+          });
           toast({
             title: "Service Restored",
             description: `${serviceToRemove.serviceName} restored to ticket`,
@@ -356,24 +1155,21 @@ export default function TicketPanel({
       ),
     });
     
-    // Set timeout to clear undo option after 5 seconds
     undoTimeoutRef.current = setTimeout(() => {
       undoTimeoutRef.current = null;
     }, 5000);
   };
 
   const handleRemoveClient = (client: Client | null) => {
-    // If removing client and there are services, show confirmation
     if (client === null && selectedClient && services.length > 0) {
-      setShowRemoveClientConfirm(true);
-    } else {
-      setSelectedClient(client);
+      dispatch(ticketActions.toggleDialog("showRemoveClientConfirm", true));
+    } else if (client) {
+      dispatch(ticketActions.setClient(client));
     }
   };
   
   const confirmRemoveClient = () => {
-    setSelectedClient(null);
-    setShowRemoveClientConfirm(false);
+    dispatch(ticketActions.removeClient());
   };
 
   const handleRemoveStaff = (staffId: string) => {
@@ -381,31 +1177,20 @@ export default function TicketPanel({
     const staffName = staffMember?.name || "Staff";
     const servicesCount = services.filter(s => s.staffId === staffId).length;
     
-    // Prevent removing last staff member if they have services
-    if (assignedStaffIds.size === 1 && servicesCount > 0) {
-      setPreventStaffRemovalMessage(`Cannot remove ${staffName}. They are the last staff member with ${servicesCount} service(s). Please reassign their services first.`);
-      setShowPreventStaffRemoval(true);
+    if (assignedStaffIds.length === 1 && servicesCount > 0) {
+      dispatch(ticketActions.setPreventStaffRemovalMessage(
+        `Cannot remove ${staffName}. They are the last staff member with ${servicesCount} service(s). Please reassign their services first.`
+      ));
+      dispatch(ticketActions.toggleDialog("showPreventStaffRemoval", true));
       return;
     }
     
     const previousServices = [...services];
-    const previousAssignedStaffIds = new Set(assignedStaffIds);
+    const previousAssignedStaffIds = [...assignedStaffIds];
     const previousActiveStaffId = activeStaffId;
     
-    // Remove staff from assigned list
-    setAssignedStaffIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(staffId);
-      return newSet;
-    });
-    // Remove all services for this staff
-    setServices((prev) => prev.filter((s) => s.staffId !== staffId));
-    // Clear active staff if it's the one being removed
-    if (activeStaffId === staffId) {
-      setActiveStaffId(null);
-    }
+    dispatch(ticketActions.removeStaff(staffId, true));
     
-    // Clear any existing undo timeout
     if (undoTimeoutRef.current) {
       clearTimeout(undoTimeoutRef.current);
     }
@@ -418,9 +1203,10 @@ export default function TicketPanel({
           if (undoTimeoutRef.current) {
             clearTimeout(undoTimeoutRef.current);
           }
-          setServices(previousServices);
-          setAssignedStaffIds(previousAssignedStaffIds);
-          setActiveStaffId(previousActiveStaffId);
+          const removedServices = previousServices.filter(s => s.staffId === staffId);
+          removedServices.forEach(s => dispatch(ticketActions.addService([s])));
+          dispatch(ticketActions.setAssignedStaffIds(previousAssignedStaffIds));
+          dispatch(ticketActions.setActiveStaff(previousActiveStaffId));
           toast({
             title: "Staff Restored",
             description: `${staffName} and services restored to ticket`,
@@ -436,24 +1222,13 @@ export default function TicketPanel({
     }, 5000);
   };
 
-  const subtotal = services.reduce((sum, s) => sum + s.price, 0);
-  const discountedSubtotal = subtotal - discount - appliedPointsDiscount - couponDiscount;
-  const tax = Math.max(0, discountedSubtotal) * 0.085;
-  const total = Math.max(0, discountedSubtotal) + tax;
-
-  const handleApplyCoupon = (coupon: {
-    code: string;
-    discount: number;
-    discountType: "percentage" | "fixed";
-    description: string;
-  }) => {
+  const handleApplyCoupon = (coupon: CouponData) => {
     const discountValue =
       coupon.discountType === "percentage"
         ? (subtotal * coupon.discount) / 100
         : coupon.discount;
     
-    setAppliedCoupon(coupon);
-    setCouponDiscount(discountValue);
+    dispatch(ticketActions.applyCoupon(coupon, discountValue, true));
     
     toast({
       title: "Coupon Applied",
@@ -462,22 +1237,15 @@ export default function TicketPanel({
   };
 
   const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponDiscount(0);
+    dispatch(ticketActions.removeCoupon());
     toast({
       title: "Coupon Removed",
       description: "Coupon discount has been removed",
     });
   };
 
-  const giftCardTotal = appliedGiftCards.reduce((sum, gc) => sum + gc.amountUsed, 0);
-
-  const handleApplyGiftCard = (giftCard: {
-    code: string;
-    balance: number;
-    amountUsed: number;
-  }) => {
-    setAppliedGiftCards((prev) => [...prev, giftCard]);
+  const handleApplyGiftCard = (giftCard: GiftCardData) => {
+    dispatch(ticketActions.applyGiftCard(giftCard));
     toast({
       title: "Gift Card Applied",
       description: `${giftCard.code}: $${giftCard.amountUsed.toFixed(2)} applied`,
@@ -485,7 +1253,7 @@ export default function TicketPanel({
   };
 
   const handleRemoveGiftCard = (code: string) => {
-    setAppliedGiftCards((prev) => prev.filter((gc) => gc.code !== code));
+    dispatch(ticketActions.removeGiftCard(code));
     toast({
       title: "Gift Card Removed",
       description: `Gift card ${code} has been removed`,
@@ -504,8 +1272,8 @@ export default function TicketPanel({
     },
     staffId: string
   ) => {
-    const staff = staffMembers.find((s) => s.id === staffId);
-    if (!staff) return;
+    const staffMember = staffMembers.find((s) => s.id === staffId);
+    if (!staffMember) return;
 
     const packageServices: TicketService[] = packageData.services.map((service, index) => ({
       id: `pkg-${packageData.id}-${service.serviceId}-${Date.now()}-${index}`,
@@ -514,30 +1282,18 @@ export default function TicketPanel({
       price: service.originalPrice,
       duration: service.duration || 30,
       staffId: staffId,
-      staffName: staff.name,
+      staffName: staffMember.name,
       status: "not_started" as const,
     }));
 
     const totalOriginalPrice = packageData.services.reduce((sum, s) => sum + s.originalPrice, 0);
     const packageDiscount = totalOriginalPrice - packageData.packagePrice;
 
-    setServices((prev) => [...prev, ...packageServices]);
-    
-    if (!assignedStaffIds.has(staffId)) {
-      setAssignedStaffIds((prev) => new Set([...Array.from(prev), staffId]));
-    }
-    
-    setActiveStaffId(staffId);
-
-    const newDiscountAmount = discount + packageDiscount;
-    setDiscount(newDiscountAmount);
-    if (!hasDiscount && packageDiscount > 0) {
-      setHasDiscount(true);
-    }
+    dispatch(ticketActions.addPackage(packageServices, packageDiscount, true));
 
     toast({
       title: "Package Added",
-      description: `${packageData.name} added to ${staff.name} (saved $${packageDiscount.toFixed(2)})`,
+      description: `${packageData.name} added to ${staffMember.name} (saved $${packageDiscount.toFixed(2)})`,
     });
   };
 
@@ -560,7 +1316,7 @@ export default function TicketPanel({
       return products;
     });
 
-    setServices((prev) => [...prev, ...productServices]);
+    dispatch(ticketActions.addProducts(productServices, true));
 
     const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
     const totalValue = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -584,7 +1340,7 @@ export default function TicketPanel({
       status: item.type === "product" ? ("completed" as const) : ("not_started" as const),
     }));
 
-    setServices((prev) => [...prev, ...repeatedServices]);
+    dispatch(ticketActions.addService(repeatedServices));
 
     toast({
       title: "Purchase Repeated",
@@ -603,30 +1359,21 @@ export default function TicketPanel({
       title: "Refund Processed",
       description: `$${data.amount.toFixed(2)} refunded via ${data.refundMethod}`,
     });
-    setShowRefundVoid(false);
+    dispatch(ticketActions.toggleDialog("showRefundVoid", false));
   };
 
   const handleVoid = (reason: string) => {
-    setServices([]);
-    setSelectedClient(null);
-    setDiscount(0);
-    setHasDiscount(false);
-    setAppliedPointsDiscount(0);
-    setRedeemedPoints(0);
-    setAppliedCoupon(null);
-    setCouponDiscount(0);
-    setAppliedGiftCards([]);
+    dispatch(ticketActions.voidTicket());
     
     toast({
       title: "Transaction Voided",
       description: `Transaction has been voided: ${reason}`,
     });
-    setShowRefundVoid(false);
+    dispatch(ticketActions.toggleDialog("showRefundVoid", false));
   };
 
   const handleApplyPointsRedemption = (pointsToRedeem: number, discountValue: number) => {
-    setRedeemedPoints(pointsToRedeem);
-    setAppliedPointsDiscount(discountValue);
+    dispatch(ticketActions.applyPoints(pointsToRedeem, discountValue));
     toast({
       title: "Reward Points Applied",
       description: `${pointsToRedeem.toLocaleString()} points redeemed for $${discountValue.toFixed(2)} discount`,
@@ -634,8 +1381,7 @@ export default function TicketPanel({
   };
 
   const handleRemovePointsRedemption = () => {
-    setRedeemedPoints(0);
-    setAppliedPointsDiscount(0);
+    dispatch(ticketActions.removePoints());
     toast({
       title: "Points Redemption Removed",
       description: "Reward points discount has been removed",
@@ -649,8 +1395,7 @@ export default function TicketPanel({
   }) => {
     const discountValue =
       data.type === "percentage" ? (subtotal * data.amount) / 100 : data.amount;
-    setDiscount(discountValue);
-    setHasDiscount(true);
+    dispatch(ticketActions.applyDiscount(discountValue));
     
     toast({
       title: "Discount Applied",
@@ -659,105 +1404,68 @@ export default function TicketPanel({
   };
 
   const handleRemoveDiscount = () => {
-    setDiscount(0);
-    setHasDiscount(false);
+    dispatch(ticketActions.removeDiscount());
   };
 
   const handleDuplicateServices = (serviceIds: string[]) => {
-    const servicesToDuplicate = services.filter((s) => serviceIds.includes(s.id));
-    const duplicatedServices: TicketService[] = servicesToDuplicate.map((service) => ({
-      ...service,
-      id: Math.random().toString(),
-    }));
-    setServices([...services, ...duplicatedServices]);
+    dispatch(ticketActions.duplicateServices(serviceIds));
   };
 
   const handleSplitTicket = (serviceIds: string[], keepClient: boolean) => {
-    // Extract services for new ticket
     const servicesToSplit = services.filter((s) => serviceIds.includes(s.id));
     const remainingServices = services.filter((s) => !serviceIds.includes(s.id));
     
-    // Calculate proportional discount distribution
     const splitSubtotal = servicesToSplit.reduce((sum, s) => sum + s.price, 0);
     const splitDiscountPortion = subtotal > 0 ? (splitSubtotal / subtotal) * discount : 0;
-    const remainingDiscountPortion = discount - splitDiscountPortion;
     
-    // Update current ticket with remaining services and proportional discount
-    setServices(remainingServices);
-    setDiscount(remainingDiscountPortion);
+    const splitStaffIds = [...new Set(
+      servicesToSplit
+        .filter(s => s.staffId)
+        .map(s => s.staffId as string)
+    )];
     
-    // Open new ticket with split services
-    // Note: In a real implementation, this would create a separate ticket
-    // For now, we'll just reset the current ticket with the split services
+    const firstStaffId = servicesToSplit.find(s => s.staffId)?.staffId || null;
+    
+    dispatch(ticketActions.splitTicket(
+      serviceIds,
+      keepClient,
+      splitDiscountPortion,
+      splitStaffIds,
+      firstStaffId
+    ));
+    
     toast({
       title: "Ticket Split",
       description: `Created new ticket with ${servicesToSplit.length} service${servicesToSplit.length !== 1 ? 's' : ''}. Original ticket has ${remainingServices.length} service${remainingServices.length !== 1 ? 's' : ''}.`,
     });
     
-    // Reset to new ticket with split services
-    setServices(servicesToSplit);
-    setDiscount(splitDiscountPortion);
-    setSelectedClient(keepClient ? selectedClient : null);
-    
-    // Update assigned staff based on split services
-    const splitStaffIds = new Set(
-      servicesToSplit
-        .filter(s => s.staffId)
-        .map(s => s.staffId as string)
-    );
-    setAssignedStaffIds(splitStaffIds);
-    
-    // Set active staff to first staff in split services
-    const firstStaffId = servicesToSplit.find(s => s.staffId)?.staffId || null;
-    setActiveStaffId(firstStaffId);
-    
     console.log("Ticket split:", {
       splitServices: servicesToSplit.length,
       remainingServices: remainingServices.length,
       splitDiscount: splitDiscountPortion,
-      remainingDiscount: remainingDiscountPortion,
     });
   };
 
   const handleMergeTickets = (ticketIds: string[], keepCurrentClient: boolean) => {
-    // Get the selected tickets from mock data
     const ticketsToMerge = MOCK_OPEN_TICKETS.filter((t) => ticketIds.includes(t.id));
     
-    // Combine all services from merged tickets into current ticket
     const mergedServices: TicketService[] = ticketsToMerge.flatMap((t) =>
       t.services.map((s) => ({
         ...s,
-        id: Math.random().toString(), // Generate new IDs to avoid conflicts
+        id: Math.random().toString(),
       }))
     );
     
-    // Calculate combined discount
     const mergedDiscount = ticketsToMerge.reduce((sum, t) => sum + t.discount, 0);
     
-    // Add merged services to current ticket
-    setServices([...services, ...mergedServices]);
-    
-    // Add merged discount to current discount
-    setDiscount(discount + mergedDiscount);
-    if (mergedDiscount > 0) {
-      setHasDiscount(true);
-    }
-    
-    // Handle client assignment
-    if (!keepCurrentClient) {
-      setSelectedClient(null);
-    }
-    
-    // Update assigned staff based on merged services
     const mergedStaffIds = mergedServices
       .filter((s) => s.staffId)
       .map((s) => s.staffId as string);
-    if (mergedStaffIds.length > 0) {
-      setAssignedStaffIds((prev) => {
-        const newSet = new Set(prev);
-        mergedStaffIds.forEach((id) => newSet.add(id));
-        return newSet;
-      });
+    
+    dispatch(ticketActions.mergeTickets(mergedServices, mergedDiscount, mergedStaffIds));
+    
+    if (!keepCurrentClient) {
+      dispatch(ticketActions.removeClient());
     }
     
     toast({
@@ -773,19 +1481,18 @@ export default function TicketPanel({
   };
 
   const handleCheckout = () => {
-    setShowPaymentModal(true);
+    dispatch(ticketActions.toggleDialog("showPaymentModal", true));
   };
 
   const handleCompletePayment = (payment: any) => {
-    // Auto-complete all services on payment
     services.forEach((s) => {
       if (s.status !== "completed") {
-        handleUpdateService(s.id, { status: "completed" });
+        dispatch(ticketActions.updateService(s.id, { status: "completed" }));
       }
     });
     
     console.log("Payment completed:", { selectedClient, services, payment });
-    setShowPaymentModal(false);
+    dispatch(ticketActions.toggleDialog("showPaymentModal", false));
     
     toast({
       title: "Payment Complete!",
@@ -793,12 +1500,10 @@ export default function TicketPanel({
       duration: 3000,
     });
     
-    // Close the ticket panel after user has time to read the toast
     const closeTimeout = setTimeout(() => {
       onClose();
     }, 2000);
     
-    // Store timeout ref for cleanup (using dedicated ref for checkout close)
     if (checkoutCloseTimeoutRef.current) {
       clearTimeout(checkoutCloseTimeoutRef.current);
     }
@@ -806,47 +1511,25 @@ export default function TicketPanel({
   };
 
   const handleReset = () => {
-    // Check if there's any data to confirm
     if (selectedClient || services.length > 0) {
-      setShowDiscardTicketConfirm(true);
+      dispatch(ticketActions.toggleDialog("showDiscardTicketConfirm", true));
     } else {
       performReset();
     }
   };
   
   const performReset = () => {
-    setSelectedClient(null);
-    setServices([]);
-    setDiscount(0);
-    setShowServicesOnMobile(false);
-    setPreSelectedStaff(null);
-    setHasDiscount(false);
-    setActiveStaffId(null);
-    setAssignedStaffIds(new Set());
-    setShowDiscardTicketConfirm(false);
+    dispatch(ticketActions.resetTicket());
   };
 
   const handleBulkUpdate = (updates: Partial<TicketService>) => {
-    setServices((prev) =>
-      prev.map((service) => ({
-        ...service,
-        ...updates,
-        startTime: updates.status === "in_progress" ? new Date() : service.startTime,
-      }))
-    );
+    dispatch(ticketActions.bulkUpdateServices(updates));
   };
 
   const handleAssignAllToStaff = (staffId: string) => {
-    const staff = staffMembers.find((s) => s.id === staffId);
-    if (!staff) return;
-
-    setServices((prev) =>
-      prev.map((service) => ({
-        ...service,
-        staffId: staff.id,
-        staffName: staff.name,
-      }))
-    );
+    const staffMember = staffMembers.find((s) => s.id === staffId);
+    if (!staffMember) return;
+    dispatch(ticketActions.assignAllToStaff(staffId, staffMember.name));
   };
 
   const getClientStatus = () => {
@@ -873,7 +1556,6 @@ export default function TicketPanel({
     return { complete: true, label: `${services.length} service${services.length > 1 ? "s" : ""}` };
   };
 
-  const canCheckout = services.length > 0 && total > 0;
   const clientStatus = getClientStatus();
   const servicesStatus = getServicesStatus();
 
@@ -881,14 +1563,12 @@ export default function TicketPanel({
     localStorage.setItem("checkout-default-mode", mode);
   }, [mode]);
 
-  // Cleanup checkout close timeout when panel closes or unmounts
   useEffect(() => {
     if (!isOpen && checkoutCloseTimeoutRef.current) {
       clearTimeout(checkoutCloseTimeoutRef.current);
       checkoutCloseTimeoutRef.current = null;
     }
     
-    // Cleanup on unmount to prevent stale timeouts
     return () => {
       if (checkoutCloseTimeoutRef.current) {
         clearTimeout(checkoutCloseTimeoutRef.current);
@@ -897,21 +1577,13 @@ export default function TicketPanel({
     };
   }, [isOpen]);
 
-  // Auto-activate staff logic: First staff or only staff is always active
   useEffect(() => {
-    const staffArray = Array.from(assignedStaffIds);
-    
-    // If there's exactly one staff, make them active
-    if (staffArray.length === 1) {
-      setActiveStaffId(staffArray[0]);
-    }
-    // If active staff was removed and there are still staff, activate the first one
-    else if (staffArray.length > 1 && !activeStaffId) {
-      setActiveStaffId(staffArray[0]);
-    }
-    // If all staff removed, clear active
-    else if (staffArray.length === 0) {
-      setActiveStaffId(null);
+    if (assignedStaffIds.length === 1) {
+      dispatch(ticketActions.setActiveStaff(assignedStaffIds[0]));
+    } else if (assignedStaffIds.length > 1 && !activeStaffId) {
+      dispatch(ticketActions.setActiveStaff(assignedStaffIds[0]));
+    } else if (assignedStaffIds.length === 0) {
+      dispatch(ticketActions.setActiveStaff(null));
     }
   }, [assignedStaffIds]);
 
@@ -920,18 +1592,15 @@ export default function TicketPanel({
       const target = e.target as HTMLDivElement;
       const currentScrollY = target.scrollTop;
       
-      // Show header at top or when scrolling up
       if (currentScrollY < 10) {
-        setHeaderVisible(true);
+        dispatch(ticketActions.setHeaderVisible(true));
       } else if (currentScrollY < lastScrollY) {
-        // Scrolling up
-        setHeaderVisible(true);
+        dispatch(ticketActions.setHeaderVisible(true));
       } else if (currentScrollY > lastScrollY && currentScrollY > 50) {
-        // Scrolling down, hide after 50px
-        setHeaderVisible(false);
+        dispatch(ticketActions.setHeaderVisible(false));
       }
       
-      setLastScrollY(currentScrollY);
+      dispatch(ticketActions.setLastScrollY(currentScrollY));
     };
 
     const scrollContainer = document.querySelector('[data-scroll-container]');
@@ -941,7 +1610,6 @@ export default function TicketPanel({
     }
   }, [lastScrollY]);
 
-  // Keyboard shortcuts
   useEffect(() => {
     if (!isOpen) return;
     
@@ -949,36 +1617,30 @@ export default function TicketPanel({
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const modifier = isMac ? e.metaKey : e.ctrlKey;
       
-      // ? - Show keyboard shortcuts
       if (e.key === '?' && !e.shiftKey) {
         e.preventDefault();
-        setShowKeyboardShortcuts(true);
+        dispatch(ticketActions.toggleDialog("showKeyboardShortcuts", true));
         return;
       }
       
-      // Esc - Close modals/panels
       if (e.key === 'Escape') {
         if (showKeyboardShortcuts) {
-          setShowKeyboardShortcuts(false);
+          dispatch(ticketActions.toggleDialog("showKeyboardShortcuts", false));
         } else if (showPaymentModal) {
-          setShowPaymentModal(false);
+          dispatch(ticketActions.toggleDialog("showPaymentModal", false));
         } else {
-          // Close the panel itself
           onClose();
         }
         return;
       }
       
-      // Don't trigger shortcuts if user is typing in an input
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
       
-      // Cmd/Ctrl + K - Quick service search
       if (modifier && e.key === 'k') {
         e.preventDefault();
-        setFullPageTab('services');
-        // Focus the service search input
+        dispatch(ticketActions.setFullPageTab("services"));
         setTimeout(() => {
           const searchInput = document.querySelector('[data-testid="input-search-service-full"]') as HTMLInputElement;
           if (searchInput) {
@@ -988,10 +1650,8 @@ export default function TicketPanel({
         return;
       }
       
-      // Cmd/Ctrl + F - Focus client search
       if (modifier && e.key === 'f') {
         e.preventDefault();
-        // Focus the client search input
         setTimeout(() => {
           const searchInput = document.querySelector('[data-testid="input-search-client"]') as HTMLInputElement;
           if (searchInput) {
@@ -1001,7 +1661,6 @@ export default function TicketPanel({
         return;
       }
       
-      // Cmd/Ctrl + Enter - Proceed to checkout
       if (modifier && e.key === 'Enter') {
         e.preventDefault();
         if (canCheckout) {
@@ -1016,6 +1675,28 @@ export default function TicketPanel({
   }, [isOpen, showKeyboardShortcuts, showPaymentModal, canCheckout, onClose]);
 
   if (!isOpen) return null;
+
+  const setMode = (newMode: PanelMode) => dispatch(ticketActions.setMode(newMode));
+  const setSelectedCategory = (category: string) => dispatch(ticketActions.setCategory(category));
+  const setFullPageTab = (tab: "services" | "staff") => dispatch(ticketActions.setFullPageTab(tab));
+  const setActiveStaffId = (id: string | null) => dispatch(ticketActions.setActiveStaff(id));
+  const setShowPaymentModal = (value: boolean) => dispatch(ticketActions.toggleDialog("showPaymentModal", value));
+  const setShowServicesOnMobile = (value: boolean) => dispatch(ticketActions.toggleDialog("showServicesOnMobile", value));
+  const setShowStaffOnMobile = (value: boolean) => dispatch(ticketActions.toggleDialog("showStaffOnMobile", value));
+  const setShowServicePackages = (value: boolean) => dispatch(ticketActions.toggleDialog("showServicePackages", value));
+  const setShowProductSales = (value: boolean) => dispatch(ticketActions.toggleDialog("showProductSales", value));
+  const setShowPurchaseHistory = (value: boolean) => dispatch(ticketActions.toggleDialog("showPurchaseHistory", value));
+  const setShowReceiptPreview = (value: boolean) => dispatch(ticketActions.toggleDialog("showReceiptPreview", value));
+  const setShowRefundVoid = (value: boolean) => dispatch(ticketActions.toggleDialog("showRefundVoid", value));
+  const setShowRemoveClientConfirm = (value: boolean) => dispatch(ticketActions.toggleDialog("showRemoveClientConfirm", value));
+  const setShowDiscardTicketConfirm = (value: boolean) => dispatch(ticketActions.toggleDialog("showDiscardTicketConfirm", value));
+  const setShowPreventStaffRemoval = (value: boolean) => dispatch(ticketActions.toggleDialog("showPreventStaffRemoval", value));
+  const setShowKeyboardShortcuts = (value: boolean) => dispatch(ticketActions.toggleDialog("showKeyboardShortcuts", value));
+  const setShowSplitTicketDialog = (value: boolean) => dispatch(ticketActions.toggleDialog("showSplitTicketDialog", value));
+  const setShowMergeTicketsDialog = (value: boolean) => dispatch(ticketActions.toggleDialog("showMergeTicketsDialog", value));
+  const setPreSelectedStaff = (staff: { id: string; name: string } | null) => dispatch(ticketActions.setPreSelectedStaff(staff));
+
+  const assignedStaffIdsSet = new Set(assignedStaffIds);
 
   return (
     <>
@@ -1126,12 +1807,10 @@ export default function TicketPanel({
                   ? "grid-cols-1 lg:grid-cols-[180px_1fr_506px]"
                   : "grid-cols-1 lg:grid-cols-[1fr_506px]"
               }`}>
-                {/* Left Section: Tabs + Categories/Services/Staff */}
                 <div className={`hidden lg:block ${
                   fullPageTab === "services" ? "lg:col-span-2" : "lg:col-span-1"
                 } h-full pr-6`}>
                   <div className="flex flex-col h-full">
-                    {/* Tabs - Stretch across categories and services */}
                     <div className="flex gap-1 mb-2 p-1 bg-muted rounded-lg">
                       <Button
                         variant={fullPageTab === "services" ? "default" : "ghost"}
@@ -1155,11 +1834,9 @@ export default function TicketPanel({
                       </Button>
                     </div>
 
-                    {/* Content Grid */}
                     <div className={`flex-1 min-h-0 grid gap-6 ${
                       fullPageTab === "services" ? "grid-cols-[180px_1fr]" : "grid-cols-1"
                     }`}>
-                      {/* Category Column - Only show in Services tab */}
                       {fullPageTab === "services" && (
                         <div className="h-full overflow-hidden">
                           <CategoryList
@@ -1169,7 +1846,6 @@ export default function TicketPanel({
                         </div>
                       )}
 
-                      {/* Services/Staff Content */}
                       <div className="h-full overflow-hidden">
                         {fullPageTab === "services" ? (
                           <FullPageServiceSelector
@@ -1192,7 +1868,6 @@ export default function TicketPanel({
                   </div>
                 </div>
 
-                {/* Summary Column - Always at the top */}
                 <div className="h-full border-l pl-6 overflow-hidden">
                   <InteractiveSummary
                     selectedClient={selectedClient}
@@ -1214,7 +1889,7 @@ export default function TicketPanel({
                     onRequestAddStaff={() => setFullPageTab("staff")}
                     activeStaffId={activeStaffId}
                     onSetActiveStaff={setActiveStaffId}
-                    assignedStaffIds={assignedStaffIds}
+                    assignedStaffIds={assignedStaffIdsSet}
                     currentTab={fullPageTab}
                   />
                 </div>
@@ -1264,7 +1939,6 @@ export default function TicketPanel({
             <div className={`${mode === "dock" ? "lg:space-y-6 lg:order-2" : ""}`}>
               {mode === "dock" && (
                 <>
-                  {/* Client Section */}
                   <section>
                     <ClientSelector
                       selectedClient={selectedClient}
@@ -1273,7 +1947,6 @@ export default function TicketPanel({
                     />
                   </section>
 
-                  {/* Services Section */}
                   <section className="mt-3 sm:mt-4">
                     {services.length > 0 && (
                       <div className="flex items-center justify-between mb-3 px-1">
@@ -1312,12 +1985,11 @@ export default function TicketPanel({
                           onReassignStaff={handleReassignStaff}
                           activeStaffId={activeStaffId}
                           onSetActiveStaff={setActiveStaffId}
-                          assignedStaffIds={assignedStaffIds}
+                          assignedStaffIds={assignedStaffIdsSet}
                         />
                       </div>
                     ) : null}
 
-                    {/* Add Service/Staff Buttons */}
                     <div className="flex items-center gap-2 mt-3">
                       <Button
                         variant="outline"
@@ -1350,7 +2022,6 @@ export default function TicketPanel({
         {mode === "dock" && (
           <div className="border-t bg-card">
             <div className="p-4 space-y-3">
-              {/* Reward Points Section - only show if client has points */}
               {selectedClient && (selectedClient.rewardPoints || 0) >= 100 && services.length > 0 && (
                 <RewardPointsRedemption
                   client={selectedClient}
@@ -1362,7 +2033,6 @@ export default function TicketPanel({
                 />
               )}
               
-              {/* Coupon Entry Section */}
               {services.length > 0 && (
                 <CouponEntry
                   subtotal={subtotal}
@@ -1373,7 +2043,6 @@ export default function TicketPanel({
                 />
               )}
               
-              {/* Gift Card Section */}
               {services.length > 0 && (
                 <GiftCardEntry
                   remainingTotal={total}
@@ -1467,7 +2136,7 @@ export default function TicketPanel({
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {staffMembers.map((staff) => {
-                  const isAssigned = assignedStaffIds.has(staff.id);
+                  const isAssigned = assignedStaffIds.includes(staff.id);
                   const serviceCount = services.filter(s => s.staffId === staff.id).length;
                   
                   return (
@@ -1479,7 +2148,6 @@ export default function TicketPanel({
                       onClick={() => {
                         handleAddStaff(staff.id, staff.name);
                         setShowStaffOnMobile(false);
-                        // Immediately open service selector with this staff pre-selected
                         setPreSelectedStaff({ id: staff.id, name: staff.name });
                         setTimeout(() => setShowServicesOnMobile(true), 150);
                       }}
@@ -1509,7 +2177,6 @@ export default function TicketPanel({
         </DialogContent>
       </Dialog>
 
-      {/* Discard Ticket Confirmation */}
       <AlertDialog open={showDiscardTicketConfirm} onOpenChange={setShowDiscardTicketConfirm}>
         <AlertDialogContent data-testid="dialog-discard-ticket">
           <AlertDialogHeader>
@@ -1536,7 +2203,6 @@ export default function TicketPanel({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Keyboard Shortcuts Overlay */}
       <Dialog open={showKeyboardShortcuts} onOpenChange={setShowKeyboardShortcuts}>
         <DialogContent className="max-w-2xl" data-testid="dialog-keyboard-shortcuts">
           <DialogHeader>
@@ -1549,7 +2215,6 @@ export default function TicketPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-6 py-4">
-            {/* General Shortcuts */}
             <div>
               <h3 className="text-sm font-semibold mb-3">General</h3>
               <div className="space-y-2">
@@ -1566,7 +2231,6 @@ export default function TicketPanel({
 
             <Separator />
 
-            {/* Navigation Shortcuts */}
             <div>
               <h3 className="text-sm font-semibold mb-3">Navigation</h3>
               <div className="space-y-2">
@@ -1587,7 +2251,6 @@ export default function TicketPanel({
 
             <Separator />
 
-            {/* Actions Shortcuts */}
             <div>
               <h3 className="text-sm font-semibold mb-3">Actions</h3>
               <div className="space-y-2">
@@ -1601,7 +2264,6 @@ export default function TicketPanel({
         </DialogContent>
       </Dialog>
 
-      {/* Remove Client Confirmation */}
       <AlertDialog open={showRemoveClientConfirm} onOpenChange={setShowRemoveClientConfirm}>
         <AlertDialogContent data-testid="dialog-remove-client">
           <AlertDialogHeader>
@@ -1627,7 +2289,6 @@ export default function TicketPanel({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Prevent Staff Removal Alert */}
       <AlertDialog open={showPreventStaffRemoval} onOpenChange={setShowPreventStaffRemoval}>
         <AlertDialogContent data-testid="dialog-prevent-staff-removal">
           <AlertDialogHeader>
@@ -1650,7 +2311,6 @@ export default function TicketPanel({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Split Ticket Dialog */}
       <SplitTicketDialog
         open={showSplitTicketDialog}
         onClose={() => setShowSplitTicketDialog(false)}
@@ -1662,7 +2322,6 @@ export default function TicketPanel({
         onSplit={handleSplitTicket}
       />
 
-      {/* Merge Tickets Dialog */}
       <MergeTicketsDialog
         open={showMergeTicketsDialog}
         onClose={() => setShowMergeTicketsDialog(false)}
@@ -1678,7 +2337,6 @@ export default function TicketPanel({
         onMerge={handleMergeTickets}
       />
 
-      {/* Service Packages Dialog */}
       <ServicePackages
         open={showServicePackages}
         onOpenChange={setShowServicePackages}
@@ -1686,14 +2344,12 @@ export default function TicketPanel({
         onSelectPackage={handleAddPackage}
       />
 
-      {/* Product Sales Dialog */}
       <ProductSales
         open={showProductSales}
         onOpenChange={setShowProductSales}
         onAddProducts={handleAddProducts}
       />
 
-      {/* Purchase History Dialog */}
       {selectedClient && (
         <PurchaseHistory
           client={selectedClient}
@@ -1703,7 +2359,6 @@ export default function TicketPanel({
         />
       )}
 
-      {/* Receipt Preview Dialog */}
       <ReceiptPreview
         open={showReceiptPreview}
         onOpenChange={setShowReceiptPreview}
@@ -1730,7 +2385,6 @@ export default function TicketPanel({
         }))}
       />
 
-      {/* Refund/Void Dialog */}
       <RefundVoidDialog
         open={showRefundVoid}
         onOpenChange={setShowRefundVoid}
