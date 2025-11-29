@@ -16,7 +16,8 @@ import { Package, Search, Tag, Clock, Check, Sparkles } from "lucide-react";
 interface StaffMember {
   id: string;
   name: string;
-  color: string;
+  color?: string;
+  available?: boolean;
 }
 
 interface ServicePackage {

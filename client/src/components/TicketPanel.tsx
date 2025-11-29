@@ -497,7 +497,7 @@ export default function TicketPanel({
       id: string;
       name: string;
       description: string;
-      services: { serviceId: string; serviceName: string; originalPrice: number }[];
+      services: { serviceId: string; serviceName: string; originalPrice: number; duration?: number }[];
       packagePrice: number;
       validDays: number;
       category: string;
@@ -509,9 +509,12 @@ export default function TicketPanel({
 
     const packageServices: TicketService[] = packageData.services.map((service, index) => ({
       id: `pkg-${packageData.id}-${service.serviceId}-${Date.now()}-${index}`,
-      name: service.serviceName,
+      serviceId: service.serviceId,
+      serviceName: service.serviceName,
       price: service.originalPrice,
+      duration: service.duration || 30,
       staffId: staffId,
+      staffName: staff.name,
       status: "not_started" as const,
     }));
 
@@ -520,8 +523,8 @@ export default function TicketPanel({
 
     setServices((prev) => [...prev, ...packageServices]);
     
-    if (!assignedStaffIds.includes(staffId)) {
-      setAssignedStaffIds((prev) => [...prev, staffId]);
+    if (!assignedStaffIds.has(staffId)) {
+      setAssignedStaffIds((prev) => new Set([...Array.from(prev), staffId]));
     }
     
     setActiveStaffId(staffId);
@@ -546,9 +549,11 @@ export default function TicketPanel({
       for (let i = 0; i < item.quantity; i++) {
         products.push({
           id: `product-${item.productId}-${Date.now()}-${i}`,
-          name: `[Product] ${item.name}`,
+          serviceId: `product-${item.productId}`,
+          serviceName: `[Product] ${item.name}`,
           price: item.price,
-          staffId: null,
+          duration: 0,
+          staffId: undefined,
           status: "completed" as const,
         });
       }
@@ -571,9 +576,11 @@ export default function TicketPanel({
   ) => {
     const repeatedServices: TicketService[] = items.map((item, index) => ({
       id: `repeat-${item.id}-${Date.now()}-${index}`,
-      name: item.type === "product" ? `[Product] ${item.name}` : item.name,
+      serviceId: item.id,
+      serviceName: item.type === "product" ? `[Product] ${item.name}` : item.name,
       price: item.price,
-      staffId: null,
+      duration: item.type === "product" ? 0 : 30,
+      staffId: undefined,
       status: item.type === "product" ? ("completed" as const) : ("not_started" as const),
     }));
 
@@ -1702,7 +1709,7 @@ export default function TicketPanel({
         onOpenChange={setShowReceiptPreview}
         services={services.map((s) => ({
           id: s.id,
-          name: s.name,
+          name: s.serviceName,
           price: s.price,
           staffName: s.staffId
             ? staffMembers.find((staff) => staff.id === s.staffId)?.name
@@ -1729,7 +1736,7 @@ export default function TicketPanel({
         onOpenChange={setShowRefundVoid}
         services={services.map((s) => ({
           id: s.id,
-          name: s.name,
+          name: s.serviceName,
           price: s.price,
         }))}
         total={total}
