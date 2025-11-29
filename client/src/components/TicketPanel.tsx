@@ -2395,20 +2395,21 @@ export default function TicketPanel({
                       </div>
                     ) : null}
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-3">
+                    {/* Add Service/Staff Buttons */}
+                    <div className="flex items-center gap-2 mt-3">
                       <Button
                         variant="outline"
-                        className="flex-1 h-12 sm:h-11 justify-center gap-2 min-h-[48px] sm:min-h-0"
+                        className="flex-1 h-11 justify-center gap-2"
                         onClick={() => setShowServicesOnMobile(true)}
                         data-testid="button-add-service"
                       >
                         <Plus className="h-4 w-4" />
                         <span>Add Service</span>
                       </Button>
-                      <span className="text-sm text-muted-foreground text-center sm:text-left hidden sm:inline">or</span>
+                      <span className="text-sm text-muted-foreground">or</span>
                       <Button
                         variant="outline"
-                        className="flex-1 h-12 sm:h-11 justify-center gap-2 min-h-[48px] sm:min-h-0"
+                        className="flex-1 h-11 justify-center gap-2"
                         onClick={() => setShowStaffOnMobile(true)}
                         data-testid="button-add-staff"
                       >
